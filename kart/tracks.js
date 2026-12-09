@@ -174,7 +174,7 @@ export function buildTrack(def, scene) {
   // loopings (insérés en partant de la fin pour garder les repères valides)
   const loopIdx = marks.loops.concat((def.loops || []).map((u) => Math.floor(pts.length * u))).sort((a, b) => b - a);
   // entrée et sortie du looping bien séparées : deux routes complètes côte à côte, sans se chevaucher
-  const LOOPW = def.w * 1.18 + 2 * (1.6 + 3.2) + 11;
+  const LOOPW = def.w * 1.5 + 2 * (1.6 + 3.2) + 11;
   let loopZones = [];
   loopIdx.forEach((c) => {
     const before = pts.length; pts = insertLoop(pts, c, closed, 26, LOOPW); const add = pts.length - before;
@@ -223,7 +223,7 @@ export function buildTrack(def, scene) {
   for (let i = 0; i < n; i++) { minY = Math.min(minY, py[i]); maxY = Math.max(maxY, py[i]); const r = Math.hypot(px[i] - cx, pz[i] - cz); maxR = Math.max(maxR, r); minR = Math.min(minR, r); }
   // recentrer
   for (let i = 0; i < n; i++) { px[i] -= cx; pz[i] -= cz; }
-  const W0 = def.w * 1.18, CURB = 1.6, BAND = 3.2;
+  const W0 = def.w * 1.5, CURB = 1.6, BAND = 3.2;
   const kys = smoothArr(ky.map((v) => Math.abs(v)), 20, closed);
   let HW = new Float32Array(n); for (let i = 0; i < n; i++) { const f = 1.0 + 0.34 * (1 - Math.min(1, kys[i] * 38)); HW[i] = W0 / 2 * f; }
   for (let i = 0; i < n; i++) { const near0 = closed ? Math.min(i, n - i) : i; if (near0 < 45) HW[i] = Math.max(HW[i], W0 / 2 * 1.32); }
