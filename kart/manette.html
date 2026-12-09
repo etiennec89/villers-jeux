@@ -127,7 +127,10 @@ const h = (tag, a, ...k) => { const e = document.createElement(tag); if (a) for 
 let pid = localStorage.getItem("vk_pid"); if (!pid) { pid = "p" + Math.random().toString(36).slice(2, 9); localStorage.setItem("vk_pid", pid); }
 const room = (new URLSearchParams(location.search).get("r") || "").toUpperCase();
 const S = { lobby: null, hud: null, full: null, link: "…", auto: localStorage.getItem("vk_auto") === "1", screen: "" };
-const inp = { t: "in", s: 0, y: 0, a: 0, b: 0, d: 0, i: 0, tk: 0, auto: S.auto ? 1 : 0 };
+const inp = { t: "in", s: 0, y: 0, a: 0, b: 0, d: 0, i: 0, ih: 0, tk: 0, auto: S.auto ? 1 : 0 };
+// boutons de volume (quand le navigateur les transmet : Android/Chrome avec clavier ou télécommande Bluetooth) = lancer l'objet
+addEventListener("keydown", (e) => { const k = e.key || e.code; if (/^(AudioVolume(Up|Down)|VolumeUp|VolumeDown|MediaPlayPause|MediaTrackNext)$/.test(k)) { e.preventDefault(); if (e.repeat) return; inp.i++; inp.ih = 1; if (typeof send === "function") send(true); } });
+addEventListener("keyup", (e) => { const k = e.key || e.code; if (/^(AudioVolume(Up|Down)|VolumeUp|VolumeDown|MediaPlayPause|MediaTrackNext)$/.test(k)) { e.preventDefault(); inp.ih = 0; if (typeof send === "function") send(true); } });
 /* garage : carrosserie, roues, aile (esthétique) */
 const GARAGE = [["b", "Kart", [["classique", "🏎️ Classique"], ["bolide", "🚀 Bolide"], ["buggy", "🛻 Buggy"], ["savon", "📦 Caisse à savon"]]],
   ["w", "Roues", [["standard", "⚫ Standard"], ["monstre", "🛞 Monstre"], ["fines", "➖ Fines"], ["ballon", "🎈 Ballon"], ["bois", "🪵 Bois"]]],
@@ -149,7 +152,7 @@ function connect() {
     onLink: (m) => { S.link = m; const e = $(".lk"); if (e) e.textContent = m === "direct" ? "⚡ connexion directe" : "📶 relais"; },
     onMsg: (m) => {
       if (m.t === "lobby") { S.lobby = m; S.full = null; render(); }
-      else if (m.t === "hud") { const ph = S.hud && S.hud.ph; S.hud = m; if (S.lobby) S.lobby.phase = m.ph; if (ph !== m.ph || S.screen !== screenName()) render(); else updHud(); }
+      else if (m.t === "hud") { const ph = S.hud && S.hud.ph; S.hud = m; if (S.lobby) S.lobby.phase = m.ph; if (S.screen !== screenName() || (ph !== m.ph && S.screen !== "pad")) render(); else updHud(); } // en course : on ne reconstruit jamais la manette (un bouton tenu resterait bloqué)
       else if (m.t === "buzz") { if (navigator.vibrate) navigator.vibrate(m.p); }
       else if (m.t === "full") { S.full = m.why; render(); }
       else if (m.t === "toast") toast(m.txt);
@@ -249,8 +252,9 @@ function render() {
     h("div", { class: "info" }, h("div", { class: "lp F st", id: "lap" }, "TOUR 1/3"), h("div", { class: "slotI", id: "item" }, h("span"), h("small")), h("div", { class: "pl F st", id: "place" }, "–")),
     h("button", { class: "tog" + (S.auto ? " on" : ""), id: "auto", onpointerdown: (e) => { e.stopPropagation(); S.auto = !S.auto; inp.auto = S.auto ? 1 : 0; localStorage.setItem("vk_auto", S.auto ? "1" : "0"); e.target.classList.toggle("on", S.auto); send(true); } }, "Accélération auto"),
     h("div", { class: "me" }, h("img", { src: "persos/" + L.char + ".webp" }), h("b", { class: "st" }, "J" + (L.slot + 1) + " " + NAME[L.char])),
-    h("div", { class: "hint" }, "🎁 ou − : lancer l'objet · ↓ = en arrière · ↑ = devant"),
+    h("div", { class: "hint" }, "🎁 ou − : lancer · maintenir = objet en bouclier · ↓ arrière · ↑ devant"),
     h("div", { class: "lk" }, S.link === "direct" ? "⚡ connexion directe" : "📶 relais"));
+  inp.a = 0; inp.b = 0; inp.d = 0; inp.ih = 0; inp.s = 0; inp.y = 0; // nouvelle manette : aucun bouton ne reste « appuyé »
   app.append(pad); bindPad(pad); updHud();
 }
 function updHud() {
@@ -275,7 +279,7 @@ function bindPad(pad) {
   const setBtn = (id, on) => {
     const e = document.getElementById(id); if (e) e.classList.toggle("on", on);
     if (id === "A") inp.a = on ? 1 : 0; if (id === "B") inp.b = on ? 1 : 0; if (id === "R") inp.d = on ? 1 : 0;
-    if ((id === "X" || id === "L" || id === "M") && on) inp.i++;
+    if (id === "X" || id === "L" || id === "M") { if (on) inp.i++; inp.ih = on ? 1 : 0; } // appui long = garder l'objet derrière soi
     if (on && navigator.vibrate) navigator.vibrate(12);
     send(true);
   };

@@ -46,9 +46,10 @@ export const TRACKS = [
     bank: 1.2, loops: [], corks: [], ramps: [], fixed: "botte", hills: 35, obst: "cheval", deco: "haras" },
   { id: "port", name: "Port d'Honfleur", emoji: "⚓", music: "port", sky: ["#58b4f5", "#e2f3ff"], fog: "#cfe8f7", fogFar: 560,
     ground: ["#7cbf4a", "#6aa83e"], road: "#646470", curb: ["#e63946", "#ffffff"], w: 16, type: "closed", slopeK: 2.5,
-    path: [[140, 0, 0], [60, 60, 0.01], [60, -90, 0.02], [60, 90, 0.02], [55, 25, 0, "bateau"], [70, -50, 0, "bateau"], [55, 25, 0, "bateau"], [30, 0, 0.03, "bateau"],
-      [95, 0, -0.03, "vide"], [70, 100, 0], [80, -40, -0.11, "plongee"], [80, 0, 0, "plongee"], [80, 40, 0.11, "plongee"], [60, 120, 0.01],
-      [140, 0, 0.01, "cork"], [70, -120, 0.01, "raccourci"], [70, 120, -0.01], [80, 90, 0], [80, -60, 0], [90, 50, 0]], lenK: 1.2,
+    path: [[140, 0, 0], [80, 60, 0.01], [85, -90, 0.02], [85, 90, 0.02], [55, 25, 0, "bateau"], [70, -50, 0, "bateau"], [55, 25, 0, "bateau"], [30, 0, 0.03, "bateau"],
+      [95, 0, -0.03, "vide"], [85, 100, 0], [80, -40, -0.11, "plongee"], [80, 0, 0, "plongee"], [80, 40, 0.11, "plongee"], [85, 120, 0.01],
+      [340, -720, 0.1, "helix"], [30, 0, 0], [120, 0, -0.14, "vide"],
+      [140, 0, 0.01, "cork"], [85, -120, 0.01, "raccourci"], [85, 120, -0.01], [100, 90, 0], [95, -60, 0], [100, 50, 0]], lenK: 1.15,
     bank: 1.1, loops: [], corks: [], ramps: [], fixed: "caisse", hills: 0, obst: "crabe", deco: "port", sea: true },
   { id: "chateau", name: "Château de Guillaume", emoji: "🏰", music: "chateau", sky: ["#7fb2e5", "#f0f4f8"], fog: "#d9e2ea", fogFar: 480,
     ground: ["#4f9a3a", "#3f8a32"], road: "#6e6a66", curb: ["#c1121f", "#fdf0d5"], w: 16, type: "closed", slopeK: 2.2,
@@ -235,6 +236,8 @@ export function buildTrack(def, scene) {
   for (let i = 0; i < n; i++) { const near0 = closed ? Math.min(i, n - i) : i; if (near0 < 45) HW[i] = Math.max(HW[i], W0 / 2 * 1.32); }
   // autour des loopings : largeur normale (pas d'élargissement) pour que l'entrée et la sortie ne se touchent pas
   loopZones.forEach(([a, b]) => { for (let i = a; i <= b; i++) { const j = closed ? (i % n + n) % n : i; if (j >= 0 && j < n) HW[j] = Math.min(HW[j], W0 / 2); } });
+  // Port : la rampe en spirale de la grue géante est plus étroite (largeur normale), pour laisser la place au mât au centre
+  if (def.id === "port") marks.helix.forEach(([a, b]) => { for (let i = a - 6; i <= b + 6; i++) { const j = closed ? (i % n + n) % n : i; if (j >= 0 && j < n) HW[j] = Math.min(HW[j], W0 / 2 * 0.68); } });
   HW = smoothArr(HW, 18, closed);
   loopZones.forEach(([a, b]) => { for (let i = a + 20; i <= b - 20; i++) { const j = closed ? (i % n + n) % n : i; if (j >= 0 && j < n) HW[j] = Math.min(HW[j], W0 / 2); } });
   const HE = HW.map((h) => h + CURB), HB0 = HW.map((h) => h + CURB + BAND), HBP = HB0.slice(), HBN = HB0.slice();
@@ -368,9 +371,13 @@ export function buildTrack(def, scene) {
     else { const surf = Math.min(py[a], py[b]) - 1.2, bed = Math.min(groundY - 1.5, ymin - 8); WATERS.push({ kind: "lake", a, b, x: cx, z: cz, ax, az, hl: L / 2 + 18, hw: (dhi - dlo) / 2 + hb + 22, bed, wy: surf }); }
   });
   const DOCK = def.id === "port" ? portWaters({ n, px, py, pz, rx, rz, HB }) : null; if (DOCK) WATERS.push(DOCK);
+  // Port : sous la spirale de la grue géante, le sol reste plat (la route est portée par la grue, pas par une colline)
+  const HLX = def.id === "port" ? marks.helix.map(([a, b]) => { let cx = 0, cz = 0, c = 0, low = Infinity, R = 0; for (let i = a; i <= b; i++) { cx += px[i]; cz += pz[i]; c++; low = Math.min(low, py[i]); } cx /= c; cz /= c; for (let i = a; i <= b; i++) R = Math.max(R, Math.hypot(px[i] - cx, pz[i] - cz)); return { cx, cz, R, low: low - 1.5 }; }) : [];
   // Port : la ville est bâtie sur une terrasse au niveau des quais (pas de maisons perchées sur des murs)
   const FLAT = DOCK ? new Uint8Array(n) : null;
   if (FLAT) { const z = (f) => marks.zones.find((q) => q[0] === f), V = z("vide"), PL = z("plongee"), C = z("cork") || [0, 1e9], mark = (a, b) => { for (let i = a; i <= b; i++) FLAT[((i % n) + n) % n] = 1; };
+    const RZ = z("raccourci"); if (RZ) mark(RZ[2] + 30, n - 10);
+    if (RZ) { FLAT.beach = new Uint8Array(n); for (let i = RZ[1] - 44; i <= RZ[2] + 44; i++) FLAT.beach[((i % n) + n) % n] = 1; mark(RZ[1] - 44, RZ[2] + 44); }
     mark(DOCK.A - 6, DOCK.B + 104); if (V && PL) { mark(V[2] - 2, PL[1] + 10); mark(PL[2] - 4, Math.min(PL[2] + 60, (C[1] || 1e9) - 4)); }
     // fondu doux aux extrémités (pas de marche dans le terrain)
     const f = new Float32Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let k = -16; k <= 16; k++) m += FLAT[((i + k) % n + n) % n]; f[i] = m / 33; } FLAT.f = f; }
@@ -393,7 +400,9 @@ export function buildTrack(def, scene) {
     const Bb = HB[best]; let h = d < Bb ? py[best] + tilt * proj - 1.2 : py[best] + tilt * Math.sign(proj || 1) * Bb - 1.2 - (d - Bb) * SL;
     const far = Math.min(1, Math.max(0, (d - Bb - 25) / 120));
     h = Math.max(h, groundY + far * (def.hills || 0) * (0.55 + 0.45 * vnoise(x, z)) * Math.min(1, far * 1.5));
+    for (const hx of HLX) { const dC = Math.hypot(x - hx.cx, z - hx.cz) - hx.R; if (dC < 25) h = Math.min(h, hx.low); else if (dC < 70) h = Math.min(h, hx.low + (h - hx.low) * ((dC - 25) / 45)); }
     if (FLAT && FLAT.f[best] > 0 && d >= Bb) { const pl = py[best] - 0.3 - Math.max(0, d - Bb - 32) * 0.45; if (pl > h) h += (pl - h) * Math.min(1, FLAT.f[best] * 1.6); }
+    if (FLAT && FLAT.beach && FLAT.beach[best] && d >= Bb) { const pl = py[best] - 0.35 - Math.max(0, d - Bb - 46) * 0.3; if (h > pl) h = pl; } // plage : jamais de colline au-dessus de la route
     // jamais au-dessus d'un morceau de piste proche (ponts, loopings, spirales)
     // jamais au-dessus de la surface réelle de la route (virages relevés, tire-bouchons, ponts, spirales)
     for (const i of near(x, z, BAR + 4)) {
@@ -568,7 +577,7 @@ export function buildTrack(def, scene) {
   /* ---------- décors ---------- */
   const wet = (x, z) => WATERS.some((r) => { const al = (x - r.x) * r.ax + (z - r.z) * r.az, ac = (x - r.x) * -r.az + (z - r.z) * r.ax; return r.kind === "river" ? Math.abs(al) < r.w + 16 && Math.abs(ac) < r.len + 40 : Math.abs(al) < r.hl + 14 && Math.abs(ac) < r.hw + 14; });
   const clear = (x, z, m) => { if (WATERS.length && wet(x, z)) return false; for (const i of near(x, z, m + 2)) if ((px[i] - x) ** 2 + (pz[i] - z) ** 2 < m * m) return false; return true; };
-  const PA = DOCK ? portArt({ group, anim, n, px, py, pz, rx, ry, rz, ux, uy, uz, HB, HE, at, terrainH, near, dock: DOCK, clear, waters: WATERS, zones: marks.zones }) : null;
+  const PA = DOCK ? portArt({ group, anim, n, px, py, pz, rx, ry, rz, ux, uy, uz, HB, HE, at, terrainH, near, dock: DOCK, clear, waters: WATERS, zones: marks.zones, helix: marks.helix, groundY }) : null;
   decorate(def, group, { N: n, px, py, pz, nx, nz, tx, tz, half: BAR, groundY, maxR, minR, maxY, clear: PA ? (x, z, m) => clear(x, z, m) && !PA.claims(x, z, m || 0) : clear, R, at, anim, terrainH, closed, marks, SPACING });
   /* ---------- panneaux de virage à chevrons + fanions (style grand prix) ---------- */
   {
@@ -801,7 +810,7 @@ export function buildTrack(def, scene) {
     const ap = []; trees.forEach((q) => { for (let k = 0; k < 6; k++) { const a2 = k * 1.05; ap.push({ x: q.x + Math.cos(a2) * 4.6, y: q.y + 8 + (k % 3), z: q.z + Math.sin(a2) * 4.6 }); } });
     const apm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.6, 8, 6), lambert("#d62828"), ap.length); ap.forEach((q, k) => { M4.compose(V1.set(q.x, q.y, q.z), Q.identity(), V2.set(1, 1, 1)); apm.setMatrixAt(k, M4); }); group.add(apm);
   }
-  return { placed: PA ? PA.placed : null, lod: PA ? PA.lod : null, portShow: PA ? PA.show : null, def, group, closed, N: n, L: LL, LL, W, half, BAR, CURB, E, START, RL, secLen, px, py, pz, tx, ty, tz, ux, uy, uz, rx, ry, rz, nx, nz, ky,
+  return { camCols: PA ? PA.camCols : [], placed: PA ? PA.placed : null, lod: PA ? PA.lod : null, portShow: PA ? PA.show : null, def, group, closed, N: n, L: LL, LL, W, half, BAR, CURB, E, START, RL, secLen, px, py, pz, tx, ty, tz, ux, uy, uz, rx, ry, rz, nx, nz, ky,
     frame, posAt, kyAt, halfAt, EAt, BARAt, HW, HB, dS, wrapS, ramps, bumps, boxes, coins, pads, ice, obstacles, stands, groundY, terrainH, lavaPits, appleSpots, zones: marks.zones, marks, gapAt, waters: WATERS,
     update(t) { updateObstacles(t); anim.forEach((f) => f(t)); },
     dispose() { scene.remove(group); const seen = new Set(); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach((m) => { if (seen.has(m)) return; seen.add(m); for (const k of ["map", "alphaMap", "emissiveMap", "normalMap"]) if (m[k]) m[k].dispose(); m.dispose(); }); }); } };

@@ -515,7 +515,7 @@ const V3 = THREE.Vector3;
 // libère la mémoire graphique (géométries, matières, textures) de ce qu'on retire de la scène
 function freeDeep(o) { if (!o) return; scene.remove(o); o.traverse((q) => { if (q.geometry) q.geometry.dispose(); [].concat(q.material || []).forEach((m) => { for (const k of ["map", "alphaMap", "emissiveMap"]) if (m[k] && !m[k].userData.keep) m[k].dispose(); m.dispose(); }); }); }
 function clearRace() {
-  G.karts.forEach((k) => { freeDeep(k.mesh); freeDeep(k.mesh.userData.shadow); }); G.karts = [];
+  G.karts.forEach((k) => { freeDeep(k.mesh); freeDeep(k.mesh.userData.shadow); if (k.heldMesh) freeDeep(k.heldMesh); }); G.karts = [];
   G.objs.forEach((o) => freeDeep(o.mesh)); G.objs = [];
   G.parts.forEach((p) => freeDeep(p.s)); G.parts = [];
   (G.boxMeshes || []).forEach((m) => freeDeep(m)); G.boxMeshes = [];
@@ -660,8 +660,10 @@ function pickItem(k) {
   for (const [id, x] of w) { r -= x; if (r <= 0) return id; }
   return "banane";
 }
+const HOLD = new Set(["banane", "fausse", "vert", "rouge", "bombe"]);
 function hit(k, dur, by, kind) {
   if (k.star > 0 || k.rocket > 0 || k.inv > 0 || k.fall > 0 || (k.giant > 0 && dur < 1.5)) return false;
+  k.held = false;
   if (by && by !== k && by.human >= 0) { Sound.sfx("yay"); buzz(by, [20, 30, 20]); }
   k.spin = dur; k.inv = dur + 0.7; k.driftDir = 0; k.charge = 0; k.boost = 0; k.hop = 0.35; k.coins = Math.max(0, (k.coins || 0) - 3); k.slip = 0;
   if (k.human >= 0) { Sound.sfx(kind === "slip" ? "slip" : "ouch"); buzz(k, [80, 60, 160]); }
@@ -712,7 +714,11 @@ function controlFor(k, dt) {
     const s = G.slots[k.human];
     if (s && !s.gone) {
       const inp = s.kb ? kbInput() : s.input;
-      const c = { s: Math.max(-1, Math.min(1, inp.s || 0)), a: inp.auto ? 1 : inp.a, b: inp.b, d: inp.d, use: !!s.itemPress, dir: (inp.y || 0) > 0.45 ? -1 : (inp.y || 0) < -0.45 ? 1 : 0 };
+      const c = { s: Math.max(-1, Math.min(1, inp.s || 0)), a: inp.auto ? 1 : inp.a, b: inp.b, d: inp.d, use: false, dir: (inp.y || 0) > 0.45 ? -1 : (inp.y || 0) < -0.45 ? 1 : 0 };
+      // objet maintenu (comme Mario Kart) : appui long = l'objet reste derrière le kart et sert de bouclier ; on relâche pour le lancer
+      const held = s.kb ? !!(KB.KeyX || KB.Enter) : !!inp.ih, base = k.item ? k.item.replace("3", "") : "";
+      if (k.held) { if (!held || !k.item) { k.held = false; c.use = !!k.item; } }
+      else if (s.itemPress && k.item && k.roulette <= 0) { if (HOLD.has(base) && held) k.held = true; else c.use = true; }
       c.trick = !!s.trickPress; s.itemPress = false; s.trickPress = false; return c;
     }
   }
@@ -760,6 +766,13 @@ function botControl(k, dt) {
   return c;
 }
 
+function heldVisual(k) {
+  const want = k.held && k.item ? k.item.replace("3", "") : null;
+  if (k.heldMesh && k.heldType !== want) { freeDeep(k.heldMesh); k.heldMesh = null; }
+  if (!want) return;
+  if (!k.heldMesh) { k.heldMesh = objMesh(want); k.heldType = want; scene.add(k.heldMesh); }
+  const p = G.T.posAt(G.T.wrapS(k.s - 2.5 * Math.cos(k.psi)), k.d - 2.5 * Math.sin(k.psi), 0.55 + Math.max(0, k.h)); k.heldMesh.position.copy(p); k.heldMesh.rotation.y = G.t * 3;
+}
 function stepKart(k, dt) {
   const T = G.T;
   if (k.goldT > 0) { k.goldT -= dt; if (k.goldT <= 0 && k.item === "turboOr") { k.item = null; k.cnt = 0; } }
@@ -777,7 +790,13 @@ function stepKart(k, dt) {
   if (G.phase !== "race") c.use = false;
   if (k.finished && !T.closed) { const rem = T.LL - k.s; if (rem < 110) { c.a = 0; c.d = 0; } if (rem < 70) c.b = 1; } // fin de route : on se gare en douceur
   if (G.phase === "count" && k.human >= 0) { const s = G.slots[k.human]; const inp = s && (s.kb ? kbInput() : s.input); if (inp && (inp.a || inp.auto)) { if (!k.lastAcc) k.lastAcc = G.countT; } else k.lastAcc = 0; }
+  // les bots aussi gardent parfois une banane ou un galet derrière eux
+  if (k.human < 0 && G.phase === "race" && k.item) { const base = k.item.replace("3", "");
+    if (!k.held && c.use && HOLD.has(base) && Math.random() < 0.45) { k.held = true; k.holdUntil = G.raceT + 1.5 + Math.random() * 4; c.use = false; }
+    else if (k.held && G.raceT > k.holdUntil) { k.held = false; c.use = true; c.dir = base === "banane" || base === "fausse" ? 0 : c.dir || 0; } }
+  if (!k.item) k.held = false;
   if (c.use) useItem(k, c.dir);
+  heldVisual(k);
   const kHalf = T.halfAt(k.s), kE = T.EAt(k.s), kBAR = T.BARAt(k.s);
   const off = Math.abs(k.d) > kHalf + T.CURB * 0.5; if (off && G.phase === "race") k.offT = (k.offT || 0) + dt;
   const onIce = T.ice.some((z) => Math.abs(relS(z.s, k.s)) < z.r && Math.abs(z.d - k.d) < z.r);
@@ -1006,6 +1025,8 @@ function stepObjs(dt) {
       if (!kill && !((o.type === "banane" || o.type === "fausse") && o.fly) && (o.type === "banane" || o.type === "vert" || o.type === "rouge" || o.type === "fausse" || o.type === "feu" || o.type === "boomerang")) {
         for (const k of G.karts) {
           if (k === o.owner && (o.t < 0.5 || o.type === "boomerang" || o.type === "feu")) continue; if (k.fall > 0) continue;
+          // bouclier : l'objet tenu derrière le kart arrête ce qui arrive par l'arrière
+          if (k.held && k.item && o.owner !== k && relS(o.s, k.s) < -0.6 && Math.abs(relS(k.s - 2.5, o.s)) < 2.2 && Math.abs(k.d - o.d) < 2.2 && k.h < 2.5) { kill = true; k.held = false; k.cnt = (k.cnt || 1) - 1; if (k.cnt <= 0) { k.item = null; k.cnt = 0; } if (k.human >= 0) { Sound.sfx("drop"); buzz(k, [30]); } for (let i = 0; i < 8; i++) spark(o.mesh.position.x, o.mesh.position.y + 0.5, o.mesh.position.z, "#ffffff", (Math.random() - 0.5) * 8, 4 + Math.random() * 4, (Math.random() - 0.5) * 8, 0.5, 0.5); break; }
           if (Math.abs(relS(k.s, o.s)) < 2.1 && Math.abs(k.d - o.d) < 2.2 && k.h < 2.5) { hit(k, o.type === "banane" || o.type === "fausse" || o.type === "feu" ? 1.0 : 1.3, o.owner, o.type === "banane" ? "slip" : ""); if (o.type !== "boomerang") kill = true; else o.t = Math.max(o.t, 1.1); break; }
         }
       }
@@ -1102,7 +1123,8 @@ function camGuard(v, k, back, upH) {
   // 1) hauteur minimale au-dessus de la route
   const r = roadRel(v.cp, k.s - 28, k.s + 4, 2); if (Math.abs(r.d) < T0.BAR + 1.5 && r.h < 1.8) v.cp.addScaledVector(r.f.U, 1.8 - r.h);
   // 2) la route ne doit pas couper la ligne de vue caméra → kart
-  const blocked = (c) => { for (const t of [0.2, 0.4, 0.6, 0.8]) { const q = c.clone().lerp(head, t), sg = k.s - back * (1 - t), q2 = roadRel(q, sg - 8, sg + 8, 1.5); if (Math.abs(q2.d) < T0.EAt(T0.wrapS(sg)) + 0.3 && q2.h < -0.05) return true; } return false; };
+  const cols = T0.camCols || [], colHit = (c) => cols.some((q) => { for (const t of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) { const x = c.x + (head.x - c.x) * t, y = c.y + (head.y - c.y) * t, z = c.z + (head.z - c.z) * t; if (y > q.y0 && y < q.y1 && Math.hypot(x - q.x, z - q.z) < q.r + 0.6) return true; } return false; });
+  const blocked = (c) => { if (colHit(c)) return true; for (const t of [0.2, 0.4, 0.6, 0.8]) { const q = c.clone().lerp(head, t), sg = k.s - back * (1 - t), q2 = roadRel(q, sg - 8, sg + 8, 1.5); if (Math.abs(q2.d) < T0.EAt(T0.wrapS(sg)) + 0.3 && q2.h < -0.05) return true; } return false; };
   if (!blocked(v.cp)) return;
   for (const kb of [0.75, 0.55, 0.38]) { const c = kp.clone().addScaledVector(kf.T, -back * kb).addScaledVector(kf.U, upH * (1.15 - kb * 0.2)); if (!blocked(c)) { v.cp.copy(c); v.cu.copy(kf.U); return; } }
   v.cp.copy(kp).addScaledVector(kf.T, -3).addScaledVector(kf.U, upH); v.cu.copy(kf.U);

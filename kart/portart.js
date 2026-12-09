@@ -380,7 +380,7 @@ export function gulls(parent, anim, cx, cy, cz, n = 6) {
 export function portWaters(C0) {
   const { n, px, py, pz, rx, rz, HB } = C0, idx = (i) => ((i % n) + n) % n;
   let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += px[i]; cz += pz[i]; } cx /= n; cz /= n;
-  const A = -16, B = 74, a = idx(A), b = idx(B), ax0 = px[b] - px[a], az0 = pz[b] - pz[a], L = Math.hypot(ax0, az0), ax = ax0 / L, az = az0 / L;
+  const A = -16, B = (() => { const h0 = Math.atan2(px[3] - px[0], pz[3] - pz[0]); for (let i = 4; i < n / 3; i++) { let d = Math.atan2(px[i + 2] - px[i], pz[i + 2] - pz[i]) - h0; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 0.12) return i - 6; } return 74; })(), a = idx(A), b = idx(B), ax0 = px[b] - px[a], az0 = pz[b] - pz[a], L = Math.hypot(ax0, az0), ax = ax0 / L, az = az0 / L;
   let ox = -az, oz = ax; const mid = idx((A + B) >> 1); if ((px[mid] - cx) * ox + (pz[mid] - cz) * oz < 0) { ox = -ox; oz = -oz; }
   let edge = -Infinity, ymin = Infinity; for (let i = A; i <= B; i++) { const j = idx(i); edge = Math.max(edge, (px[j] - px[a]) * ox + (pz[j] - pz[a]) * oz + HB[j]); ymin = Math.min(ymin, py[j]); }
   edge += 12; const hw = 250, ccx = (px[a] + px[b]) / 2, ccz = (pz[a] + pz[b]) / 2, base = (ccx - px[a]) * ox + (ccz - pz[a]) * oz;
@@ -390,7 +390,7 @@ export function portWaters(C0) {
 
 export function portArt(K) {
   const { group, anim, n, px, py, pz, rx, ry, rz, HB, at, terrainH, near, dock, clear } = K;
-  const idx = (i) => ((i % n) + n) % n, claims = [], root = new THREE.Group(), show = {}, placed = [];
+  const idx = (i) => ((i % n) + n) % n, claims = [], root = new THREE.Group(), show = {}, placed = [], camCols = [];
   const footMin = (x, z, ry, w, d) => { const c = Math.cos(ry), sn = Math.sin(ry); let m = Infinity; for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, -0.5, 0, 0.5, 1]) m = Math.min(m, terrainH(x + c * u * w / 2 + sn * v * d / 2, z - sn * u * w / 2 + c * v * d / 2)); return m; };
   const footMax = (x, z, ry, w, d) => { const c = Math.cos(ry), sn = Math.sin(ry); let m = -Infinity; for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, -0.5, 0, 0.5, 1]) m = Math.max(m, terrainH(x + c * u * w / 2 + sn * v * d / 2, z - sn * u * w / 2 + c * v * d / 2)); return m; };
   const wetAny = (x, z) => (K.waters || []).some((r) => { const al = (x - r.x) * r.ax + (z - r.z) * r.az, ac = (x - r.x) * -r.az + (z - r.z) * r.ax; return r.kind === "river" ? Math.abs(al) < r.w + 16 && Math.abs(ac) < r.len + 40 : Math.abs(al) < r.hl + 12 && Math.abs(ac) < r.hw + 12; });
@@ -495,6 +495,51 @@ export function portArt(K) {
     { style: "enduit", floors: 3, w: 7.0, d: 8, wall: "#a9d6e5", shutter: "#f0f0ea" }];
   [-1, 1].forEach((sd, m) => row(dock.B + 6, dock.B + 100, () => sd, pal2, 14, false, m * 3));
   gulls(group, anim, dock.x, dock.wy + 18, dock.z, 7);
+  // ---- la grue géante au centre de la spirale
+  (K.helix || []).forEach(([ha, hb], m) => { let cx = 0, cz = 0, c = 0, rr = Infinity, ymin = Infinity, ymax = -Infinity; for (let i = ha; i <= hb; i++) { const j = idx(i); cx += px[j]; cz += pz[j]; c++; ymin = Math.min(ymin, py[j]); ymax = Math.max(ymax, py[j]); } cx /= c; cz /= c;
+    // centre réel : le point le plus dégagé de toute route (la spirale n'est pas parfaitement concentrique)
+    { let best = -Infinity, bx = cx, bz = cz; for (let gx = -24; gx <= 24; gx += 1.5) for (let gz = -24; gz <= 24; gz += 1.5) { const x = cx + gx, z = cz + gz; let m = Infinity; for (const i of near(x, z, 40)) m = Math.min(m, Math.hypot(px[i] - x, pz[i] - z) - HB[i]); if (m > best) { best = m; bx = x; bz = z; } } cx = bx; cz = bz; rr = best; }
+    const gy = Math.min(terrainH(cx, cz), ymin - 1.5), H = Math.max(95, ymax - gy + 70), mast = Math.max(3, Math.min(9, (rr - 1.2) * 1.25));
+    const low = footMin(cx, cz, 0.6, mast + 6, mast + 6), wetC = wetAny(cx, cz), bot = Math.min(low, wetC ? K.groundY - 2 : low) - 1, pierH = gy - bot; if (pierH > 1.5) add(root, boxUV(mast + 5, pierH, mast + 5, 2.2), Mt.quay(), cx, gy - pierH / 2, cz, 0, 0.6, 0);
+    const gcG = grp(root, cx, gy, cz, 0.6); gcG.userData.base = gy; gcG.add(giantCrane({ h: H, mast, jib: 95, cjib: 32, hookY: Math.max(ymax + 18, 40) - gy + gy * 0 }));
+    // poutres qui portent la route sur la grue (la spirale ne flotte pas)
+    for (let i = ha; i <= hb; i += 6) { const j = idx(i), q = at(j, 0, -0.6), dx = q[0] - cx, dz = q[2] - cz, dl = Math.hypot(dx, dz) || 1, a0 = [cx + dx / dl * mast / 2, q[1] - 1.2, cz + dz / dl * mast / 2], b0 = [q[0] - dx / dl * (HB[j] - 2), q[1] - 0.4, q[2] - dz / dl * (HB[j] - 2)];
+      const v = new THREE.Vector3(b0[0] - a0[0], b0[1] - a0[1], b0[2] - a0[2]), L = v.length(), me = add(root, boxUV(0.9, L, 0.9), C("#1d4e89"), (a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, (a0[2] + b0[2]) / 2); me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); }
+    show.giant = [cx, gy, cz, 0, 60, 60, H]; placed.push({ kind: "grue géante", x: cx, z: cz, y: gy, w: mast, d: mast, ry: 0.6, h: H, plinth: pierH + 1, water: wetC }); claim(cx, cz, rr); camCols.push({ x: cx, z: cz, r: mast * 0.75, y0: gy, y1: gy + H }); });
+  // ---- plage et promenade en planches, du côté extérieur du virage au raccourci de sable
+  const rzZ = (K.zones || []).find((z) => z[0] === "raccourci");
+  if (rzZ) { const [, ra, rb] = rzZ, im = Math.round((ra + rb) / 2), jm = idx(im + 14), sP = [px[im] + rx[im] * 10, pz[im] + rz[im] * 10], sN = [px[im] - rx[im] * 10, pz[im] - rz[im] * 10];
+    const inner = Math.hypot(sP[0] - px[jm], sP[1] - pz[jm]) < Math.hypot(sN[0] - px[jm], sN[1] - pz[jm]) ? 1 : -1, out = -inner, A2 = ra - 40, B2 = rb + 40, BW = 5.5;
+    const Pw = [], Qw = [], Rw = [], okw = [];
+    for (let i = A2; i <= B2; i++) { const j = idx(i), ux = rx[j] / hl(j), uz = rz[j] / hl(j), p0 = at(j, out * (HB[j] + 0.25), 0), q = [px[j] + ux * out * (HB[j] + BW), p0[1] - 0.02, pz[j] + uz * out * (HB[j] + BW)];
+      const good = free(q[0], q[2], 0.5) && !wetAny(q[0], q[2]) && !claims.some(([cx, cz, r]) => Math.hypot(cx - q[0], cz - q[2]) < r); okw.push(good); Pw.push([p0[0], p0[1] - 0.02, p0[2]]); Qw.push(q); }
+    let run = []; const flushW = () => { if (run.length > 4) { const A_ = run.map((k) => Pw[k]), B_ = run.map((k) => Qw[k]); strip(A_, B_, Mt.wood("#c08a52"), 1.2, 0.3); strip(B_, B_.map((q) => [q[0], q[1] - 3.2, q[2]]), Mt.wood("#7a5232"), 1.5);
+        for (let m = 0; m < run.length; m += 2) { const q = Qw[run[m]]; add(root, cyl(0.07, 0.07, 1.1, 5), C("#1d3557"), q[0], q[1] + 0.55, q[2]); }
+        add(root, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(B_.map((q) => new THREE.Vector3(q[0], q[1] + 1.1, q[2]))), run.length * 2, 0.06, 5), C("#1d3557"));
+        for (let m = 3; m < run.length; m += 12) { const q = Pw[run[m]], q2 = Qw[run[m]]; props.lamp(root, (q[0] + q2[0]) / 2 + (q2[0] - q[0]) * 0.3, q[1], (q[2] + q2[2]) / 2 + (q2[2] - q[2]) * 0.3); } } run = []; };
+    okw.forEach((g, k) => { if (g) run.push(k); else flushW(); }); flushW();
+    // tapis de sable posé sur le terrain + cabines, parasols, transats, poste de secours
+    const sandM = mat("sandB", { map: T("sandT", () => tex(128, 128, (q, w, h) => { const R = rng(4); q.fillStyle = "#f2dca5"; q.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { q.fillStyle = R() < 0.5 ? "rgba(255,255,255,0.35)" : "rgba(180,140,80,0.18)"; q.fillRect(R() * w, R() * h, 2, 2); } })) });
+    { const pos = [], uv = [], ix = [], vOk = [], cols = 10; let rows = 0; for (let i = A2; i <= B2; i += 2) { const j = idx(i), ux = rx[j] / hl(j), uz = rz[j] / hl(j);
+        for (let c = 0; c <= cols; c++) { const off = HB[j] + BW + 0.3 + c * 4.5, x = px[j] + ux * out * off, z = pz[j] + uz * out * off, y = terrainH(x, z); pos.push(x, y + 0.08, z); uv.push(c * 1.5, rows * 1.4); vOk.push(Math.abs(y - py[j]) < 2.2 && free(x, z, 1) && !wetAny(x, z)); }
+        if (rows) for (let c = 0; c < cols; c++) { const o0 = (rows - 1) * (cols + 1) + c, o1 = rows * (cols + 1) + c; if (vOk[o0] && vOk[o0 + 1] && vOk[o1] && vOk[o1 + 1]) ix.push(o0, o0 + 1, o1, o0 + 1, o1 + 1, o1); } rows++; }
+      const gS = new THREE.BufferGeometry(); gS.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); gS.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); gS.setIndex(ix); gS.computeVertexNormals(); const ms = new THREE.Mesh(gS, sandM); ms.material.side = THREE.DoubleSide; root.add(ms); }
+    const RB = rng(99), HUT = ["#e63946", "#2a9d8f", "#f4a21d", "#3a86ff", "#7b2cbf", "#06d6a0"]; let hutN = 0, lg = false;
+    for (let i = A2 + 4; i <= B2 - 4; i += 3) { const j = idx(i), ux = rx[j] / hl(j), uz = rz[j] / hl(j), ryF = Math.atan2(-ux * out, -uz * out);
+      { const off = HB[j] + BW + 2.4, x = px[j] + ux * out * off, z = pz[j] + uz * out * off, y = terrainH(x, z); if (freeRect(x, z, ryF, 3, 3, 1) && !wetAny(x, z) && hutN < 14 && Math.abs(y - py[j]) < 1.6 && footMax(x, z, ryF, 3, 3) - footMin(x, z, ryF, 3, 3) < 0.8) { const hg = grp(root, x, y, z, ryF); hg.userData.base = y; hg.add(beachHut(HUT[hutN % HUT.length], hutN)); claim(x, z, 2); placed.push({ kind: "cabine", x, z, y, w: 3, d: 3, ry: ryF, h: 4, surf: "sable" }); hutN++; } }
+      for (const off0 of [14, 21, 28]) { if (RB() < 0.45) continue; const off = HB[j] + BW + off0 + RB() * 3, x = px[j] + ux * out * off, z = pz[j] + uz * out * off, y = terrainH(x, z); if (!freeRect(x, z, 0, 3.5, 3.5, 1) || wetAny(x, z) || Math.abs(y - py[j]) > 2 || footMax(x, z, 0, 3.5, 3.5) - footMin(x, z, 0, 3.5, 3.5) > 0.8) continue;
+        if (!lg && off0 === 21 && i > (A2 + B2) / 2) { const lgG = grp(root, x, y, z, ryF); lgG.userData.base = y; lgG.add(lifeguard()); lg = true; claim(x, z, 3); placed.push({ kind: "poste de secours", x, z, y, w: 3, d: 4, ry: ryF, h: 7, surf: "sable" }); continue; }
+        const c = HUT[Math.floor(RB() * HUT.length)], pg = grp(root, x, y, z, RB() * 6); pg.userData.base = y; pg.add(parasol(c)); for (const sd of [-1, 1]) { const lo = lounger(c); lo.position.set(sd * 1.0, 0, 0.6); lo.rotation.y = Math.PI + sd * 0.15; pg.add(lo); }
+        claim(x, z, 2.2); placed.push({ kind: "parasol", x, z, y, w: 3, d: 3, ry: 0, h: 3, surf: "sable" }); } }
+    show.plage = [px[idx(im)], py[idx(im)], pz[idx(im)], 0, 40, 40, 10];
+    // ruelles du centre-ville jusqu'à la ligne de départ
+    const pal3 = [
+      { style: "enduit", floors: 3, w: 6.5, d: 7, wall: "#f3a6a0", shutter: "#2f6fb0", shop: true, sign: "LIBRAIRIE", awn: ["#1d4e89", "#ffd166"], shopC: "#1d4e89", planters: true },
+      { style: "colombage", floors: 3, w: 6.0, d: 7, balcony: true }, { style: "pierre", floors: 3, w: 7.5, d: 8, shop: true, sign: "FROMAGERIE", awn: ["#ffd166", "#ffffff"], shopC: "#8a5a14" },
+      { style: "enduit", floors: 2, w: 6.0, d: 7, wall: "#c9e4c5", shutter: "#c0392b", planters: true }, { style: "colombage", floors: 2, w: 5.5, d: 7 },
+      { style: "enduit", floors: 3, w: 7.0, d: 7.5, wall: "#ffe3b8", shutter: "#3a9d8f", shop: true, sign: "CHOCOLATIER", awn: ["#7a3b1e", "#ffffff"], shopC: "#5a2a12" },
+      { style: "colombage", floors: 3, w: 6.5, d: 7, planters: true }, { style: "enduit", floors: 3, w: 6.5, d: 7, wall: "#a9d6e5", shutter: "#f0f0ea", balcony: true }];
+    [-1, 1].forEach((sd, m) => row(rb + 34, n - 22, () => sd, pal3, 16, false, m * 4)); }
   // ---- tunnel aquarium dans la plongée
   const lake = (K.waters || []).find((w) => w.kind === "lake"); if (lake) { const tu = aquaTunnel(K, lake, root, show); if (tu) group.add(tu.glass); }
   // ---- dépôt de conteneurs + grue portique, après le saut au-dessus de l'eau
@@ -510,7 +555,7 @@ export function portArt(K) {
 
   root.userData.base = undefined;
   const baked = bake(root, 70); const lod = []; baked.traverse((o) => { if (o.isMesh) { o.userData.road = false; o.geometry.computeBoundingSphere(); lod.push({ m: o, c: o.geometry.boundingSphere.center.clone(), r: o.geometry.boundingSphere.radius }); } }); group.add(baked);
-  return { show, lod, placed, claims: (x, z, m = 0) => claims.some(([cx, cz, r]) => Math.hypot(cx - x, cz - z) < r + m) };
+  return { show, lod, placed, camCols, claims: (x, z, m = 0) => claims.some(([cx, cz, r]) => Math.hypot(cx - x, cz - z) < r + m) };
 }
 
 /* ================= le grand voilier « La Belle Astrid » : vraie coque galbée sous la route ================= */
@@ -584,8 +629,10 @@ export function forklift(c = "#ffc300") { const g = new THREE.Group(); add(g, rb
 /* ================= tunnel aquarium (voûte de verre sous l'eau) ================= */
 export function aquaTunnel(K, r, root, show) {
   const { n, px, py, pz, at, HB } = K, frameAt = (j) => { const p0 = at(j, 0, 0), pr = at(j, 1, 0), pu = at(j, 0, 1); return { p: p0, R: [pr[0] - p0[0], pr[1] - p0[1], pr[2] - p0[2]], U: [pu[0] - p0[0], pu[1] - p0[1], pu[2] - p0[2]] }; };
-  const under = []; for (let i = r.a - 30; i <= r.b + 30; i++) { const j = ((i % n) + n) % n; if (py[j] + 0.5 < r.wy) under.push(j); } if (under.length < 6) return null;
-  const a = under[0] - 2, b = under[under.length - 1] + 2, NS = 14, Hh = 8.5, glassM = new THREE.MeshLambertMaterial({ color: "#bdf2ff", transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, emissive: new THREE.Color("#0d4f63") });
+  const inRect = (j) => { const al = (px[j] - r.x) * r.ax + (pz[j] - r.z) * r.az, ac = (px[j] - r.x) * -r.az + (pz[j] - r.z) * r.ax; return Math.abs(al) < r.hl + 10 && Math.abs(ac) < r.hw + 10; };
+  const under = []; for (let i = r.a - 90; i <= r.b + 90; i++) { const j = ((i % n) + n) % n; if (py[j] + 0.5 < r.wy && inRect(j)) under.push(i); } if (under.length < 6) return null;
+  const ui = under.map((i) => ((i % n) + n) % n);
+  const a = under[0] - 3, b = under[under.length - 1] + 3, NS = 14, Hh = 8.5, glassM = new THREE.MeshLambertMaterial({ color: "#bdf2ff", transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, emissive: new THREE.Color("#0d4f63") });
   const pos = [], idx = [], ring = (j) => { const f = frameAt(j), W = HB[j] + 0.6, out = []; for (let k = 0; k <= NS; k++) { const t = (k / NS) * Math.PI, d = Math.cos(t) * W, h = Math.sin(t) * Hh + 0.2; out.push([f.p[0] + f.R[0] * d + f.U[0] * h, f.p[1] + f.R[1] * d + f.U[1] * h, f.p[2] + f.R[2] * d + f.U[2] * h]); } return out; };
   let cnt = 0; for (let i = a; i <= b; i++) { const j = ((i % n) + n) % n; ring(j).forEach((q) => pos.push(...q)); if (i > a) for (let k = 0; k < NS; k++) { const o0 = (cnt - 1) * (NS + 1) + k, o1 = cnt * (NS + 1) + k; idx.push(o0, o1, o0 + 1, o0 + 1, o1, o1 + 1); } cnt++; }
   const gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); gg.setIndex(idx); gg.computeVertexNormals(); const glass = new THREE.Mesh(gg, glassM); glass.renderOrder = 2; glass.userData.road = false;
@@ -597,6 +644,50 @@ export function aquaTunnel(K, r, root, show) {
   [a, b].forEach((i, e) => { const j = ((i % n) + n) % n, pts = ring(j).map((q) => new THREE.Vector3(...q)); add(root, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.9, 8), Mt.stone());
     const f = frameAt(j), top = [f.p[0] + f.U[0] * (Hh + 1.6), f.p[1] + f.U[1] * (Hh + 1.6), f.p[2] + f.U[2] * (Hh + 1.6)], tx = px[(j + 1) % n] - px[j], tz = pz[(j + 1) % n] - pz[j];
     add(root, rbox(9, 1.6, 0.3, 0.1), Mt.sign("AQUARIUM", "#0b5d7a", "#bdf2ff"), top[0], top[1], top[2], 0, Math.atan2(-tx, -tz), 0); });
-  if (show) show.tunnel = [px[under[under.length >> 1]], py[under[under.length >> 1]], pz[under[under.length >> 1]], 0, 20, 20, 10];
+  if (show) show.tunnel = [px[ui[ui.length >> 1]], py[ui[ui.length >> 1]], pz[ui[ui.length >> 1]], 0, 20, 20, 10];
   return { glass, a, b };
 }
+
+/* ================= la grue géante (grue à tour) autour de laquelle la route s'enroule ================= */
+export function giantCrane(o) {
+  const g = new THREE.Group(), H = o.h || 110, M = o.mast || 7, Y = C("#ffc300"), Bl = C("#1d4e89"), R0 = C("#e63946"), Wh = C("#f1faee");
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const beam = (a, b, r, m) => { const v = new THREE.Vector3().subVectors(b, a), L = v.length(), mid = a.clone().add(b).multiplyScalar(0.5); const me = add(g, boxUV(r, L, r), m, mid.x, mid.y, mid.z); me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); return me; };
+  // socle en béton + pieds
+  add(g, boxUV(M + 6, 3, M + 6, 2), Mt.quay(), 0, -1.2, 0); add(g, boxUV(M + 4, 0.6, M + 4, 2), C("#bdb8ad"), 0, 0.5, 0);
+  // mât en treillis carré : montants + croisillons en X par travée
+  const h2 = M / 2, step = 6; for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) beam(V(sx * h2, 0, sz * h2), V(sx * h2, H, sz * h2), 0.7, Y);
+  for (let y = 0; y < H; y += step) { const faces = [[V(-h2, y, -h2), V(h2, y + step, -h2)], [V(h2, y, -h2), V(-h2, y + step, -h2)], [V(-h2, y, h2), V(h2, y + step, h2)], [V(h2, y, h2), V(-h2, y + step, h2)],
+      [V(-h2, y, -h2), V(-h2, y + step, h2)], [V(-h2, y, h2), V(-h2, y + step, -h2)], [V(h2, y, -h2), V(h2, y + step, h2)], [V(h2, y, h2), V(h2, y + step, -h2)]]; faces.forEach(([a, b]) => beam(a, b, 0.28, Y));
+    for (const [a, b] of [[V(-h2, y, -h2), V(h2, y, -h2)], [V(h2, y, -h2), V(h2, y, h2)], [V(h2, y, h2), V(-h2, y, h2)], [V(-h2, y, h2), V(-h2, y, -h2)]]) beam(a, b, 0.35, Bl); }
+  // pivot, cabine, porte-flèche
+  add(g, cyl(M * 0.75, M * 0.75, 2.2, 20), Bl, 0, H + 1.1, 0); add(g, rbox(5, 4, 4.5, 0.3), Wh, M * 0.5 + 2.5, H + 3.5, 3.2); add(g, boxUV(5.05, 1.6, 4.55), Mt.glass(), M * 0.5 + 2.5, H + 4.0, 3.2);
+  const top = H + 2.2, peak = H + 24; for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) beam(V(sx * 1.8, top, sz * 1.8), V(0, peak, 0), 0.55, Y); add(g, sph(0.9, 10), R0, 0, peak + 0.8, 0);
+  // flèche (jib) triangulaire en treillis + contre-flèche avec contrepoids
+  const J = o.jib || 90, CJ = o.cjib || 30, jy = top + 1;
+  const triRail = (x0, x1) => { const a1 = V(x0, jy, -2), a2 = V(x0, jy, 2), a3 = V(x0, jy + 3.6, 0), b1 = V(x1, jy, -2), b2 = V(x1, jy, 2), b3 = V(x1, jy + 3.6, 0); beam(a1, b1, 0.45, Y); beam(a2, b2, 0.45, Y); beam(a3, b3, 0.4, Y);
+    for (let x = x0; x < x1; x += 4) { beam(V(x, jy, -2), V(x + 4, jy + 3.6, 0), 0.18, Y); beam(V(x, jy, 2), V(x + 4, jy + 3.6, 0), 0.18, Y); beam(V(x, jy, -2), V(x, jy, 2), 0.2, Bl); } };
+  triRail(-CJ, J); for (const z of [-1, 1]) beam(V(0, peak, 0), V(J * 0.55, jy + 3.6, 0), 0.12, C("#333")), beam(V(0, peak, 0), V(-CJ + 2, jy + 3.6, 0), 0.12, C("#333"));
+  for (let k = 0; k < 4; k++) add(g, rbox(2.4, 3.2, 4.8, 0.15), C("#9a9a9a"), -CJ + 2 + k * 2.6, jy - 1.4, 0);
+  add(g, rbox(7, 3, 5, 0.2), Bl, -CJ * 0.55, jy + 1.6, 0);
+  // bandeau géant sur la flèche
+  [-1, 1].forEach((sd) => add(g, geo("ccBanner", () => new THREE.PlaneGeometry(36, 4.2)), mat("ccB", { map: label("VILLERS KART", "#1d4e89", "#ffc300", 1024, 128), side: THREE.DoubleSide }), J * 0.45, jy - 2.4, sd * 2.25, 0, sd > 0 ? 0 : Math.PI, 0));
+  // chariot, câbles, conteneur suspendu au bout
+  const tx = J * 0.78, hookY = o.hookY || 40; add(g, rbox(4, 1.2, 4.4, 0.1), R0, tx, jy - 0.6, 0); for (const dz of [-0.8, 0.8]) add(g, cyl(0.06, 0.06, jy - 1.2 - hookY, 4), C("#222"), tx, (jy - 1.2 + hookY) / 2, dz);
+  add(g, boxUV(6.4, 0.4, 2.6), Y, tx, hookY, 0); const ct = container("#e63946", true); ct.position.set(tx, hookY - 2.9, 0); g.add(ct);
+  return g;
+}
+
+/* ================= plage : cabines de bain, parasols, transats, poste de secours ================= */
+export function beachHut(c, seed) { const g = new THREE.Group(), R = rng(seed || 1);
+  add(g, rbox(2.6, 2.6, 2.4, 0.06), mat("hut" + c, { map: T("hs" + c, () => stripes(c, "#ffffff", 6)) }), 0, 1.5, 0); add(g, boxUV(2.9, 0.2, 2.7), C("#f1faee"), 0, 0.15, 0);
+  add(g, geo("hutRoof", () => { const s2 = new THREE.Shape(); s2.moveTo(-1.6, 0); s2.lineTo(1.6, 0); s2.lineTo(0, 1.1); s2.closePath(); const q = new THREE.ExtrudeGeometry(s2, { depth: 2.8, bevelEnabled: false }); q.translate(0, 0, -1.4); return q; }), C(shade(c, 0.75)), 0, 2.8, 0);
+  add(g, boxUV(0.9, 1.8, 0.06), C("#ffffff"), 0, 1.1, 1.23); add(g, sph(0.08, 6), C("#e0b64a"), 0.3, 1.1, 1.28); add(g, geo("hutStar", () => new THREE.CircleGeometry(0.28, 5)), C("#ffd166"), 0, 2.3, 1.22);
+  return g; }
+export function parasol(c) { const g = new THREE.Group(); add(g, cyl(0.05, 0.05, 2.6, 6), C("#f1faee"), 0, 1.3, 0); add(g, geo("paraT", () => new THREE.ConeGeometry(1.7, 0.7, 10, 1, true)), mat("para" + c, { map: T("ps" + c, () => tex(64, 64, (q, w, h) => { for (let i = 0; i < 10; i++) { q.fillStyle = i % 2 ? c : "#ffffff"; q.fillRect(i * w / 10, 0, w / 10 + 1, h); } })), side: THREE.DoubleSide }), 0, 2.65, 0); add(g, sph(0.08, 6), C(c), 0, 3.05, 0); return g; }
+export function lounger(c) { const g = new THREE.Group(); add(g, boxUV(0.7, 0.08, 1.8), mat("loun" + c, { map: T("ls" + c, () => stripes(c, "#ffffff", 8)) }), 0, 0.35, 0); const bk = add(g, boxUV(0.7, 0.08, 0.8), mat("loun" + c, {}), 0, 0.6, -0.95); bk.rotation.x = -0.9;
+  for (const x of [-0.32, 0.32]) for (const z of [-0.8, 0.8]) add(g, cyl(0.03, 0.03, 0.35, 4), C("#c9ced6"), x, 0.17, z); add(g, boxUV(0.62, 0.05, 1.0), C("#7ec8e3"), 0, 0.42, 0.3); return g; }
+export function lifeguard() { const g = new THREE.Group(); for (const x of [-1, 1]) for (const z of [-1, 1]) add(g, cyl(0.1, 0.12, 3.2, 6), C("#f1faee"), x, 1.6, z);
+  add(g, rbox(2.6, 0.2, 2.6, 0.05), Mt.wood("#c99a62"), 0, 3.2, 0); add(g, rbox(2.2, 1.6, 2.2, 0.1), C("#e63946"), 0, 4.1, 0); add(g, boxUV(2.25, 0.6, 2.25), Mt.glass(), 0, 4.3, 0); add(g, geo("lgR", () => new THREE.ConeGeometry(1.9, 0.9, 4)), C("#f1faee"), 0, 5.35, 0, 0, Math.PI / 4, 0);
+  add(g, cyl(0.04, 0.04, 2.4, 4), C("#ddd"), 1.2, 6.2, 1.2); add(g, geo("lgF", () => new THREE.PlaneGeometry(0.9, 0.6)), mat("lgFlag", { color: "#ffd166", side: THREE.DoubleSide }), 1.65, 7.1, 1.2);
+  for (let k = 0; k < 6; k++) add(g, boxUV(0.9, 0.06, 0.25), Mt.wood("#c99a62"), 0, 0.4 + k * 0.5, 1.9 + k * 0.12); add(g, ringGeo(0.4, 0.1, "#e63946", "#ffffff"), C("#fff"), 1.32, 3.9, 0, 0, Math.PI / 2, 0); return g; }
