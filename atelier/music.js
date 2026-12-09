@@ -111,7 +111,7 @@
   }
 
   window.Sound = {
-    init,
+    init, _A: () => A,
     play(name) { init(); if (!A.ctx) return; A.song = compose(name); A.step = 0; A.tempoMul = 1; A.next = A.ctx.currentTime + 0.08; if (!A.timer) A.timer = setInterval(tick, 25); },
     stop() { A.song = null; },
     fast(on) { A.tempoMul = on ? 1.13 : 1; },

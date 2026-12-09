@@ -74,10 +74,16 @@ function join(pid) {
 function slotOf(pid) { return G.slots.findIndex((x) => x && x.pid === pid); }
 const taken = () => G.slots.filter((x) => x && x.char).map((x) => x.char);
 function pushLobby() {
-  G.slots.forEach((s, i) => { if (s && !s.kb) hub.sendTo(s.pid, { t: "lobby", slot: i, chef: i === firstSlot(), char: s.char, cfg: s.cfg || null, taken: taken(), track: G.track, tracks: TRACKS.map((t) => t.name + " " + t.emoji), phase: G.phase, want: G.want, ready: ready() }); });
+  G.slots.forEach((s, i) => { if (s && !s.kb) hub.sendTo(s.pid, { t: "lobby", slot: i, chef: i === firstSlot(), char: s.char, cfg: s.cfg || null, step: s.step == null ? null : s.step, opt: G.opt, vol: { m: Sound.getMusicVol ? Sound.getMusicVol() : 0.55, s: Sound.getSfxVol ? Sound.getSfxVol() : 0.7 }, gp: G.gpRace, taken: taken(), track: G.track, tracks: TRACKS.map((t) => t.name + " " + t.emoji), phase: G.phase, want: G.want, ready: ready() }); });
 }
 const firstSlot = () => G.slots.findIndex((x) => x && !x.kb);
-const ready = () => { const act = G.slots.slice(0, G.want); return act.length > 0 && act.every((s) => s && s.char); };
+const ready = () => { const act = G.slots.slice(0, G.want); return act.length > 0 && act.every((s) => s && s.char && (s.kb || s.step === 3)); };
+// tout le monde a validé pilote + kart + roues + aile : on passe tout seul au choix du circuit
+let autoT = null;
+function checkAuto() {
+  clearTimeout(autoT);
+  if (G.phase === "lobby" && ready()) autoT = setTimeout(() => { if (G.phase === "lobby" && ready()) toSelect(); }, 1600);
+}
 function onPhone(pid, m) {
   const i = slotOf(pid); if (i < 0) { if (m.t !== "in") join(pid); return; }
   const s = G.slots[i];
@@ -90,20 +96,31 @@ function onPhone(pid, m) {
   if (m.t === "char") {
     if (G.phase !== "lobby") return;
     if (m.char && taken().includes(m.char) && s.char !== m.char) { hub.sendTo(pid, { t: "toast", txt: "Déjà pris !" }); return; }
-    s.char = m.char || null; Sound.sfx("ui"); lobbyRender(); pushLobby(); return;
+    if (s.char !== (m.char || null)) s.step = null;
+    s.char = m.char || null; if (!s.char) s.step = null; Sound.sfx("ui"); lobbyRender(); pushLobby(); checkAuto(); return;
   }
-  if (m.t === "kart") { s.cfg = cfgOk(m); if (G.phase === "lobby") { lobbyRender(); pushLobby(); } return; }
-  if (m.t === "menu" && i === firstSlot()) menu(m.a, m.v);
+  if (m.t === "kart") {
+    s.cfg = cfgOk(m);
+    if (G.phase === "lobby" && s.char) { const st = Math.max(0, Math.min(3, Number(m.step) || 0)); const chg = st !== s.step; s.step = st; if (chg) { Sound.sfx(st === 3 ? "get" : "ui"); lobbyRender(); pushLobby(); checkAuto(); } else updSlotText(i); }
+    return;
+  }
+  if (m.t === "menu" && i === firstSlot()) menu(m.a, m.v, m.k);
   if (m.t === "hello") pushLobby();
 }
-function menu(a, v) {
-  if (G.phase === "lobby") {
-    if (a === "track") { G.track = ((v % TRACKS.length) + TRACKS.length) % TRACKS.length; sessionStorage.setItem("vk_track", G.track); Sound.sfx("ui"); lobbyRender(); pushLobby(); }
-    if (a === "start" && ready()) startRace(true);
+const OPTV = { cc: [50, 100, 150, 200], bots: ["facile", "normal", "difficile"], items: ["normal", "frenetique", "aucun"], gp: [1, 4] };
+function menu(a, v, key) {
+  if (a === "opt" && OPTV[key] && OPTV[key].includes(v)) { G.opt[key] = v; saveOpt(); Sound.sfx("ui"); if (G.phase === "select") selectRender(); else if (G.phase === "lobby") lobbyRender(); pushLobby(); return; }
+  if (a === "vol") { const x = Math.max(0, Math.min(1, Number(v) || 0)); if (key === "m") Sound.musicVol(x); else Sound.sfxVol(x); Sound.sfx("ui"); if (G.phase === "select") selectRender(); pushLobby(); return; }
+  if (G.phase === "select") {
+    if (a === "track") { G.track = ((v % TRACKS.length) + TRACKS.length) % TRACKS.length; sessionStorage.setItem("vk_track", G.track); Sound.sfx("ui"); selectRender(); pushLobby(); }
+    if (a === "start") startRace(G.gpRace === 0);
+    if (a === "back") toLobby();
+  } else if (G.phase === "lobby") {
+    if (a === "start" && ready()) toSelect();
   } else if (G.phase === "results") {
-    if (a === "next") { G.track = (G.track + 1) % TRACKS.length; sessionStorage.setItem("vk_track", G.track); startRace(); }
+    if (a === "next") toSelect();
     if (a === "again") { G.gpRace = Math.max(0, G.gpRace - 1); G.karts.forEach((k) => { const r = G.results.findIndex((x) => x.char === k.char); if (r >= 0) G.cup[k.char] -= POINTS[r]; }); startRace(); }
-    if (a === "lobby") toLobby();
+    if (a === "lobby") { G.gpRace = 0; toLobby(); }
     if (a === "track") { G.track = ((v % TRACKS.length) + TRACKS.length) % TRACKS.length; startRace(); }
   }
 }
@@ -111,42 +128,86 @@ function menu(a, v) {
 /* ================= accueil ================= */
 const ctrlURL = () => location.href.replace(/[^/]*([?#].*)?$/, "") + "manette.html?r=" + room;
 const CFGNAME = { b: { classique: "Classique", bolide: "Bolide", buggy: "Buggy", savon: "Caisse à savon" }, w: { standard: "Standard", monstre: "Monstre", fines: "Fines", ballon: "Ballon", bois: "Bois" }, g: { delta: "Aile delta", parapente: "Parapente", parasol: "Parasol", planeur: "Planeur" } };
+const STEPTXT = ["Choisit son kart (1/3)", "Choisit ses roues (2/3)", "Choisit son aile (3/3)", "Prêt ✓"];
+function slotText(s) { return !s ? "En attente…" : !s.char ? "Choisit son pilote…" : s.kb ? "Prêt ✓ (clavier)" : s.step == null ? "Valide son pilote…" : STEPTXT[s.step]; }
+function updSlotText(i) { const e = document.querySelector('.slot[data-i="' + i + '"] .st'); const s = G.slots[i]; if (e) e.textContent = slotText(s); const c = document.querySelector('.slot[data-i="' + i + '"] .cfg'); if (c && s && s.cfg) c.textContent = CFGNAME.b[s.cfg.b] + " · " + CFGNAME.w[s.cfg.w] + " · " + CFGNAME.g[s.cfg.g]; }
 function lobbyRender() {
-  const L = $("#lobby"); L.replaceChildren(); L.classList.remove("hide");
+  const L = $("#lobby"); L.replaceChildren(); L.classList.remove("hide"); $("#select").classList.add("hide");
   L.append(el("div", { class: "logo F" }, "VILLERS KART", el("small", null, "Le grand prix du week-end")));
   const nb = el("div", { class: "panel" }, el("h2", { class: "F" }, "1. Nombre de joueurs"),
     el("div", { class: "nb" }, [1, 2, 3, 4].map((n) => el("button", { class: G.want === n ? "on" : "", onclick: () => setWant(n) }, String(n)))),
-    el("p", { class: "note", style: "margin:8px 0 0" }, "Les places restantes (8 karts) sont prises par des bots."),
-    el("div", { class: "opts" },
-      optRow("Cylindrée", "cc", [[50, "50cc"], [100, "100cc"], [150, "150cc"], [200, "200cc"]]),
-      optRow("Bots", "bots", [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]]),
-      optRow("Objets", "items", [["normal", "Normaux"], ["frenetique", "Frénétiques"], ["aucun", "Aucun"]]),
-      optRow("Mode", "gp", [[1, "Course simple"], [4, "Grand Prix (4 courses)"]])));
+    el("p", { class: "note", style: "margin:8px 0 0" }, "Les places restantes (8 karts) sont prises par des bots."));
   const qr = el("div", { class: "panel" }, el("h2", { class: "F" }, "2. Scannez pour jouer"),
     el("div", { class: "qr" }, el("img", { src: "https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=" + encodeURIComponent(ctrlURL()), alt: "QR" }),
       el("div", null, el("span", { class: "note" }, "ou code de salle "), el("span", { class: "code F" }, room), el("div", { class: "url" }, ctrlURL()))),
     el("p", { class: "note", style: "margin:6px 0 0;text-align:center" }, "Le téléphone devient la manette : tenez-le à l'horizontale."));
-  const slots = el("div", { class: "slots" }, [0, 1, 2, 3].map((i) => {
+  const slots = el("div", { class: "slots big" }, [0, 1, 2, 3].map((i) => {
     const s = G.slots[i], p = s && s.char ? PBY[s.char] : null;
     if (i >= G.want) return el("div", { class: "slot off" }, el("div", { class: "wait" }, "—"));
-    if (!s) return el("div", { class: "slot", style: "--c:" + SLOTC[i] }, el("span", { class: "tag" }, "J" + (i + 1)), el("div", { class: "wait" }, "En attente…"));
-    return el("div", { class: "slot full", style: "--c:" + SLOTC[i] }, el("span", { class: "tag" }, "J" + (i + 1)), s.kb ? el("span", { class: "lk" }, "clavier") : el("span", { class: "lk" }, s.link === "direct" ? "⚡ direct" : "📶 relais"),
-      p ? el("img", { src: p.img }) : el("div", { class: "wait" }, "Choisit son perso…"), el("b", null, p ? p.name : "Connecté !"),
-      p && s.cfg ? el("span", { class: "cfg" }, CFGNAME.b[s.cfg.b] + " · " + CFGNAME.w[s.cfg.w] + " · " + CFGNAME.g[s.cfg.g]) : null);
+    if (!s) return el("div", { class: "slot", "data-i": i, style: "--c:" + SLOTC[i] }, el("span", { class: "tag" }, "J" + (i + 1)), el("div", { class: "wait" }, "Scannez le QR code…"));
+    const garage = p && (s.kb || s.step != null);
+    return el("div", { class: "slot full" + (s.kb || s.step === 3 ? " ok" : ""), "data-i": i, style: "--c:" + SLOTC[i] }, el("span", { class: "tag" }, "J" + (i + 1)), s.kb ? el("span", { class: "lk" }, "clavier") : el("span", { class: "lk" }, s.link === "direct" ? "⚡ direct" : "📶 relais"),
+      garage ? el("canvas", { class: "pv", "data-i": i, width: 260, height: 210 }) : p ? el("img", { src: p.img }) : el("div", { class: "wait" }, "Choisit son pilote…"),
+      el("b", null, p ? p.name : "Connecté !"), el("span", { class: "st" }, slotText(s)),
+      p && s.cfg && garage ? el("span", { class: "cfg" }, CFGNAME.b[s.cfg.b] + " · " + CFGNAME.w[s.cfg.w] + " · " + CFGNAME.g[s.cfg.g]) : null);
   }));
-  const pil = el("div", { class: "panel" }, el("h2", { class: "F" }, "3. Les pilotes"), slots,
-    el("div", { style: "display:flex;gap:14px;align-items:center;margin-top:8px" },
+  const pil = el("div", { class: "panel" }, el("h2", { class: "F" }, "3. Pilotes et karts"),
+    el("p", { class: "note", style: "margin:0 0 8px" }, "Sur le téléphone : choisis ton pilote, puis ton kart, tes roues et ton aile. Quand tout le monde a validé, on passe au choix du circuit."), slots,
+    el("div", { style: "display:flex;gap:14px;align-items:center;margin-top:8px;flex-wrap:wrap" },
       el("button", { class: "small", onclick: addKeyboard }, G.slots.some((x) => x && x.kb) ? "Retirer le joueur clavier" : "Ajouter un joueur au clavier"),
-      el("span", { class: "note" }, "Clavier : flèches, Espace = déraper, X = objet")));
-  const tracks = el("div", { class: "tracks" }, TRACKS.map((t, i) => el("button", { class: "tb" + (G.track === i ? " on" : ""), style: "background:linear-gradient(160deg," + t.sky[0] + "," + (t.ground ? t.ground[0] : t.sky[1]) + ")", onclick: () => menu("track", i) },
-    el("span", { class: "em" }, t.emoji), el("span", { class: "n" }, "Circuit " + (i + 1)), el("span", null, t.name))));
-  const start = el("button", { class: "bigbtn", onclick: () => startRace(true), disabled: ready() ? null : "disabled" }, "C'EST PARTI !");
-  const cir = el("div", { class: "panel" }, el("h2", { class: "F" }, "4. Le circuit"), tracks,
-    el("div", { style: "display:flex;justify-content:center;align-items:center;gap:20px;margin-top:12px" }, start,
-      el("span", { class: "note" }, ready() ? "Le joueur 1 peut aussi lancer depuis son téléphone." : "En attente que chaque joueur choisisse son pilote.")));
-  L.append(el("div", { class: "lobgrid" }, el("div", null, nb, qr), el("div", null, pil, cir)));
+      el("span", { class: "note" }, "Clavier : flèches, Espace = déraper, X = objet"),
+      ready() ? el("button", { class: "bigbtn", style: "font-size:min(3.4vh,30px);padding:8px 22px", onclick: () => toSelect() }, "Choix du circuit ▶") : null));
+  L.append(el("div", { class: "lobgrid" }, el("div", null, nb, qr), el("div", null, pil)));
   L.append(el("div", { class: "roster" }, PEOPLE.map((p) => el("img", { src: p.img, title: p.name }))));
   if (Object.keys(G.cup).length) L.append(el("button", { class: "small", style: "color:#fff;margin-top:8px", onclick: () => { G.cup = {}; sessionStorage.removeItem("vk_cup"); lobbyRender(); } }, "Remettre le classement général à zéro"));
+}
+/* ---------- écran du choix du circuit (le joueur 1 choisit depuis son téléphone) ---------- */
+function toSelect() {
+  clearTimeout(autoT); G.phase = "select"; $("#lobby").classList.add("hide"); $("#results").classList.add("hide"); $("#hud").classList.add("hide");
+  if (G.T) { G.T.dispose(); G.T = null; clearRace(); }
+  Sound.stopLoops(); Sound.play("menu"); Sound.sfx("reveal"); selectRender(); pushLobby();
+  if (Sound.preload) Sound.preload(TRACKS[G.track].music);
+}
+function selectRender() {
+  const S = $("#select"); S.replaceChildren(); S.classList.remove("hide");
+  const chef = G.slots[firstSlot()], cp = chef && chef.char ? PBY[chef.char] : null;
+  const grid = el("div", { class: "selgrid" }, TRACKS.map((t, i) => el("button", { class: "sc" + (G.track === i ? " on" : ""), onclick: () => menu("track", i), ondblclick: () => startRace(G.gpRace === 0) },
+    el("img", { src: "vignettes/" + i + ".jpg", alt: "" }), el("span", { class: "n F" }, (i + 1) + ". " + t.name + " " + t.emoji))));
+  const volRow = (lab, k, cur) => el("div", { class: "orow" }, el("b", null, lab), el("div", { class: "ochips" }, [0, 0.25, 0.5, 0.75, 1].map((v) => el("button", { class: Math.abs(cur - v) < 0.13 ? "on" : "", onclick: () => menu("vol", v, k) }, v === 0 ? "Muet" : Math.round(v * 100) + " %"))));
+  const side = el("div", { class: "panel selside" }, el("h2", { class: "F" }, "Réglages"),
+    el("div", { class: "opts" },
+      optRow("Bots", "bots", [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]]),
+      optRow("Cylindrée", "cc", [[50, "50cc"], [100, "100cc"], [150, "150cc"], [200, "200cc"]]),
+      optRow("Objets", "items", [["normal", "Normaux"], ["frenetique", "Frénétiques"], ["aucun", "Aucun"]]),
+      optRow("Mode", "gp", [[1, "Course simple"], [4, "Grand Prix (4 courses)"]]),
+      volRow("Musique", "m", Sound.getMusicVol ? Sound.getMusicVol() : 0.55), volRow("Effets", "s", Sound.getSfxVol ? Sound.getSfxVol() : 0.7)),
+    G.opt.gp > 1 && G.gpRace > 0 && G.gpRace < G.opt.gp ? el("p", { class: "note" }, "Grand Prix : course " + (G.gpRace + 1) + "/" + G.opt.gp) : null,
+    el("div", { class: "pils" }, G.slots.slice(0, G.want).map((s, i) => s && s.char ? el("img", { src: PBY[s.char].img, title: PBY[s.char].name, style: "border-color:" + SLOTC[i] }) : null)),
+    el("button", { class: "bigbtn", onclick: () => startRace(G.gpRace === 0) }, "C'EST PARTI !"),
+    el("button", { class: "small", style: "margin-top:8px", onclick: () => toLobby() }, "◀ Retour aux pilotes"));
+  S.append(el("div", { class: "logo F", style: "font-size:min(7vh,64px)" }, "Choix du circuit", el("small", null, cp ? "C'est " + cp.name + " (joueur 1) qui choisit sur son téléphone" : "Cliquez sur un circuit")),
+    el("div", { class: "selwrap" }, el("div", null, grid), side));
+}
+/* ---------- aperçu 3D des karts dans le lobby ---------- */
+const PV = { r: null, scene: null, cam: null, karts: {} };
+function previewTick(t) {
+  const cvs = document.querySelectorAll("#lobby canvas.pv"); if (!cvs.length) return;
+  if (!PV.r) {
+    PV.r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); PV.r.setPixelRatio(1); PV.r.setSize(260, 210); PV.r.outputColorSpace = THREE.SRGBColorSpace;
+    PV.scene = new THREE.Scene(); PV.scene.add(new THREE.HemisphereLight("#ffffff", "#6688aa", 2.2)); const d = new THREE.DirectionalLight("#ffffff", 1.8); d.position.set(4, 8, 5); PV.scene.add(d);
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.8, 0.5, 40), new THREE.MeshLambertMaterial({ color: "#3a4a63" })); pod.position.y = -0.25; PV.scene.add(pod);
+    PV.cam = new THREE.PerspectiveCamera(30, 260 / 210, 0.1, 100); PV.cam.position.set(0, 3.4, 7.6); PV.cam.lookAt(0, 1.55, 0);
+  }
+  cvs.forEach((c) => {
+    const i = +c.dataset.i, s = G.slots[i]; if (!s || !s.char) return;
+    const key = s.char + JSON.stringify(cfgOk(s.cfg)) + (s.step === 2 ? "g" : "");
+    let K = PV.karts[i];
+    if (!K || K.key !== key) { if (K) PV.scene.remove(K.g); const g = makeKart(PBY[s.char], -1, s.cfg); g.userData.shadow = null; if (s.step === 2) { g.userData.glider.visible = true; g.userData.glider.scale.setScalar(0.8); } K = PV.karts[i] = { key, g }; PV.scene.add(g); }
+    Object.values(PV.karts).forEach((o) => (o.g.visible = o === K));
+    K.g.rotation.y = t * 0.7 + i; K.g.userData.wheels.forEach((w) => (w.children[0].rotation.z -= 0.03));
+    PV.r.render(PV.scene, PV.cam);
+    const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); x.drawImage(PV.r.domElement, 0, 0);
+  });
 }
 function optRow(label, key, choices) {
   return el("div", { class: "orow" }, el("b", null, label), el("div", { class: "ochips" }, choices.map(([v, t]) => el("button", { class: G.opt[key] === v ? "on" : "", onclick: () => { G.opt[key] = v; saveOpt(); Sound.sfx("ui"); lobbyRender(); } }, t))));
@@ -162,13 +223,14 @@ function addKeyboard() {
   let i = G.slots.findIndex((x, n) => !x && n < G.want);
   if (i < 0) { if (G.want < 4) { G.want++; i = G.slots.findIndex((x, n) => !x && n < G.want); } else return; }
   const free = PEOPLE.filter((p) => !taken().includes(p.id));
-  G.slots[i] = { pid: "clavier", kb: true, char: free[Math.floor(Math.random() * free.length)].id, input: { s: 0, a: 0, b: 0, d: 0, i: 0 } };
-  lobbyRender(); pushLobby();
+  G.slots[i] = { pid: "clavier", kb: true, char: free[Math.floor(Math.random() * free.length)].id, step: 3, cfg: { b: pick(BODIES), w: pick(WHEELS), g: pick(GLIDERS) }, input: { s: 0, a: 0, b: 0, d: 0, i: 0 } };
+  lobbyRender(); pushLobby(); checkAuto();
 }
 function toLobby() {
   Sound.stopLoops();
   $("#lights").classList.remove("show"); $("#titlecard").classList.remove("show"); $("#skip").style.display = "none";
-  G.phase = "lobby"; $("#results").classList.add("hide"); $("#hud").classList.add("hide");
+  G.phase = "lobby"; $("#results").classList.add("hide"); $("#hud").classList.add("hide"); $("#select").classList.add("hide");
+  G.slots.forEach((s) => { if (s && !s.kb && s.step === 3) s.step = 2; }); // on peut revoir son kart
   if (G.T) { G.T.dispose(); G.T = null; }
   clearRace(); Sound.play("menu"); lobbyRender(); pushLobby();
 }
@@ -181,7 +243,9 @@ addEventListener("keydown", (e) => {
   const kb = G.slots.find((x) => x && x.kb); if (kb && (e.code === "KeyX" || e.code === "Enter" && G.phase === "race")) kb.itemPress = true;
   if (G.phase === "results" && e.code === "Enter") menu("next");
   if (G.phase === "intro" && (e.code === "Enter" || e.code === "Space")) endIntro();
-  if (G.phase === "lobby" && e.code === "Enter" && ready()) startRace(true);
+  if (G.phase === "lobby" && e.code === "Enter" && ready()) toSelect();
+  else if (G.phase === "select" && e.code === "Enter") startRace(G.gpRace === 0);
+  else if (G.phase === "select" && (e.code === "ArrowRight" || e.code === "ArrowLeft")) menu("track", G.track + (e.code === "ArrowRight" ? 1 : -1));
 });
 addEventListener("keyup", (e) => { KB[e.code] = false; });
 function kbInput() {
@@ -458,6 +522,7 @@ function clearRace() {
 const sOf = (dist) => { const T = G.T; return T.closed ? T.wrapS(dist) : T.wrapS(T.START + dist); };
 function startRace(fromLobby) {
   if (!G.slots.slice(0, G.want).some((s) => s && s.char)) return;
+  $("#select").classList.add("hide");
   if (fromLobby === true || G.gpRace >= G.opt.gp || G.gpRace === 0) { G.gpRace = 0; G.cup = {}; sessionStorage.removeItem("vk_cup"); }
   G.gpRace++; sessionStorage.setItem("vk_gprace", G.gpRace);
   Sound.init();
@@ -1076,7 +1141,7 @@ function endRace() {
     el("div", { style: "display:flex;gap:40px;align-items:flex-start" }, el("div", null, el("h2", { class: "F", style: "color:#ffcc00;margin:6px 0" }, "Arrivée"), tbl),
       el("div", null, el("h2", { class: "F", style: "color:#ffcc00;margin:6px 0" }, "Classement général"), cupT)),
     G.opt.gp > 1 ? el("h2", { class: "F", style: "color:#fff;margin:6px 0" }, G.gpRace >= G.opt.gp ? "🏆 Grand Prix terminé ! Vainqueur : " + PBY[cup[0][0]].name : "Grand Prix · course " + G.gpRace + "/" + G.opt.gp) : null,
-    el("div", { class: "btns" }, el("button", { onclick: () => menu("next") }, G.opt.gp > 1 && G.gpRace >= G.opt.gp ? "Nouveau Grand Prix ▶" : G.opt.gp > 1 ? "Course " + (G.gpRace + 1) + "/" + G.opt.gp + " ▶" : "Circuit suivant ▶"), el("button", { onclick: () => menu("again") }, "Rejouer"), el("button", { onclick: () => menu("lobby") }, "Menu")),
+    el("div", { class: "btns" }, el("button", { onclick: () => menu("next") }, G.opt.gp > 1 && G.gpRace >= G.opt.gp ? "Nouveau Grand Prix ▶" : G.opt.gp > 1 ? "Course " + (G.gpRace + 1) + "/" + G.opt.gp + " : choisir le circuit ▶" : "Choisir le circuit suivant ▶"), el("button", { onclick: () => menu("again") }, "Rejouer"), el("button", { onclick: () => menu("lobby") }, "Pilotes & karts")),
     el("p", { style: "opacity:.7" }, "Le joueur 1 peut aussi choisir depuis son téléphone."));
   G.karts.forEach((k) => { if (k.human < 0) return; const s = G.slots[k.human]; if (s && !s.kb) hub.sendTo(s.pid, { t: "hud", ph: "results", pl: k.place, lap: LAPS, it: null, fin: true, n: KARTS }); });
   pushLobby();
@@ -1088,7 +1153,7 @@ const STEP = 1 / 60;
 function loop(now) {
   requestAnimationFrame(loop);
   let dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (G.phase === "lobby" || G.phase === "results" && !G.T) { renderer.setScissorTest(false); renderer.setClearColor(0x000000); renderer.clear(); return; }
+  if (G.phase === "lobby" || G.phase === "select" || G.phase === "results" && !G.T) { renderer.setScissorTest(false); renderer.setClearColor(0x000000); renderer.clear(); if (G.phase === "lobby") previewTick(now / 1000); return; }
   G.t += dt;
   if (G.phase === "intro") {
     G.introT += dt;

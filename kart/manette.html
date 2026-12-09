@@ -77,6 +77,25 @@ html, body { position:fixed; inset:0; overflow:hidden; }
 .gch { display:flex; gap:5px; flex-wrap:wrap; }
 .gch button { font-family:"Nunito"; font-weight:900; font-size:13px; border:0; border-radius:10px; padding:5px 9px; background:#ffffffdd; color:#1d3557; }
 .gch button.on { background:#ffcc00; box-shadow:0 0 0 3px #fff; }
+.scr.gar { justify-content:space-between; padding-top:max(8px,env(safe-area-inset-top)); padding-bottom:max(8px,env(safe-area-inset-bottom)); }
+.gcols { display:flex; gap:10px; flex:1; align-items:stretch; justify-content:center; width:100%; max-width:780px; margin:6px 0; min-height:0; }
+.gcol { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; background:#ffffff22; border-radius:16px; padding:6px; opacity:.55; border:3px solid transparent; }
+.gcol.act { opacity:1; background:#ffffff38; border-color:#ffcc00; box-shadow:0 0 0 3px #1d3557 inset; }
+.gcol.done { opacity:.85; }
+.gl { font-size:18px; color:#ffcc00; -webkit-text-stroke:1px #1d3557; paint-order:stroke fill; }
+.ga { width:70%; border:0; border-radius:12px; background:#ffcc00; color:#1d3557; font-size:22px; padding:2px 0; box-shadow:0 3px 0 #b38f00; }
+.ga.off { visibility:hidden; height:0; padding:0; }
+.gi { display:flex; align-items:center; gap:6px; width:92%; justify-content:center; border-radius:12px; }
+.gi.side { opacity:.45; transform:scale(.82); }
+.gi.cur { background:#fff; color:#1d3557; padding:6px 4px; box-shadow:0 3px 0 #0003; }
+.gi .ge { font-size:26px; } .gi .gn { font-family:"Nunito"; font-weight:900; font-size:14px; }
+.gcol:not(.act) .gi.cur { background:#ffffffaa; }
+.gbtns { display:flex; gap:14px; }
+.tgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; width:100%; max-width:820px; }
+.tc { position:relative; border:0; padding:0; border-radius:10px; overflow:hidden; aspect-ratio:16/10; background:#123; box-shadow:0 3px 0 #0005; }
+.tc img { width:100%; height:100%; object-fit:cover; display:block; }
+.tc span { position:absolute; left:0; right:0; bottom:0; font-family:"Nunito"; font-weight:900; font-size:11px; color:#fff; background:#000a; padding:2px 4px; text-align:left; }
+.tc.on { outline:4px solid #ffcc00; }
 </style>
 </head>
 <body>
@@ -102,7 +121,7 @@ const GARAGE = [["b", "Kart", [["classique", "🏎️ Classique"], ["bolide", "�
   ["w", "Roues", [["standard", "⚫ Standard"], ["monstre", "🛞 Monstre"], ["fines", "➖ Fines"], ["ballon", "🎈 Ballon"], ["bois", "🪵 Bois"]]],
   ["g", "Aile", [["delta", "🔺 Delta"], ["parapente", "🪂 Parapente"], ["parasol", "⛱️ Parasol"], ["planeur", "✈️ Planeur"]]]];
 S.cfg = Object.assign({ b: "classique", w: "standard", g: "delta" }, JSON.parse(localStorage.getItem("vk_cfg") || "{}"));
-const sendCfg = () => { if (link) link.send(Object.assign({ t: "kart" }, S.cfg), true); };
+const sendCfg = (step) => { if (link) link.send(Object.assign({ t: "kart", step: step != null ? step : (S.lobby && S.lobby.step != null ? S.lobby.step : 0) }, S.cfg), true); };
 /* secouer le téléphone pendant un saut = figure (roulé-boulé) */
 let shakeOK = false;
 function askMotion() { try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().then((r) => { shakeOK = r === "granted"; }).catch(() => {}); else shakeOK = true; } catch (e) { /* */ } }
@@ -117,7 +136,7 @@ function connect() {
     onStatus: (st) => { if (st !== "SUBSCRIBED") S.link = "connexion…"; render(); },
     onLink: (m) => { S.link = m; const e = $(".lk"); if (e) e.textContent = m === "direct" ? "⚡ connexion directe" : "📶 relais"; },
     onMsg: (m) => {
-      if (m.t === "lobby") { const had = S.lobby; S.lobby = m; S.full = null; if (m.char && (!m.cfg || !had)) sendCfg(); render(); }
+      if (m.t === "lobby") { S.lobby = m; S.full = null; render(); }
       else if (m.t === "hud") { const ph = S.hud && S.hud.ph; S.hud = m; if (S.lobby) S.lobby.phase = m.ph; if (ph !== m.ph || S.screen !== screenName()) render(); else updHud(); }
       else if (m.t === "buzz") { if (navigator.vibrate) navigator.vibrate(m.p); }
       else if (m.t === "full") { S.full = m.why; render(); }
@@ -131,7 +150,8 @@ function screenName() {
   if (S.full) return "full";
   if (!S.lobby) return "wait";
   const ph = S.lobby.phase;
-  if (ph === "lobby") return S.lobby.char ? "ready" : "pick";
+  if (ph === "lobby") return !S.lobby.char || S.lobby.step == null ? "pick" : S.lobby.step >= 3 ? "ready" : "garage";
+  if (ph === "select") return "select";
   if (ph === "results") return "results";
   return "pad";
 }
@@ -151,31 +171,62 @@ function render() {
   const L = S.lobby;
   if (sn === "pick") {
     app.append(h("div", { class: "scr", style: "justify-content:flex-start" },
-      h("div", { class: "F st", style: "font-size:24px;margin-bottom:6px" }, "Joueur " + (L.slot + 1) + " · Choisis ton pilote !"),
+      h("div", { class: "F st", style: "font-size:22px;margin-bottom:6px;display:flex;gap:14px;align-items:center" }, "Joueur " + (L.slot + 1) + " · Choisis ton pilote !",
+        L.char ? h("button", { class: "btn go", style: "font-size:22px;padding:6px 20px", onclick: () => { askMotion(); sendCfg(0); if (navigator.vibrate) navigator.vibrate(30); } }, "Valider " + NAME[L.char] + " ✓") : null),
       h("div", { class: "grid" }, PEOPLE.map(([id, n]) => { const tk = L.taken.includes(id) && L.char !== id;
         return h("button", { class: "pc" + (tk ? " tk" : "") + (L.char === id ? " me" : ""), onclick: () => { if (tk) return toast("Déjà pris !"); link.send({ t: "char", char: id }, true); if (navigator.vibrate) navigator.vibrate(20); } }, h("img", { src: "persos/" + id + ".webp" }), n); }))));
     return;
   }
+  if (sn === "garage") {
+    const step = L.step, TIT = ["Choisis ton kart", "Choisis tes roues", "Choisis ton aile"];
+    const col = (ci) => { const [key, lab, opts] = GARAGE[ci], cur = Math.max(0, opts.findIndex(([v]) => v === S.cfg[key])), act = ci === step, n = opts.length;
+      const mv = (d) => { if (!act) return; S.cfg[key] = opts[(cur + d + n) % n][0]; localStorage.setItem("vk_cfg", JSON.stringify(S.cfg)); sendCfg(step); if (navigator.vibrate) navigator.vibrate(12); render(); };
+      const it = (k, cls) => { const [, t] = opts[(cur + k + n) % n], sp = t.indexOf(" "); return h("div", { class: "gi " + cls }, h("span", { class: "ge" }, t.slice(0, sp)), h("span", { class: "gn" }, t.slice(sp + 1))); };
+      return h("div", { class: "gcol" + (act ? " act" : ci < step ? " done" : "") }, h("div", { class: "gl F" }, lab + (ci < step ? " ✓" : "")),
+        act ? h("button", { class: "ga", onclick: () => mv(-1) }, "▲") : h("div", { class: "ga off" }),
+        act ? it(-1, "side") : null, it(0, "cur"), act ? it(1, "side") : null,
+        act ? h("button", { class: "ga", onclick: () => mv(1) }, "▼") : h("div", { class: "ga off" })); };
+    app.append(h("div", { class: "scr gar" },
+      h("div", { class: "F st", style: "font-size:22px" }, "J" + (L.slot + 1) + " · " + NAME[L.char] + " — " + TIT[step] + " (" + (step + 1) + "/3)"),
+      h("div", { class: "gcols" }, [0, 1, 2].map(col)),
+      h("div", { class: "gbtns" }, h("button", { class: "btn", onclick: () => { if (step === 0) link.send({ t: "char", char: null }, true); else sendCfg(step - 1); } }, "◀ Retour"),
+        h("button", { class: "btn go", onclick: () => { sendCfg(step + 1); askMotion(); if (navigator.vibrate) navigator.vibrate(30); } }, step === 2 ? "Valider mon kart ✓" : "Valider ✓")),
+      h("p", { style: "font-size:12px;opacity:.8;margin:2px" }, "Ton kart s'affiche en 3D sur le grand écran.")));
+    return;
+  }
   if (sn === "ready") {
-    const chef = L.chef;
-    app.append(h("div", { class: "scr rdy" },
-      h("div", { style: "display:flex;align-items:center;gap:16px" }, h("img", { src: "persos/" + L.char + ".webp", style: "height:26vh" }),
-        h("div", null, h("div", { class: "F st", style: "font-size:30px" }, "J" + (L.slot + 1) + " · " + NAME[L.char]), h("p", null, chef ? "Tu es le chef : choisis le circuit et lance la course !" : "Prêt ! Le joueur 1 lance la course."),
-          h("button", { class: "btn", style: "font-size:16px;padding:6px 12px", onclick: () => link.send({ t: "char", char: null }, true) }, "Changer de pilote"))),
-      h("div", { class: "garage" }, GARAGE.map(([key, lab, opts]) => h("div", { class: "grow" }, h("b", { class: "F" }, lab),
-        h("div", { class: "gch" }, opts.map(([v, t]) => h("button", { class: S.cfg[key] === v ? "on" : "", onclick: () => { S.cfg[key] = v; localStorage.setItem("vk_cfg", JSON.stringify(S.cfg)); sendCfg(); askMotion(); if (navigator.vibrate) navigator.vibrate(15); render(); } }, t)))))),
-      chef ? h("div", { class: "tl", style: "margin-top:8px" }, L.tracks.map((t, i) => h("button", { class: L.track === i ? "on" : "", onclick: () => link.send({ t: "menu", a: "track", v: i }, true) }, t))) : h("p", { class: "F st" }, "Circuit : " + L.tracks[L.track]),
-      chef ? h("button", { class: "btn go", style: "margin-top:10px;font-size:28px", disabled: L.ready ? null : "disabled", onclick: () => { goFull(); link.send({ t: "menu", a: "start" }, true); } }, L.ready ? "C'EST PARTI !" : "On attend les autres…") : null,
-      h("p", { style: "font-size:13px;opacity:.8" }, "Astuce : téléphone à l'horizontale. Pendant un saut, secoue le téléphone (ou appuie sur R) pour faire une figure !"),
+    app.append(h("div", { class: "scr" },
+      h("div", { style: "display:flex;align-items:center;gap:16px" }, h("img", { src: "persos/" + L.char + ".webp", style: "height:30vh" }),
+        h("div", null, h("div", { class: "F st", style: "font-size:30px" }, "Prêt ! ✓"), h("p", null, GARAGE.map(([k, , o]) => (o.find(([v]) => v === S.cfg[k]) || o[0])[1]).join(" · ")),
+          h("p", { class: "F st", style: "font-size:18px" }, "On attend les autres joueurs…"),
+          h("button", { class: "btn", style: "font-size:16px;padding:6px 14px", onclick: () => sendCfg(2) }, "Modifier mon kart"))),
+      h("p", { style: "font-size:13px;opacity:.8" }, "Astuce : pendant un saut, secoue le téléphone (ou appuie sur R) pour faire une figure !"),
       h("button", { class: "btn", style: "font-size:14px;padding:6px 12px", onclick: goFull }, "Plein écran")));
+    return;
+  }
+  if (sn === "select") {
+    if (!L.chef) { app.append(h("div", { class: "scr" }, h("img", { src: "persos/" + L.char + ".webp", style: "height:30vh" }), h("div", { class: "F st", style: "font-size:26px" }, "Le joueur 1 choisit le circuit…"), h("p", { class: "F st" }, "Circuit : " + L.tracks[L.track]), h("button", { class: "btn", style: "font-size:14px;padding:6px 12px", onclick: goFull }, "Plein écran"))); return; }
+    const O = L.opt || {}, V = L.vol || {};
+    const chips = (lab, key, list, cur, act) => h("div", { class: "grow" }, h("b", { class: "F" }, lab), h("div", { class: "gch" }, list.map(([v, t]) => h("button", { class: (key === "vol" ? Math.abs(cur - v) < 0.13 : cur === v) ? "on" : "", onclick: () => { link.send(act(v), true); if (navigator.vibrate) navigator.vibrate(12); } }, t))));
+    app.append(h("div", { class: "scr rdy" },
+      h("div", { class: "F st", style: "font-size:22px" }, "Choisis le circuit !" + (L.gp > 0 && O.gp > 1 && L.gp < O.gp ? " (Grand Prix " + (L.gp + 1) + "/" + O.gp + ")" : "")),
+      h("div", { class: "tgrid" }, L.tracks.map((t, i) => h("button", { class: "tc" + (L.track === i ? " on" : ""), onclick: () => { link.send({ t: "menu", a: "track", v: i }, true); if (navigator.vibrate) navigator.vibrate(12); } }, h("img", { src: "vignettes/" + i + ".jpg" }), h("span", null, t)))),
+      h("button", { class: "btn go", style: "margin:8px 0;font-size:28px", onclick: () => { goFull(); link.send({ t: "menu", a: "start" }, true); } }, "C'EST PARTI !"),
+      h("div", { class: "garage" },
+        chips("Bots", "bots", [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], O.bots, (v) => ({ t: "menu", a: "opt", k: "bots", v })),
+        chips("Vitesse", "cc", [[50, "50cc"], [100, "100cc"], [150, "150cc"], [200, "200cc"]], O.cc, (v) => ({ t: "menu", a: "opt", k: "cc", v })),
+        chips("Objets", "items", [["normal", "Normaux"], ["frenetique", "Frénétiques"], ["aucun", "Aucun"]], O.items, (v) => ({ t: "menu", a: "opt", k: "items", v })),
+        chips("Mode", "gp", [[1, "Course simple"], [4, "Grand Prix"]], O.gp, (v) => ({ t: "menu", a: "opt", k: "gp", v })),
+        chips("Musique", "vol", [[0, "Muet"], [0.25, "25 %"], [0.5, "50 %"], [0.75, "75 %"], [1, "100 %"]], V.m, (v) => ({ t: "menu", a: "vol", k: "m", v })),
+        chips("Effets", "vol", [[0, "Muet"], [0.25, "25 %"], [0.5, "50 %"], [0.75, "75 %"], [1, "100 %"]], V.s, (v) => ({ t: "menu", a: "vol", k: "s", v }))),
+      h("button", { class: "btn", style: "font-size:15px;padding:6px 14px;margin-top:8px", onclick: () => link.send({ t: "menu", a: "back" }, true) }, "◀ Retour aux pilotes")));
     return;
   }
   if (sn === "results") {
     const hd = S.hud || {};
     app.append(h("div", { class: "scr" }, h("div", { class: "F st", style: "font-size:60px;color:#ffcc00" }, (hd.pl || "?") + (hd.pl === 1 ? "er" : "e") + " !"),
-      L.chef ? h("div", { style: "display:flex;gap:10px;flex-wrap:wrap;justify-content:center" }, h("button", { class: "btn go", onclick: () => link.send({ t: "menu", a: "next" }, true) }, "Circuit suivant ▶"),
-        h("button", { class: "btn", onclick: () => link.send({ t: "menu", a: "again" }, true) }, "Rejouer"), h("button", { class: "btn", onclick: () => link.send({ t: "menu", a: "lobby" }, true) }, "Menu")) : h("p", null, "Le joueur 1 choisit la suite…"),
-      L.chef ? h("div", { class: "tl", style: "margin-top:10px" }, L.tracks.map((t, i) => h("button", { onclick: () => link.send({ t: "menu", a: "track", v: i }, true) }, t))) : null));
+      L.chef ? h("div", { style: "display:flex;gap:10px;flex-wrap:wrap;justify-content:center" }, h("button", { class: "btn go", onclick: () => link.send({ t: "menu", a: "next" }, true) }, "Choisir le circuit ▶"),
+        h("button", { class: "btn", onclick: () => link.send({ t: "menu", a: "again" }, true) }, "Rejouer"), h("button", { class: "btn", onclick: () => link.send({ t: "menu", a: "lobby" }, true) }, "Pilotes & karts")) : h("p", null, "Le joueur 1 choisit la suite…")));
     return;
   }
   // ---------- manette ----------

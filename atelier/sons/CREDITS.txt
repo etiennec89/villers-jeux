@@ -1,0 +1,2 @@
+Instruments : échantillons de nbrosowsky/tonejs-instruments (CC-BY 3.0 : VSCO2, Karoryfer, Iowa MIS, Freesound).
+Batterie : Tonejs/audio (issus de cwilso/web-audio-samples).

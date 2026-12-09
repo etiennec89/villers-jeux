@@ -30,7 +30,7 @@
     const comp = A.ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     A.master.connect(comp); comp.connect(A.ctx.destination);
     A.mus = A.ctx.createGain(); A.mus.gain.value = 0.19; A.mus.connect(A.master);
-    A.sfx = A.ctx.createGain(); A.sfx.gain.value = 0.42; A.sfx.connect(A.master);
+    A.sfx = A.ctx.createGain(); try { const v = parseFloat(localStorage.getItem("vk_sfx")); if (!isNaN(v)) A.sfxV = v; } catch (e) { /* */ } A.sfx.gain.value = 0.42 * (A.sfxV != null ? A.sfxV : 0.7) / 0.7; A.sfx.connect(A.master);
     const len = A.ctx.sampleRate * 0.5, buf = A.ctx.createBuffer(1, len, A.ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     A.noise = buf;
@@ -115,7 +115,9 @@
     return (LOOPS[id] = { eng, eng2, lp, eg, sg, bp });
   }
   window.Sound = {
-    init,
+    init, _A: () => A,
+    sfxVol(v) { A.sfxV = Math.max(0, Math.min(1, v)); try { localStorage.setItem("vk_sfx", A.sfxV); } catch (e) { /* */ } if (A.sfx) A.sfx.gain.value = 0.42 * A.sfxV / 0.7; },
+    getSfxVol: () => (A.sfxV != null ? A.sfxV : 0.7),
     play(name) { init(); if (!A.ctx) return; A.song = compose(name); A.step = 0; A.tempoMul = 1; A.next = A.ctx.currentTime + 0.08; if (!A.timer) A.timer = setInterval(tick, 25); },
     stop() { A.song = null; },
     kart(id, speed, drift, on, n) { // moteur + crissement de dérapage d'un joueur
