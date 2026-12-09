@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'Atelier de Villers</title>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Patrick+Hand&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root { --ink:#2b2140; --paper:#fbf4e4; --red:#ef476f; --yel:#ffd166; --grn:#06d6a0; --blu:#118ab2; --vio:#7b2cbf; }
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; overflow:hidden; font-family:"Nunito",system-ui,sans-serif; color:var(--ink); user-select:none; }
+body { background:
+  radial-gradient(circle at 8% 12%, #ef476f55 0 5%, transparent 6%), radial-gradient(circle at 92% 18%, #118ab255 0 6%, transparent 7%),
+  radial-gradient(circle at 85% 88%, #ffd16677 0 7%, transparent 8%), radial-gradient(circle at 12% 85%, #06d6a055 0 6%, transparent 7%),
+  radial-gradient(circle at 50% 100%, #7b2cbf22 0 20%, transparent 21%),
+  repeating-linear-gradient(0deg, #00000006 0 2px, transparent 2px 28px), var(--paper); }
+.F { font-family:"Luckiest Guy","Arial Black",sans-serif; letter-spacing:1px; }
+.H { font-family:"Patrick Hand","Comic Sans MS",cursive; }
+#app { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; padding:2vh 2vw; }
+.title { font-size:min(6vw,9vh); line-height:1; margin:0.5vh 0 1vh; text-align:center; transform:rotate(-2deg); }
+.title span { display:inline-block; -webkit-text-stroke:4px var(--ink); paint-order:stroke fill; text-shadow:0 6px 0 var(--ink); }
+.title small { display:block; font-family:"Patrick Hand"; font-size:.32em; -webkit-text-stroke:0; text-shadow:none; color:var(--ink); transform:rotate(1deg); margin-top:6px; }
+.card { background:#fff; border:4px solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--ink); padding:1.6vh 1.4vw; min-height:0; }
+.row { display:flex; gap:2vw; width:100%; max-width:1600px; flex:1; min-height:0; margin-bottom:1.5vh; }
+h2 { font-family:"Luckiest Guy"; font-size:min(2.6vw,3.6vh); margin:0 0 .8vh; }
+.btn { font-family:"Luckiest Guy"; font-size:min(3vw,4.4vh); border:4px solid var(--ink); border-radius:18px; padding:1vh 2.2vw; background:var(--yel); color:var(--ink); box-shadow:5px 5px 0 var(--ink); cursor:pointer; }
+.btn:active { transform:translate(3px,3px); box-shadow:2px 2px 0 var(--ink); }
+.btn.go { background:var(--grn); }
+.btn:disabled { opacity:.45; cursor:default; }
+.chips { display:flex; gap:.8vw; flex-wrap:wrap; }
+.chips button { font-family:"Luckiest Guy"; font-size:min(2vw,2.8vh); border:3px solid var(--ink); border-radius:12px; background:#fff; padding:.3vh .9vw; cursor:pointer; box-shadow:3px 3px 0 var(--ink); }
+.chips button.on { background:var(--yel); }
+.qr { display:flex; flex-direction:column; align-items:center; gap:.6vh; }
+.qr img { width:min(24vh,20vw); height:min(24vh,20vw); border:4px solid var(--ink); border-radius:16px; background:#fff; }
+.code { font-family:"Luckiest Guy"; font-size:min(4vw,5.5vh); letter-spacing:8px; }
+.url { font-size:12px; opacity:.6; word-break:break-all; text-align:center; }
+.players { display:grid; grid-template-columns:repeat(5, 1fr); grid-template-rows:repeat(4, 1fr); gap:1vh 1vw; flex:1; min-height:0; }
+.pl { position:relative; display:flex; flex-direction:column; align-items:center; background:#fff7; border:3px dashed #2b214044; border-radius:16px; min-height:0; justify-content:flex-end; overflow:hidden; }
+.pl.on { border:3px solid var(--ink); background:#fff; animation:pop .35s; }
+.pl img { height:72%; max-width:100%; object-fit:contain; }
+.pl .em { font-size:min(8vh,6vw); line-height:1.2; }
+.pl b { font-family:"Patrick Hand"; font-size:min(2.6vh,1.9vw); margin-bottom:.3vh; white-space:nowrap; }
+.pl .x { position:absolute; top:2px; right:6px; opacity:0; cursor:pointer; font-size:14px; }
+.pl:hover .x { opacity:.6; }
+.pl .st { position:absolute; top:4px; left:6px; font-size:min(3vh,2.4vw); }
+@keyframes pop { 0% { transform:scale(.6); } 70% { transform:scale(1.08); } 100% { transform:scale(1); } }
+.big { font-family:"Luckiest Guy"; text-align:center; }
+.word { font-size:min(9vw,14vh); -webkit-text-stroke:4px var(--ink); paint-order:stroke fill; color:var(--yel); text-shadow:0 8px 0 var(--ink); transform:rotate(-2deg); margin:1vh 0; }
+.timer { font-family:"Luckiest Guy"; font-size:min(8vw,12vh); }
+.timer.hot { color:var(--red); animation:beat .5s infinite; }
+@keyframes beat { 50% { transform:scale(1.08); } }
+.wheel { display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; }
+.wheel .face { height:38vh; transition:transform .1s; }
+.wheel .face img { height:100%; }
+.wheel .face .em { font-size:30vh; }
+.wheel .nm { font-family:"Luckiest Guy"; font-size:min(6vw,9vh); margin-top:1vh; }
+.easel { flex:1; display:flex; align-items:center; justify-content:center; min-height:0; width:100%; }
+.frame { position:relative; padding:2.2vh; background:linear-gradient(135deg,#b07a3c,#7a4b20 40%,#c48a46 60%,#7a4b20); border-radius:10px; box-shadow:0 16px 30px #0005, inset 0 0 0 4px #5a3510; animation:slidein .6s cubic-bezier(.2,1.4,.4,1); }
+.frame img { display:block; height:min(66vh,48vw); aspect-ratio:4/3; background:#fff; border:3px solid #5a3510; }
+@keyframes slidein { from { transform:translateY(40px) scale(.85) rotate(-3deg); opacity:0; } to { transform:none; opacity:1; } }
+.bar { height:12px; width:min(70vw,900px); background:#2b214022; border-radius:8px; overflow:hidden; margin-top:1.4vh; }
+.bar i { display:block; height:100%; background:var(--grn); transition:width 1s linear; }
+.podium { display:flex; align-items:flex-end; justify-content:center; gap:2.5vw; flex:1; width:100%; min-height:0; }
+.pod { display:flex; flex-direction:column; align-items:center; opacity:0; transform:translateY(40px); transition:all .7s cubic-bezier(.2,1.4,.4,1); }
+.pod.show { opacity:1; transform:none; }
+.pod .frame { padding:1.2vh; animation:none; }
+.pod .frame img { height:min(24vh,20vw); }
+.pod .who { display:flex; align-items:center; gap:.6vw; margin-top:1vh; opacity:0; transition:opacity .5s; }
+.pod.rev .who { opacity:1; }
+.pod .who img { height:8vh; }
+.pod .who .em { font-size:6vh; }
+.pod .who b { font-family:"Luckiest Guy"; font-size:min(3vw,4.4vh); }
+.pod .step { margin-top:.6vh; width:min(22vw,34vh); border:4px solid var(--ink); border-bottom:0; border-radius:14px 14px 0 0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; font-family:"Luckiest Guy"; font-size:min(5vw,8vh); padding-top:.5vh; }
+.pod .note { font-family:"Luckiest Guy"; font-size:min(2.6vw,4vh); }
+.gal { display:flex; gap:.8vw; flex-wrap:wrap; justify-content:center; margin-top:1vh; max-height:13vh; overflow:hidden; }
+.gal div { display:flex; flex-direction:column; align-items:center; font-family:"Patrick Hand"; font-size:min(2vh,1.4vw); }
+.gal img { height:9vh; aspect-ratio:4/3; border:3px solid var(--ink); border-radius:6px; background:#fff; }
+table.rk { border-collapse:separate; border-spacing:0 .8vh; font-size:min(2.6vw,3.6vh); }
+table.rk td { background:#fff; border-top:3px solid var(--ink); border-bottom:3px solid var(--ink); padding:.4vh 1.4vw; }
+table.rk td:first-child { border-left:3px solid var(--ink); border-radius:14px 0 0 14px; font-family:"Luckiest Guy"; }
+table.rk td:last-child { border-right:3px solid var(--ink); border-radius:0 14px 14px 0; font-family:"Luckiest Guy"; }
+table.rk img { height:5.5vh; vertical-align:middle; }
+table.rk .em { font-size:4vh; }
+.rkwrap { display:grid; grid-template-columns:1fr 1fr; gap:0 3vw; }
+.confetti { position:fixed; top:-20px; width:12px; height:18px; z-index:20; pointer-events:none; animation:fall linear forwards; }
+@keyframes fall { to { transform:translateY(110vh) rotate(720deg); } }
+.foot { display:flex; gap:1.5vw; justify-content:center; align-items:center; margin-top:1.5vh; }
+.note2 { font-family:"Patrick Hand"; font-size:min(2.2vw,3vh); opacity:.8; }
+#mute { position:fixed; top:10px; right:12px; z-index:30; background:#fff; border:3px solid var(--ink); border-radius:50%; width:46px; height:46px; font-size:22px; cursor:pointer; }
+#status { position:fixed; bottom:6px; right:12px; font-size:12px; opacity:.6; }
+.tiles { display:flex; flex-wrap:wrap; gap:.8vw; justify-content:center; max-width:1500px; }
+.tile { display:flex; flex-direction:column; align-items:center; width:min(9vw,13vh); }
+.tile .av { height:min(9vh,7vw); display:flex; align-items:flex-end; position:relative; }
+.tile .av img { height:100%; }
+.tile .av .em { font-size:min(7vh,5vw); }
+.tile .av span.ok { position:absolute; right:-10px; top:-6px; font-size:min(3.6vh,2.6vw); }
+.tile b { font-family:"Patrick Hand"; font-size:min(2.2vh,1.6vw); }
+.tile.done .av img, .tile.done .av .em { filter:none; }
+.tile:not(.done) .av img { filter:grayscale(.2) opacity(.75); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<button id="mute">🔊</button>
+<div id="status"></div>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="net.js"></script>
+<script src="music.js"></script>
+<script src="mots.js"></script>
+<script>
+"use strict";
+const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"]];
+const NAME = Object.fromEntries(PEOPLE);
+const GUEST_EM = ["🦊","🐸","🐼","🐙","🦄","🐧","🐯","🦁","🐨","🐵"];
+const MAXP = 20;
+const $ = (s) => document.querySelector(s);
+const h = (tag, a, ...k) => { const e = document.createElement(tag); if (a) for (const x in a) { if (x.startsWith("on")) e[x] = a[x]; else if (x === "style") e.style.cssText = a[x]; else if (a[x] != null) e.setAttribute(x, a[x]); } k.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const room = sessionStorage.getItem("at_room") || Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
+sessionStorage.setItem("at_room", room);
+const G = { phase: "lobby", P: {}, order: [], rounds: Number(localStorage.getItem("at_rounds") || 3), drawTime: Number(localStorage.getItem("at_time") || 150),
+  round: 0, chooser: null, word: "", drawings: {}, queue: [], vi: 0, votes: {}, endsAt: 0, results: null, muted: false, tick: null, revealStep: 0 };
+
+/* ---------- réseau ---------- */
+const hub = window.KartHub(room, {
+  onStatus: (st) => { $("#status").textContent = (hub && hub.kind === "local" ? "Mode local · " : "") + (st === "SUBSCRIBED" ? "Salle " + room + " prête" : "Connexion… " + st); },
+  onJoin: (pid) => join(pid),
+  onLeave: (pid) => { const p = G.P[pid]; if (!p) return; if (G.phase === "lobby" && !p.ident) { delete G.P[pid]; G.order = G.order.filter((x) => x !== pid); } else p.gone = true; render(); },
+  onMsg: (pid, m) => onMsg(pid, m),
+  onLink: () => {}
+}, { prefix: "atelier-", reliable: true });
+function join(pid) {
+  let p = G.P[pid];
+  if (!p) {
+    if (G.order.length >= MAXP) { hub.sendTo(pid, { t: "full", why: "L'atelier est complet (20 joueurs)." }); return; }
+    p = G.P[pid] = { pid, ident: false, char: null, name: "", em: null, total: 0, chosen: false, joinedRound: G.round };
+    G.order.push(pid); Sound.sfx("pop");
+  }
+  p.gone = false; pushAll(); if (G.phase === "lobby") render();
+}
+const named = () => G.order.map((id) => G.P[id]).filter((p) => p && p.ident);
+const active = () => named().filter((p) => !p.gone);
+const takenChars = () => named().map((p) => p.char).filter(Boolean);
+function avatar(p, cls) { return p.char ? h("img", { src: "persos/" + p.char + ".webp", class: cls || "" }) : h("span", { class: "em" }, p.em || "🙂"); }
+function onMsg(pid, m) {
+  const p = G.P[pid]; if (!p) { join(pid); return; }
+  p.gone = false;
+  if (m.t === "hello") { pushOne(pid); return; }
+  if (m.t === "id") {
+    if (m.char) { if (takenChars().includes(m.char) && p.char !== m.char) { hub.sendTo(pid, { t: "toast", txt: "Déjà pris !" }); return; } p.char = m.char; p.name = NAME[m.char]; p.em = null; }
+    else if (m.guest) { p.char = null; p.name = String(m.guest).slice(0, 14); p.em = GUEST_EM[Math.floor(Math.random() * GUEST_EM.length)]; }
+    else { p.char = null; p.name = ""; p.ident = false; pushAll(); render(); return; }
+    p.ident = true; Sound.sfx("pop"); pushAll(); render(); return;
+  }
+  if (m.t === "word" && G.phase === "choose" && pid === G.chooser && G.spinDone) {
+    const w = String(m.w || "").trim().slice(0, 40); if (!w) return; startDraw(w); return;
+  }
+  if (m.t === "draw" && G.phase === "draw" || m.t === "draw" && G.phase === "collect") {
+    if (typeof m.img === "string" && m.img.startsWith("data:image/")) { G.drawings[pid] = m.img; Sound.sfx("pop"); render(); pushOne(pid);
+      if (G.phase === "draw" && drawers().every((q) => G.drawings[q.pid])) setTimeout(() => { if (G.phase === "draw") endDraw(); }, 1500);
+      if (G.phase === "collect" && drawers().every((q) => G.drawings[q.pid] || q.gone)) toVote(); }
+    return;
+  }
+  if (m.t === "next" && pid === G.chooser) {
+    if (Date.now() - (G.lastNext || 0) < 1500) return; G.lastNext = Date.now();
+    if (G.phase === "podium" && G.podReady) toRanking(); else if (G.phase === "ranking") nextRound();
+    return;
+  }
+  if (m.t === "vote" && G.phase === "vote" && m.vi === G.vi) {
+    const author = G.queue[G.vi]; if (author === pid) return;
+    const n = Math.max(0, Math.min(10, Math.round(m.n))); (G.votes[author] = G.votes[author] || {})[pid] = n;
+    Sound.sfx("clock"); render(); pushOne(pid); checkVotes(); return;
+  }
+}
+function stateFor(p) {
+  const base = { t: "st", phase: G.phase, round: G.round, rounds: G.rounds, me: { name: p.name, char: p.char, em: p.em, ident: p.ident }, taken: takenChars(), left: Math.max(0, Math.ceil((G.endsAt - Date.now()) / 1000)) };
+  const ch = G.P[G.chooser];
+  if (ch) base.chooser = { name: ch.name, char: ch.char, em: ch.em, me: ch.pid === p.pid, ready: !!G.spinDone };
+  base.canNext = !!ch && ch.pid === p.pid && (G.phase === "podium" && !!G.podReady || G.phase === "ranking");
+  if (G.phase === "draw" || G.phase === "collect") { base.word = G.word; base.sent = !!G.drawings[p.pid]; }
+  if (G.phase === "vote") { base.vi = G.vi; base.n = G.queue.length; base.mine = G.queue[G.vi] === p.pid; const v = G.votes[G.queue[G.vi]]; base.my = v && v[p.pid] != null ? v[p.pid] : null; }
+  if ((G.phase === "podium" || G.phase === "ranking" || G.phase === "end") && G.results) {
+    const r = G.results.find((x) => x.pid === p.pid); base.score = r ? r.avg : null; base.rank = r ? G.results.indexOf(r) + 1 : null;
+    const g = ranking().findIndex((x) => x.pid === p.pid); base.grank = g + 1; base.total = Math.round(p.total * 10) / 10;
+  }
+  return base;
+}
+function pushOne(pid) { const p = G.P[pid]; if (p) hub.sendTo(pid, stateFor(p)); }
+function pushAll() { G.order.forEach(pushOne); }
+
+/* ---------- déroulé ---------- */
+function setTimer(sec, onEnd) {
+  clearInterval(G.tick); G.endsAt = Date.now() + sec * 1000;
+  G.tick = setInterval(() => {
+    const left = Math.ceil((G.endsAt - Date.now()) / 1000);
+    const t = $(".timer"); if (t) { t.textContent = fmt(Math.max(0, left)); t.classList.toggle("hot", left <= 10); }
+    const b = $(".bar i"); if (b) b.style.width = Math.max(0, (G.endsAt - Date.now()) / (sec * 1000) * 100) + "%";
+    if (left <= 10 && left > 0 && G.phase === "draw") Sound.sfx("clock");
+    if (left % 5 === 0) pushAll();
+    if (Date.now() >= G.endsAt) { clearInterval(G.tick); onEnd(); }
+  }, 1000);
+}
+const fmt = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+function startGame() {
+  if (active().length < 2) return;
+  Sound.init(); named().forEach((p) => { p.total = 0; p.chosen = false; }); G.round = 0; nextRound();
+}
+function nextRound() {
+  G.round++; G.drawings = {}; G.votes = {}; G.word = ""; G.results = null; G.spinDone = false;
+  let pool = active().filter((p) => !p.chosen); if (!pool.length) { active().forEach((p) => (p.chosen = false)); pool = active(); }
+  const pick = pool[Math.floor(Math.random() * pool.length)]; pick.chosen = true; G.chooser = pick.pid;
+  G.phase = "choose"; Sound.play("salon"); render(); pushAll();
+  // roue
+  const list = shuffle(active()); let i = 0, delay = 60;
+  const step = () => {
+    const f = $(".wheel .face"), n = $(".wheel .nm"); if (!f) return;
+    const p = i < 26 ? list[i % list.length] : pick;
+    f.replaceChildren(avatar(p)); n.textContent = p.name; Sound.sfx("wheel"); f.style.transform = "scale(" + (i % 2 ? 0.96 : 1.04) + ")";
+    i++; delay *= 1.09;
+    if (i <= 26) setTimeout(step, delay); else { f.style.transform = "scale(1.12)"; Sound.sfx("reveal"); confetti(40); G.spinDone = true; setTimeout(() => { render(); pushAll(); setTimer(75, () => { if (G.phase === "choose") startDraw(window.MOTS[Math.floor(Math.random() * window.MOTS.length)]); }); }, 900); }
+  };
+  setTimeout(step, 500);
+}
+const drawers = () => active();
+function startDraw(w) {
+  G.word = w; G.phase = "draw"; G.drawings = {}; Sound.play("atelier"); Sound.sfx("reveal");
+  render(); setTimer(G.drawTime, endDraw); pushAll();
+}
+function endDraw() {
+  if (G.phase !== "draw") return;
+  clearInterval(G.tick); G.phase = "collect"; render(); pushAll();
+  G.order.forEach((pid) => hub.sendTo(pid, { t: "stop" }));
+  setTimeout(() => { if (G.phase === "collect") toVote(); }, 9000);
+}
+function toVote() {
+  if (G.phase !== "collect") return;
+  G.queue = shuffle(Object.keys(G.drawings)); G.vi = 0; G.advFor = -1;
+  if (!G.queue.length) { G.phase = "ranking"; G.results = []; render(); pushAll(); return; }
+  G.phase = "vote"; Sound.play("galerie"); showVote();
+}
+function showVote() { Sound.sfx("pop"); render(); pushAll(); const vi = G.vi; setTimer(25, () => nextVote(vi)); }
+function voters() { const a = G.queue[G.vi]; return active().filter((p) => p.pid !== a); }
+function checkVotes() { const vi = G.vi, v = G.votes[G.queue[vi]] || {}; if (G.advFor === vi) return; if (voters().every((p) => v[p.pid] != null)) { G.advFor = vi; clearInterval(G.tick); setTimeout(() => nextVote(vi), 1300); } }
+let voteLock = false;
+function nextVote(fromVi) {
+  // fromVi : l'avance automatique ne vaut que pour le dessin en cours (évite de sauter un dessin)
+  if (G.phase !== "vote" || voteLock || (typeof fromVi === "number" && fromVi !== G.vi)) return; voteLock = true; setTimeout(() => (voteLock = false), 400);
+  clearInterval(G.tick);
+  if (G.vi < G.queue.length - 1) { G.vi++; showVote(); } else toPodium();
+}
+function toPodium() {
+  G.results = G.queue.map((pid) => { const v = Object.values(G.votes[pid] || {}); const avg = v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; return { pid, avg: Math.round(avg * 10) / 10, n: v.length }; })
+    .sort((a, b) => b.avg - a.avg || b.n - a.n);
+  G.results.forEach((r) => { const p = G.P[r.pid]; if (p) p.total += r.avg; });
+  G.phase = "podium"; G.podReady = false; G.revealStep = 0; Sound.play("salon"); render(); pushAll();
+  const seq = [3, 2, 1].filter((k) => k <= G.results.length);
+  let d = 800;
+  seq.forEach((k, n) => {
+    setTimeout(() => { const e = $("#pod" + k); if (e) e.classList.add("show"); Sound.sfx("drum"); }, d);
+    setTimeout(() => { const e = $("#pod" + k); if (e) e.classList.add("rev"); Sound.sfx(k === 1 ? "finish" : "reveal"); if (k === 1) confetti(120); G.revealStep = n + 1; }, d + 2000);
+    d += 3400;
+  });
+  setTimeout(() => { G.podReady = true; const f = $(".foot"); if (f) f.style.visibility = "visible"; const g = $(".gal"); if (g) g.style.opacity = 1; pushAll(); }, d);
+}
+const ranking = () => named().slice().sort((a, b) => b.total - a.total);
+function toRanking() { G.phase = G.round >= G.rounds ? "end" : "ranking"; if (G.phase === "end") { Sound.sfx("finish"); confetti(160); } render(); pushAll(); }
+function toLobby() { G.phase = "lobby"; G.round = 0; clearInterval(G.tick); named().forEach((p) => (p.total = 0)); Sound.play("salon"); render(); pushAll(); }
+
+/* ---------- affichage ---------- */
+const ctrlURL = () => location.href.replace(/[^/]*([?#].*)?$/, "") + "joueur.html?r=" + room;
+const titleEl = (sub) => h("div", { class: "title F" }, ["L'", "A", "T", "E", "L", "I", "E", "R"].map((c, i) => h("span", { style: "color:" + ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#7b2cbf", "#ef476f", "#ffd166", "#06d6a0"][i] }, c)), " ",
+  ["D", "E"].map((c, i) => h("span", { style: "color:" + ["#118ab2", "#7b2cbf"][i] }, c)), " ", ["V", "I", "L", "L", "E", "R", "S"].map((c, i) => h("span", { style: "color:" + ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#7b2cbf", "#ef476f", "#ffd166"][i] }, c)), sub ? h("small", null, sub) : null);
+function render() {
+  const app0 = $("#app"); app0.replaceChildren(); const app = { append: (...xs) => app0.append(...xs.filter((x) => x != null)) };
+  const ph = G.phase;
+  if (ph === "lobby") {
+    const pls = named(), waiting = G.order.length - pls.length;
+    const grid = h("div", { class: "players" }, Array.from({ length: MAXP }, (_, i) => { const p = pls[i];
+      return p ? h("div", { class: "pl on" }, h("span", { class: "x", title: "Retirer", onclick: () => { if (confirm("Retirer " + p.name + " ?")) { hub.sendTo(p.pid, { t: "full", why: "Vous avez été retiré de la partie." }); delete G.P[p.pid]; G.order = G.order.filter((x) => x !== p.pid); render(); pushAll(); } } }, "✕"), p.gone ? h("span", { class: "st" }, "📵") : null, avatar(p), h("b", null, p.name))
+        : h("div", { class: "pl" }); }));
+    app.append(titleEl("Le jeu de dessin du week-end"),
+      h("div", { class: "row" },
+        h("div", { class: "card", style: "width:min(30vw,44vh);display:flex;flex-direction:column;gap:1.2vh;justify-content:space-between" },
+          h("div", { class: "qr" }, h("h2", { style: "margin:0" }, "Scannez pour jouer"),
+            h("img", { src: "https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=" + encodeURIComponent(ctrlURL()), alt: "QR" }),
+            h("div", { class: "code" }, room), h("div", { class: "url" }, ctrlURL())),
+          h("div", null, h("h2", null, "Manches"), h("div", { class: "chips" }, [1, 2, 3, 4, 5, 6, 8, 10].map((n) => h("button", { class: G.rounds === n ? "on" : "", onclick: () => { G.rounds = n; localStorage.setItem("at_rounds", n); Sound.sfx("pop"); render(); } }, String(n))))),
+          h("div", null, h("h2", null, "Temps de dessin"), h("div", { class: "chips" }, [90, 120, 150, 180].map((n) => h("button", { class: G.drawTime === n ? "on" : "", onclick: () => { G.drawTime = n; localStorage.setItem("at_time", n); Sound.sfx("pop"); render(); } }, fmt(n)))))),
+        h("div", { class: "card", style: "flex:1;display:flex;flex-direction:column" },
+          h("h2", null, "Salle d'attente · " + pls.length + "/" + MAXP + " artistes" + (waiting > 0 ? " (+" + waiting + " qui choisissent)" : "")), grid,
+          h("div", { class: "foot", style: "margin-top:1vh" }, h("button", { class: "btn go", disabled: active().length >= 2 ? null : "disabled", onclick: startGame }, "DÉMARRER ✏️"),
+            h("span", { class: "note2" }, active().length >= 2 ? G.rounds + " manche" + (G.rounds > 1 ? "s" : "") + " · " + fmt(G.drawTime) + " pour dessiner" : "Il faut au moins 2 artistes")))));
+    return;
+  }
+  if (ph === "choose") {
+    const ch = G.P[G.chooser];
+    app.append(h("div", { class: "big", style: "font-size:min(3vw,4.5vh);margin-top:2vh" }, "Manche " + G.round + " / " + G.rounds + " · Qui choisit le mot ?"),
+      h("div", { class: "wheel" }, h("div", { class: "face" }, avatar(ch)), h("div", { class: "nm" }, ch ? ch.name : "")),
+      G.spinDone ? h("div", { class: "big", style: "font-size:min(3.4vw,5vh);margin-bottom:4vh" }, "✍️ " + ch.name + " écrit le mot sur son téléphone… ", h("span", { class: "timer", style: "font-size:inherit" }, fmt(Math.max(0, Math.ceil((G.endsAt - Date.now()) / 1000))))) : null);
+    return;
+  }
+  if (ph === "draw" || ph === "collect") {
+    const ds = drawers(), done = ds.filter((p) => G.drawings[p.pid]).length;
+    app.append(h("div", { class: "big", style: "font-size:min(2.6vw,4vh);margin-top:1vh" }, "Manche " + G.round + " / " + G.rounds + " · Tout le monde dessine :"),
+      h("div", { class: "word big" }, G.word.toUpperCase()),
+      h("div", { class: "timer" + (ph === "collect" ? "" : "") }, ph === "collect" ? "Pinceaux en l'air !" : fmt(Math.max(0, Math.ceil((G.endsAt - Date.now()) / 1000)))),
+      h("div", { class: "big", style: "font-size:min(2.4vw,3.6vh);margin:1vh 0 2vh" }, done + " / " + ds.length + " dessins terminés"),
+      h("div", { class: "tiles" }, ds.map((p) => h("div", { class: "tile" + (G.drawings[p.pid] ? " done" : "") }, h("div", { class: "av" }, avatar(p), h("span", { class: "ok" }, G.drawings[p.pid] ? "✅" : "✏️")), h("b", null, p.name)))),
+      h("div", { class: "foot" }, ph === "draw" ? h("button", { class: "btn", style: "font-size:min(2vw,3vh)", onclick: endDraw }, "Arrêter maintenant") : null));
+    return;
+  }
+  if (ph === "vote") {
+    const a = G.queue[G.vi], v = G.votes[a] || {}, nv = voters().filter((p) => v[p.pid] != null).length;
+    app.append(h("div", { class: "big", style: "font-size:min(2.6vw,4vh);margin-top:1vh" }, "« " + G.word + " » · Dessin " + (G.vi + 1) + " / " + G.queue.length),
+      h("div", { class: "easel" }, h("div", { class: "frame" }, h("img", { src: G.drawings[a] }))),
+      h("div", { class: "big", style: "font-size:min(2.4vw,3.6vh)" }, "Notez de 0 à 10 sur votre téléphone · " + nv + " / " + voters().length + " votes"),
+      h("div", { class: "bar" }, h("i", { style: "width:100%" })),
+      h("div", { class: "foot" }, h("button", { class: "btn", style: "font-size:min(2vw,3vh)", onclick: () => nextVote() }, G.vi < G.queue.length - 1 ? "Dessin suivant ▶" : "Voir le podium 🏆")));
+    return;
+  }
+  if (ph === "podium") {
+    const R = G.results, slot = (k, hgt, col) => { const r = R[k - 1]; if (!r) return h("div", { style: "width:min(22vw,34vh)" }); const p = G.P[r.pid] || { name: "?" };
+      return h("div", { class: "pod", id: "pod" + k }, h("div", { class: "frame" }, h("img", { src: G.drawings[r.pid] })),
+        h("div", { class: "who" }, avatar(p), h("b", null, p.name)), h("div", { class: "note" }, r.avg.toFixed(1) + " / 10"),
+        h("div", { class: "step", style: "height:" + hgt + ";background:" + col }, k)); };
+    app.append(h("div", { class: "big", style: "font-size:min(4vw,6vh);margin-top:1vh" }, "🏆 Podium de la manche " + G.round + " : « " + G.word + " »"),
+      h("div", { class: "podium" }, slot(2, "9vh", "#e9eef5"), slot(1, "13vh", "#ffd166"), slot(3, "6vh", "#f4a261")),
+      h("div", { class: "gal", style: "opacity:0;transition:opacity .6s" }, R.slice(3).map((r) => { const p = G.P[r.pid] || { name: "?" }; return h("div", null, h("img", { src: G.drawings[r.pid] }), p.name + " · " + r.avg.toFixed(1)); })),
+      h("div", { class: "foot", style: "visibility:hidden" }, h("button", { class: "btn go", onclick: toRanking }, G.round >= G.rounds ? "Classement final 🏆" : "Classement général ▶")));
+    return;
+  }
+  if (ph === "ranking" || ph === "end") {
+    const rk = ranking(), half = Math.ceil(rk.length / 2);
+    const tbl = (list, off) => h("table", { class: "rk" }, list.map((p, i) => h("tr", null, h("td", null, String(off + i + 1)), h("td", null, avatar(p)), h("td", { class: "H", style: "min-width:14vw" }, p.name), h("td", null, (Math.round(p.total * 10) / 10) + " pts"))));
+    app.append(h("div", { class: "big", style: "font-size:min(4.4vw,7vh);margin-top:1vh" }, ph === "end" ? "🏆 Classement final" : "Classement général · après " + G.round + " manche" + (G.round > 1 ? "s" : "")),
+      ph === "end" && rk[0] ? h("div", { class: "big", style: "font-size:min(3vw,4.6vh)" }, "Bravo ", rk[0].name, " ! Artiste du week-end 🎨") : null,
+      h("div", { class: "rkwrap", style: "margin-top:1vh" }, tbl(rk.slice(0, half), 0), tbl(rk.slice(half), half)),
+      h("div", { class: "foot" }, ph === "end" ? h("button", { class: "btn go", onclick: toLobby }, "Nouvelle partie") : h("button", { class: "btn go", onclick: nextRound }, "Manche suivante ▶"),
+        ph !== "end" ? h("button", { class: "btn", style: "font-size:min(2vw,3vh)", onclick: () => { if (confirm("Terminer la partie maintenant ?")) { G.round = G.rounds; toRanking(); } } }, "Terminer") : null));
+    return;
+  }
+}
+function confetti(n) {
+  const cols = ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#7b2cbf"];
+  for (let i = 0; i < n; i++) { const c = h("div", { class: "confetti", style: "left:" + Math.random() * 100 + "vw;background:" + cols[i % 5] + ";animation-duration:" + (2 + Math.random() * 2.5) + "s;animation-delay:" + Math.random() * 0.8 + "s" }); document.body.append(c); setTimeout(() => c.remove(), 5500); }
+}
+addEventListener("keydown", (e) => {
+  Sound.init();
+  if (e.code !== "Enter" && e.code !== "Space") return;
+  if (G.phase === "vote") nextVote(); else if (G.phase === "podium" && $(".foot") && $(".foot").style.visibility === "visible") toRanking();
+  else if (G.phase === "ranking") nextRound(); else if (G.phase === "lobby" && active().length >= 2) startGame();
+});
+$("#mute").onclick = () => { G.muted = !G.muted; Sound.mute(G.muted); $("#mute").textContent = G.muted ? "🔇" : "🔊"; };
+document.addEventListener("pointerdown", function once() { Sound.play("salon"); document.removeEventListener("pointerdown", once); });
+render();
+window.AT = G; window.AT_start = startGame; window.AT_endDraw = endDraw; window.AT_next = nextVote; window.AT_rank = toRanking; window.AT_round = nextRound;
+</script>
+</body>
+</html>

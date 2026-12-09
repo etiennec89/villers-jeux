@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d3557">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Manette · Villers Kart</title>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { margin:0; height:100%; overflow:hidden; font-family:"Nunito",system-ui,sans-serif; color:#fff; background:#1d3557; user-select:none; -webkit-user-select:none; touch-action:none; overscroll-behavior:none; }
+.F { font-family:"Luckiest Guy","Arial Black",sans-serif; letter-spacing:1px; }
+.st { -webkit-text-stroke:1.5px #102040; paint-order:stroke fill; text-shadow:0 3px 0 #102040; }
+#app { position:fixed; inset:0; }
+.scr { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));
+  background:repeating-conic-gradient(from 0deg at 50% 130%, #2bb3ff 0 10deg, #1f9ae6 10deg 20deg); }
+.logo { font-size:34px; color:#ffcc00; -webkit-text-stroke:3px #b3001b; paint-order:stroke fill; text-shadow:0 4px 0 #7a0012; transform:rotate(-2deg); }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(78px,1fr)); gap:6px; width:100%; max-width:900px; overflow:auto; touch-action:pan-y; padding:4px; flex:1; align-content:start; }
+.pc { background:#ffffffee; border:0; border-radius:14px; padding:2px 2px 4px; color:#1d3557; font-family:"Luckiest Guy"; font-size:13px; display:flex; flex-direction:column; align-items:center; box-shadow:0 3px 0 #0b2a4a55; }
+.pc img { width:100%; height:58px; object-fit:contain; }
+.pc.tk { opacity:.3; }
+.pc.me { background:#ffcc00; }
+.btn { font-family:"Luckiest Guy"; font-size:22px; border:0; border-radius:16px; padding:10px 22px; background:#ffcc00; color:#1d3557; box-shadow:0 5px 0 #b38f00; }
+.btn.go { background:linear-gradient(#5be35b,#21a821); color:#fff; box-shadow:0 5px 0 #137013; -webkit-text-stroke:1.5px #0b4d0b; paint-order:stroke fill; }
+.btn:disabled { filter:grayscale(1); opacity:.5; }
+.card { background:#ffffffee; color:#1d3557; border-radius:18px; padding:12px 16px; text-align:center; }
+.tl { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:760px; }
+.tl button { font-family:"Luckiest Guy"; font-size:14px; border:0; border-radius:12px; padding:8px 10px; background:#dfe9f5; color:#1d3557; }
+.tl button.on { background:#ffcc00; }
+input { font-family:"Luckiest Guy"; font-size:34px; width:200px; text-align:center; border-radius:14px; border:4px solid #1d3557; padding:6px; text-transform:uppercase; }
+/* ---------- manette ---------- */
+#pad { position:absolute; inset:0; background:radial-gradient(circle at 50% 40%, #31507a, #14233a); touch-action:none; }
+.stick { position:absolute; left:max(4vw,env(safe-area-inset-left)); bottom:7vh; width:min(48vh,40vw); height:min(48vh,40vw); border-radius:50%;
+  background:radial-gradient(#3b5d8f,#22395c); box-shadow:inset 0 6px 16px #0008, 0 0 0 6px #ffffff22; }
+.stick::before, .stick::after { content:"◀"; position:absolute; top:50%; left:10%; transform:translateY(-50%); font-size:5vh; color:#ffffff44; }
+.stick::after { content:"▶"; left:auto; right:10%; }
+.knob { position:absolute; left:50%; top:50%; width:42%; height:42%; margin:-21% 0 0 -21%; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff, #c9d6e8); box-shadow:0 6px 0 #7b8ca5, 0 10px 20px #0006; }
+.b { position:absolute; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-direction:column; font-family:"Luckiest Guy"; color:#fff; -webkit-text-stroke:1.5px #0005; paint-order:stroke fill; box-shadow:0 7px 0 #0006; }
+.b small { font-family:"Nunito"; font-weight:900; font-size:2.2vh; -webkit-text-stroke:0; opacity:.9; }
+.b.on { transform:translateY(5px); box-shadow:0 2px 0 #0006; filter:brightness(1.2); }
+#A { right:max(6vw,env(safe-area-inset-right)); bottom:20vh; width:26vh; height:26vh; background:radial-gradient(circle at 35% 30%, #7dff7d, #1fa81f); font-size:9vh; }
+#B { right:calc(max(6vw,env(safe-area-inset-right)) + 28vh); bottom:6vh; width:19vh; height:19vh; background:radial-gradient(circle at 35% 30%, #ff8080, #c81d25); font-size:7vh; }
+#X { right:calc(max(6vw,env(safe-area-inset-right)) + 25vh); bottom:38vh; width:17vh; height:17vh; background:radial-gradient(circle at 35% 30%, #ffe27a, #e0a800); font-size:6vh; }
+.sh { position:absolute; top:max(2vh,env(safe-area-inset-top)); height:15vh; width:28vw; display:flex; align-items:center; justify-content:center; gap:8px; font-family:"Luckiest Guy"; font-size:4.6vh; color:#fff; background:linear-gradient(#5b6f8f,#34465f); box-shadow:0 6px 0 #0006; }
+.sh.on { transform:translateY(4px); box-shadow:0 2px 0 #0006; filter:brightness(1.25); }
+#L { left:0; border-radius:0 0 40px 0; padding-left:env(safe-area-inset-left); }
+#R { right:0; border-radius:0 0 0 40px; padding-right:env(safe-area-inset-right); background:linear-gradient(#ff9f1c,#d9730a); }
+.info { position:absolute; top:3vh; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:2.5vh; }
+.slotI { width:17vh; height:17vh; border-radius:50%; background:radial-gradient(#fff,#cfe3ff); border:4px solid #fff; box-shadow:0 0 0 4px #1d3557; display:flex; align-items:center; justify-content:center; font-size:10vh; position:relative; }
+.slotI small { position:absolute; bottom:-4px; right:-6px; font-family:"Luckiest Guy"; font-size:3.4vh; background:#e63946; border-radius:8px; padding:0 5px; }
+.pl { font-size:11vh; line-height:1; }
+.pl sup { font-size:.45em; }
+.lp { font-size:4.4vh; text-align:center; }
+.me { position:absolute; bottom:2vh; left:50%; transform:translateX(-50%); display:flex; align-items:flex-end; gap:6px; opacity:.95; }
+.me img { height:16vh; }
+.me b { font-family:"Luckiest Guy"; font-size:3.6vh; }
+.tog { position:absolute; top:20vh; right:max(3vw,env(safe-area-inset-right)); font-family:"Nunito"; font-weight:900; font-size:2.4vh; background:#0005; border:2px solid #fff6; color:#fff; border-radius:20px; padding:4px 10px; }
+.tog.on { background:#2bb24c; border-color:#fff; }
+.lk { position:absolute; bottom:1vh; right:2vw; font-size:2vh; opacity:.6; }
+.hint { position:absolute; top:21vh; left:50%; transform:translateX(-50%); font-size:2.3vh; opacity:.75; white-space:nowrap; }
+#rot { position:fixed; inset:0; background:#1d3557; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; z-index:9; padding:30px; }
+#rot .ic { font-size:80px; animation:r 1.6s infinite; }
+@keyframes r { 0%,30% { transform:rotate(0); } 60%,100% { transform:rotate(-90deg); } }
+@media (orientation:portrait) { body.racing #rot { display:flex; } }
+#toast { position:fixed; top:10px; left:50%; transform:translateX(-50%); background:#e63946; padding:8px 16px; border-radius:12px; font-weight:900; display:none; z-index:10; }
+
+* { touch-action:manipulation; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+input, textarea { -webkit-user-select:text; user-select:text; font-size:max(16px,1em); }
+#pad, #pad * { touch-action:none; }
+html, body { position:fixed; inset:0; overflow:hidden; }
+.scr.rdy { justify-content:flex-start; overflow-y:auto; }
+.garage { display:flex; flex-direction:column; gap:4px; margin-top:6px; width:100%; max-width:760px; }
+.grow { display:flex; align-items:center; gap:6px; }
+.grow b { min-width:58px; font-size:16px; color:#ffcc00; -webkit-text-stroke:1px #1d3557; paint-order:stroke fill; }
+.gch { display:flex; gap:5px; flex-wrap:wrap; }
+.gch button { font-family:"Nunito"; font-weight:900; font-size:13px; border:0; border-radius:10px; padding:5px 9px; background:#ffffffdd; color:#1d3557; }
+.gch button.on { background:#ffcc00; box-shadow:0 0 0 3px #fff; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="rot"><div class="ic">📱</div><h2 class="F">Tournez votre téléphone</h2><p>La manette se tient à l'horizontale, comme une console.</p></div>
+<div id="toast"></div>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="net.js"></script>
+<script>
+"use strict";
+const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"]];
+const NAME = Object.fromEntries(PEOPLE);
+const EMO = { banane:"🍌", banane3:"🍌", vert:"🟢", vert3:"🟢", rouge:"🔴", rouge3:"🔴", bleu:"🔵", turbo:"🔥", turbo3:"🔥", etoile:"⭐", eclair:"⚡", bombe:"💣", encre:"🦑", fusee:"🚀", turboOr:"✨", boomerang:"🪃", feu:"☄️", klaxon:"📯", fausse:"🎁", geant:"💪", "?":"❔" };
+const $ = (s) => document.querySelector(s);
+const h = (tag, a, ...k) => { const e = document.createElement(tag); if (a) for (const x in a) { if (x.startsWith("on")) e[x] = a[x]; else if (x === "style") e.style.cssText = a[x]; else if (a[x] != null) e.setAttribute(x, a[x]); } k.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
+let pid = localStorage.getItem("vk_pid"); if (!pid) { pid = "p" + Math.random().toString(36).slice(2, 9); localStorage.setItem("vk_pid", pid); }
+const room = (new URLSearchParams(location.search).get("r") || "").toUpperCase();
+const S = { lobby: null, hud: null, full: null, link: "…", auto: localStorage.getItem("vk_auto") === "1", screen: "" };
+const inp = { t: "in", s: 0, y: 0, a: 0, b: 0, d: 0, i: 0, tk: 0, auto: S.auto ? 1 : 0 };
+/* garage : carrosserie, roues, aile (esthétique) */
+const GARAGE = [["b", "Kart", [["classique", "🏎️ Classique"], ["bolide", "🚀 Bolide"], ["buggy", "🛻 Buggy"], ["savon", "📦 Caisse à savon"]]],
+  ["w", "Roues", [["standard", "⚫ Standard"], ["monstre", "🛞 Monstre"], ["fines", "➖ Fines"], ["ballon", "🎈 Ballon"], ["bois", "🪵 Bois"]]],
+  ["g", "Aile", [["delta", "🔺 Delta"], ["parapente", "🪂 Parapente"], ["parasol", "⛱️ Parasol"], ["planeur", "✈️ Planeur"]]]];
+S.cfg = Object.assign({ b: "classique", w: "standard", g: "delta" }, JSON.parse(localStorage.getItem("vk_cfg") || "{}"));
+const sendCfg = () => { if (link) link.send(Object.assign({ t: "kart" }, S.cfg), true); };
+/* secouer le téléphone pendant un saut = figure (roulé-boulé) */
+let shakeOK = false;
+function askMotion() { try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().then((r) => { shakeOK = r === "granted"; }).catch(() => {}); else shakeOK = true; } catch (e) { /* */ } }
+let lastShake = 0;
+addEventListener("devicemotion", (e) => { const a = e.acceleration || {}; const g = Math.hypot(a.x || 0, a.y || 0, a.z || 0); const now = performance.now();
+  if (g > 14 && now - lastShake > 600 && S.screen === "pad") { lastShake = now; inp.tk++; send(true); if (navigator.vibrate) navigator.vibrate(30); } });
+let link = null;
+
+function toast(t) { const e = $("#toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = "none"), 1800); }
+function connect() {
+  link = window.KartLink(room, pid, {
+    onStatus: (st) => { if (st !== "SUBSCRIBED") S.link = "connexion…"; render(); },
+    onLink: (m) => { S.link = m; const e = $(".lk"); if (e) e.textContent = m === "direct" ? "⚡ connexion directe" : "📶 relais"; },
+    onMsg: (m) => {
+      if (m.t === "lobby") { const had = S.lobby; S.lobby = m; S.full = null; if (m.char && (!m.cfg || !had)) sendCfg(); render(); }
+      else if (m.t === "hud") { const ph = S.hud && S.hud.ph; S.hud = m; if (S.lobby) S.lobby.phase = m.ph; if (ph !== m.ph || S.screen !== screenName()) render(); else updHud(); }
+      else if (m.t === "buzz") { if (navigator.vibrate) navigator.vibrate(m.p); }
+      else if (m.t === "full") { S.full = m.why; render(); }
+      else if (m.t === "toast") toast(m.txt);
+    }
+  });
+  setInterval(() => { if (!S.lobby && !S.full) link.rejoin(); }, 3000);
+}
+function screenName() {
+  if (!room) return "code";
+  if (S.full) return "full";
+  if (!S.lobby) return "wait";
+  const ph = S.lobby.phase;
+  if (ph === "lobby") return S.lobby.char ? "ready" : "pick";
+  if (ph === "results") return "results";
+  return "pad";
+}
+function render() {
+  const app = $("#app"), sn = screenName(), keep = S.screen === sn && app.firstChild ? app.firstChild.scrollTop : 0; S.screen = sn; app.replaceChildren();
+  if (keep) requestAnimationFrame(() => { if (app.firstChild) app.firstChild.scrollTop = keep; });
+  document.body.classList.toggle("racing", sn === "pad");
+  if (sn === "code") {
+    let v = "";
+    app.append(h("div", { class: "scr" }, h("div", { class: "logo F" }, "VILLERS KART"), h("p", null, "Entrez le code affiché sur l'écran :"),
+      h("input", { maxlength: "4", oninput: (e) => { v = e.target.value.toUpperCase(); } }),
+      h("button", { class: "btn", style: "margin-top:12px", onclick: () => { if (v.length === 4) location.search = "?r=" + v; } }, "Rejoindre")));
+    return;
+  }
+  if (sn === "full") { app.append(h("div", { class: "scr" }, h("div", { class: "logo F" }, "VILLERS KART"), h("div", { class: "card" }, h("b", null, S.full)), h("button", { class: "btn", style: "margin-top:14px", onclick: () => { S.full = null; link.rejoin(); render(); } }, "Réessayer"))); return; }
+  if (sn === "wait") { app.append(h("div", { class: "scr" }, h("div", { class: "logo F" }, "VILLERS KART"), h("p", { class: "F st", style: "font-size:24px" }, "Connexion à l'écran…"), h("p", null, "Salle " + room))); return; }
+  const L = S.lobby;
+  if (sn === "pick") {
+    app.append(h("div", { class: "scr", style: "justify-content:flex-start" },
+      h("div", { class: "F st", style: "font-size:24px;margin-bottom:6px" }, "Joueur " + (L.slot + 1) + " · Choisis ton pilote !"),
+      h("div", { class: "grid" }, PEOPLE.map(([id, n]) => { const tk = L.taken.includes(id) && L.char !== id;
+        return h("button", { class: "pc" + (tk ? " tk" : "") + (L.char === id ? " me" : ""), onclick: () => { if (tk) return toast("Déjà pris !"); link.send({ t: "char", char: id }, true); if (navigator.vibrate) navigator.vibrate(20); } }, h("img", { src: "persos/" + id + ".webp" }), n); }))));
+    return;
+  }
+  if (sn === "ready") {
+    const chef = L.chef;
+    app.append(h("div", { class: "scr rdy" },
+      h("div", { style: "display:flex;align-items:center;gap:16px" }, h("img", { src: "persos/" + L.char + ".webp", style: "height:26vh" }),
+        h("div", null, h("div", { class: "F st", style: "font-size:30px" }, "J" + (L.slot + 1) + " · " + NAME[L.char]), h("p", null, chef ? "Tu es le chef : choisis le circuit et lance la course !" : "Prêt ! Le joueur 1 lance la course."),
+          h("button", { class: "btn", style: "font-size:16px;padding:6px 12px", onclick: () => link.send({ t: "char", char: null }, true) }, "Changer de pilote"))),
+      h("div", { class: "garage" }, GARAGE.map(([key, lab, opts]) => h("div", { class: "grow" }, h("b", { class: "F" }, lab),
+        h("div", { class: "gch" }, opts.map(([v, t]) => h("button", { class: S.cfg[key] === v ? "on" : "", onclick: () => { S.cfg[key] = v; localStorage.setItem("vk_cfg", JSON.stringify(S.cfg)); sendCfg(); askMotion(); if (navigator.vibrate) navigator.vibrate(15); render(); } }, t)))))),
+      chef ? h("div", { class: "tl", style: "margin-top:8px" }, L.tracks.map((t, i) => h("button", { class: L.track === i ? "on" : "", onclick: () => link.send({ t: "menu", a: "track", v: i }, true) }, t))) : h("p", { class: "F st" }, "Circuit : " + L.tracks[L.track]),
+      chef ? h("button", { class: "btn go", style: "margin-top:10px;font-size:28px", disabled: L.ready ? null : "disabled", onclick: () => { goFull(); link.send({ t: "menu", a: "start" }, true); } }, L.ready ? "C'EST PARTI !" : "On attend les autres…") : null,
+      h("p", { style: "font-size:13px;opacity:.8" }, "Astuce : téléphone à l'horizontale. Pendant un saut, secoue le téléphone (ou appuie sur R) pour faire une figure !"),
+      h("button", { class: "btn", style: "font-size:14px;padding:6px 12px", onclick: goFull }, "Plein écran")));
+    return;
+  }
+  if (sn === "results") {
+    const hd = S.hud || {};
+    app.append(h("div", { class: "scr" }, h("div", { class: "F st", style: "font-size:60px;color:#ffcc00" }, (hd.pl || "?") + (hd.pl === 1 ? "er" : "e") + " !"),
+      L.chef ? h("div", { style: "display:flex;gap:10px;flex-wrap:wrap;justify-content:center" }, h("button", { class: "btn go", onclick: () => link.send({ t: "menu", a: "next" }, true) }, "Circuit suivant ▶"),
+        h("button", { class: "btn", onclick: () => link.send({ t: "menu", a: "again" }, true) }, "Rejouer"), h("button", { class: "btn", onclick: () => link.send({ t: "menu", a: "lobby" }, true) }, "Menu")) : h("p", null, "Le joueur 1 choisit la suite…"),
+      L.chef ? h("div", { class: "tl", style: "margin-top:10px" }, L.tracks.map((t, i) => h("button", { onclick: () => link.send({ t: "menu", a: "track", v: i }, true) }, t))) : null));
+    return;
+  }
+  // ---------- manette ----------
+  const pad = h("div", { id: "pad" },
+    h("div", { class: "sh", id: "L" }, "🎁 OBJET"), h("div", { class: "sh", id: "R" }, "DÉRAPER ↯"),
+    h("div", { class: "stick", id: "stick" }, h("div", { class: "knob", id: "knob" })),
+    h("div", { class: "b", id: "X" }, "🎁", h("small", null, "objet")), h("div", { class: "b", id: "A" }, "A", h("small", null, "accélérer")), h("div", { class: "b", id: "B" }, "B", h("small", null, "freiner")),
+    h("div", { class: "info" }, h("div", { class: "lp F st", id: "lap" }, "TOUR 1/3"), h("div", { class: "slotI", id: "item" }, h("span"), h("small")), h("div", { class: "pl F st", id: "place" }, "–")),
+    h("button", { class: "tog" + (S.auto ? " on" : ""), id: "auto", onpointerdown: (e) => { e.stopPropagation(); S.auto = !S.auto; inp.auto = S.auto ? 1 : 0; localStorage.setItem("vk_auto", S.auto ? "1" : "0"); e.target.classList.toggle("on", S.auto); send(true); } }, "Accélération auto"),
+    h("div", { class: "me" }, h("img", { src: "persos/" + L.char + ".webp" }), h("b", { class: "st" }, "J" + (L.slot + 1) + " " + NAME[L.char])),
+    h("div", { class: "hint" }, "↓ + 🎁 : lancer en arrière · ↑ + 🎁 : banane devant"),
+    h("div", { class: "lk" }, S.link === "direct" ? "⚡ connexion directe" : "📶 relais"));
+  app.append(pad); bindPad(pad); updHud();
+}
+function updHud() {
+  const hd = S.hud; if (!hd || S.screen !== "pad") return;
+  const it = $("#item"); if (!it) return;
+  it.querySelector("span").textContent = hd.it ? EMO[hd.it] || "" : "";
+  const c = it.querySelector("small"); c.textContent = hd.it && hd.cnt > 1 && hd.it !== "?" ? "×" + hd.cnt : ""; c.style.display = c.textContent ? "" : "none";
+  $("#place").innerHTML = hd.pl ? hd.pl + "<sup>" + (hd.pl === 1 ? "er" : "e") + "</sup>" : "–";
+  $("#lap").textContent = hd.fin ? "ARRIVÉE !" : "TOUR " + (hd.lap || 1) + "/3";
+}
+/* ---------- tactile ---------- */
+let lastSend = 0, sendT = null;
+function send(important) {
+  const now = performance.now();
+  if (!important && now - lastSend < 33) { if (!sendT) sendT = setTimeout(() => { sendT = null; send(); }, 34); return; }
+  lastSend = now; if (link) link.send(Object.assign({}, inp), important);
+}
+setInterval(() => { if (S.screen === "pad") send(true); }, 300);
+function bindPad(pad) {
+  const owners = {}; // pointerId -> control
+  const stick = $("#stick"), knob = $("#knob");
+  const setBtn = (id, on) => {
+    const e = document.getElementById(id); if (e) e.classList.toggle("on", on);
+    if (id === "A") inp.a = on ? 1 : 0; if (id === "B") inp.b = on ? 1 : 0; if (id === "R") inp.d = on ? 1 : 0;
+    if ((id === "X" || id === "L") && on) inp.i++;
+    if (on && navigator.vibrate) navigator.vibrate(12);
+    send(true);
+  };
+  const stickMove = (e) => {
+    const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2;
+    let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), m = R * 0.62; if (d > m) { dx *= m / d; dy *= m / d; }
+    knob.style.transform = "translate(" + dx + "px," + dy + "px)";
+    let s = dx / m; if (Math.abs(s) < 0.08) s = 0; s = Math.round(s * 10) / 10;
+    let y = dy / m; y = Math.round(y * 5) / 5;
+    if (s !== inp.s || y !== inp.y) { inp.s = s; inp.y = y; send(false); }
+  };
+  const which = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY); if (!t) return null; const b = t.closest(".b,.sh,.stick"); if (b) return b.id; return e.clientX < innerWidth * 0.45 ? "stick" : null; };
+  pad.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); const id = which(e); if (!id) return; owners[e.pointerId] = id;
+    try { pad.setPointerCapture(e.pointerId); } catch (er) { /* */ }
+    if (id === "stick") stickMove(e); else setBtn(id, true);
+  });
+  pad.addEventListener("pointermove", (e) => {
+    const id = owners[e.pointerId]; if (!id) return;
+    if (id === "stick") stickMove(e);
+    else if (id === "A" || id === "B") { const now = which(e); if (now === "A" || now === "B") { if (now !== id) { setBtn(id, false); owners[e.pointerId] = now; setBtn(now, true); } } }
+  });
+  const up = (e) => { const id = owners[e.pointerId]; if (!id) return; delete owners[e.pointerId];
+    if (id === "stick") { knob.style.transform = ""; inp.s = 0; inp.y = 0; send(true); } else setBtn(id, false); };
+  pad.addEventListener("pointerup", up); pad.addEventListener("pointercancel", up); pad.addEventListener("lostpointercapture", up);
+}
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+async function goFull() {
+  askMotion();
+  if (IOS && !navigator.standalone && !localStorage.getItem("vk_iostip")) { localStorage.setItem("vk_iostip", "1"); toast("iPhone : pour le plein écran, Partager ⬆️ → « Sur l'écran d'accueil »"); }
+  try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); } catch (e) { /* */ }
+  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) { /* */ }
+  try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (e) { /* */ }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && link) { link.rejoin(); } });
+document.addEventListener("contextmenu", (e) => e.preventDefault());
+render();
+if (room) connect();
+/* iPhone / Safari : Safari ignore « user-scalable=no ». On bloque le pincement et le double-tap,
+   et si l'écran s'est quand même retrouvé zoomé, on le remet à 100 % automatiquement. */
+(function iosNoZoom() {
+  const vp = document.querySelector('meta[name=viewport]'), base = vp.content;
+  const unzoom = () => {
+    if (window.visualViewport && visualViewport.scale > 1.01) {
+      vp.content = base.replace(/maximum-scale=[^,]*/, "maximum-scale=1.0001"); // forcer Safari à recalculer
+      setTimeout(() => { vp.content = base; window.scrollTo(0, 0); }, 80);
+    } else if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+  };
+  ["gesturestart", "gesturechange", "gestureend"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+  const scrollable = (el) => { for (; el && el !== document.body; el = el.parentElement) { const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2) return true; } return false; };
+  document.addEventListener("touchmove", (e) => { if (e.touches.length > 1 || (e.scale && e.scale !== 1) || !scrollable(e.target)) e.preventDefault(); }, { passive: false });
+  if (window.visualViewport) { visualViewport.addEventListener("resize", unzoom); visualViewport.addEventListener("scroll", unzoom); }
+  addEventListener("orientationchange", () => setTimeout(unzoom, 350));
+  addEventListener("resize", () => setTimeout(unzoom, 100));
+  document.addEventListener("focusout", () => setTimeout(unzoom, 150)); // après la saisie d'un texte
+})();
+</script>
+</body>
+</html>

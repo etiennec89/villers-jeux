@@ -1,0 +1,55 @@
+VILLERS KART — mode d'emploi
+
+MISE EN LIGNE
+- Glissez ce dossier « kart » sur Netlify (app.netlify.com → Add new site → Deploy manually). Il devient un site séparé du jeu de piste.
+- config.js contient déjà votre projet Supabase. Il n'y a rien à créer sur Supabase : le jeu utilise seulement le temps réel (Realtime), sans table.
+
+JOUER
+1. Ouvrez le site sur l'ordinateur branché au vidéoprojecteur, en plein écran (F11). Cliquez une fois sur la page pour activer le son.
+2. Choisissez le nombre de joueurs (1 à 4). Chacun scanne le QR code avec son téléphone, ou tape le code de salle sur …/manette.html.
+3. Chacun choisit son pilote. Le joueur 1 (ou l'ordinateur) choisit le circuit et lance la course.
+4. Les places restantes jusqu'à 8 karts sont prises par des bots. Les courses durent 3 tours, environ 2 min 30 à 3 min.
+
+MANETTE (téléphone à l'horizontale)
+- Rond à gauche : diriger
+- A : accélérer · B : freiner / reculer
+- Bouton DÉRAPER (en haut à droite) : maintenez-le en tournant pour faire un dérapage. Pendant le dérapage, la direction le resserre ou l'élargit. Étincelles bleues puis orange, et au relâchement un mini-turbo.
+- Bouton OBJET (en haut à gauche, ou le bouton jaune) : utiliser l'objet
+- Rond tiré vers le BAS + OBJET : lancer en arrière. Rond vers le HAUT + OBJET : lancer la banane ou la fausse boîte devant.
+- « Accélération auto » : pour ceux qui préfèrent ne pas garder A appuyé
+- Départ turbo : appuyez sur A juste après le « 2 » du décompte. Si vous appuyez trop tôt, le kart cale.
+
+OBJETS
+Peau de banane (×1 ou ×3), Galet vert (part tout droit et rebondit), Galet rouge (poursuit le kart devant), Galet bleu ailé (frappe le premier), Turbo (×1 ou ×3), Étoile (invincible et rapide), Éclair (rétrécit tous les autres), Bombe, Seiche (encre sur l'écran des karts de devant), Fusée (pilote automatique ultra-rapide), Turbo doré (turbos à volonté pendant 7 s), Boomerang (3 lancers, il revient), Boules de feu (8 s de tirs), Klaxon (repousse les karts et les objets autour, même le galet bleu), Fausse boîte cadeau, Kart géant (écrase tout le monde).
+Les meilleurs objets vont à ceux qui sont derrière.
+
+CIRCUITS (tous différents, en vraie 3D)
+- Plage de Villers : la ligne droite de la digue, une épingle à cheveux, des S et une chicane, des virages relevés.
+- Falaises des Vaches Noires : un triangle de montagne, avec une longue montée, un tremplin au sommet et une descente.
+- Forêt des pommiers : une route de montagne sinueuse avec un TIRE-BOUCHON (la route fait un tour sur elle-même).
+- Station des neiges : du sommet jusqu'en bas, en 3 SECTIONS (A→B, B→C, C→arrivée) : sauts à ski, descente en spirale, slalom final.
+- Dunes du désert : un grand D avec un LOOPING sur la ligne droite.
+- Villers by night : un circuit en 8 qui passe sur un PONT au-dessus de lui-même, avec un tire-bouchon.
+- Volcan rugissant : du pied jusqu'au cratère, en 3 SECTIONS, en montant en spirale autour du volcan.
+- Route des étoiles : une spirale, deux loopings et un tire-bouchon, sans barrière (attention aux chutes !).
+
+- Les Haras : des lacets en épingle à cheveux au milieu des prés, avec des chevaux qui traversent.
+- Port d'Honfleur : une île toute en virages, avec ses maisons colorées, des voiliers, un phare et des mouettes.
+- Château de Guillaume : le tour d'un lac avec un château fort au milieu, puis un tire-bouchon en forêt.
+- Mont-Saint-Michel : on traverse la baie, on monte en spirale autour du Mont et on redescend en sautant.
+
+Partout : des dos-d'âne (petits sauts), des tremplins, des nuages, des montgolfières, des panneaux et des fleurs.
+
+INTRO : avant chaque course, le grand écran survole le circuit et affiche son nom, puis plonge sur la grille. Les feux passent ensuite au rouge un par un, puis au vert. Entrée passe l'intro.
+
+BRUITAGES : roulette d'objet, « aïe » quand on est touché, glissade sur banane, « touché ! » pour le lanceur, coups de carrosserie, moteur, crissement et charges du dérapage, atterrissage, musique d'étoile, sirène du galet bleu, dépassements.
+
+SUPPORTERS : les personnages qui ne courent pas sont en tribune au bord de la piste. Quand un joueur passe, ils sautent et applaudissent.
+
+FIGURES : sur un tremplin, appuyez sur DÉRAPER en l'air pour faire une figure et gagner un turbo à l'atterrissage.
+
+EN CAS DE SOUCI
+- Une manette indique « relais » au lieu de « direct » : ça marche quand même, avec un peu plus de latence.
+- Une manette se déconnecte : rouvrez la page sur le téléphone, elle reprend sa place. Pendant ce temps, un bot conduit son kart.
+- Rien ne se connecte : vérifiez dans Supabase → Project Settings → Realtime que l'accès public aux canaux est autorisé.
+- Sans téléphone, on peut tester au clavier : flèches, Espace pour déraper, X pour l'objet.

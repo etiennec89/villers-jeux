@@ -1,0 +1,22 @@
+L'ATELIER DE VILLERS — le jeu de dessin
+
+MISE EN LIGNE
+- Glissez ce dossier « atelier » sur Netlify comme nouveau site (Add new site → Deploy manually).
+- config.js contient déjà votre Supabase. Il n'y a rien à créer : le jeu utilise seulement le temps réel.
+
+DÉROULÉ
+1. Ouvrez le site sur l'ordinateur relié à l'écran, en plein écran (F11), et cliquez une fois pour activer la musique.
+2. Les joueurs scannent le QR code (20 maximum) et choisissent leur personnage, ou « Invité(e) » avec leur prénom. Ils attendent ensuite dans la salle d'attente.
+3. Sur l'ordi, réglez le nombre de manches et le temps de dessin (2:30 par défaut), puis cliquez sur DÉMARRER.
+4. La roue désigne un joueur au hasard. Il écrit le mot sur son téléphone (bouton « Idées » s'il sèche). Sans réponse au bout de 75 s, un mot est tiré au hasard.
+5. Tout le monde dessine en même temps, celui qui a donné le mot compris : pinceau, pot de peinture, gomme, 4 tailles, 22 couleurs, annuler, tout effacer.
+   « J'ai fini ! » envoie le dessin, et on peut encore le retoucher puis le renvoyer. À la fin du temps, les dessins sont envoyés automatiquement.
+6. Galerie : les dessins passent un par un, sans nom. Chacun note de 0 à 10 sur son téléphone, sauf l'auteur.
+   On passe au dessin suivant dès que tout le monde a voté, ou au bout de 25 s. Vous pouvez aussi cliquer sur « Dessin suivant ».
+7. Podium : les 3 meilleurs dessins, avec roulement de tambour et révélation des auteurs. Puis le classement général (cumul des notes moyennes).
+8. « Manche suivante » : la roue désigne quelqu'un d'autre. Chacun passe une fois avant que les tirages recommencent.
+
+ASTUCES
+- La touche Entrée ou Espace de l'ordi fait avancer : dessin suivant, classement, manche suivante.
+- En salle d'attente, survolez un joueur et cliquez sur ✕ pour le retirer.
+- Si un téléphone se met en veille, il suffit de rouvrir la page : le joueur reprend sa place.
