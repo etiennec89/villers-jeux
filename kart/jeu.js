@@ -522,7 +522,15 @@ function clearRace() {
   views.length = 0; $("#vps").replaceChildren();
 }
 const sOf = (dist) => { const T = G.T; return T.closed ? T.wrapS(dist) : T.wrapS(T.START + dist); };
+// niveaux des bots : étalés du plus fort au plus faible (pas tous au même niveau), selon la difficulté choisie
+let BOTLV = [];
+function botStat(n) {
+  if (!BOTLV.length) { const [hi, lo] = { facile: [0.94, 0.8], normal: [1.0, 0.86], difficile: [1.04, 0.93] }[G.opt.bots] || [1.0, 0.86];
+    BOTLV = Array.from({ length: 8 }, (_, i) => hi - (hi - lo) * i / 7).sort(() => Math.random() - 0.5); }
+  return BOTLV[n % 8];
+}
 function startRace(fromLobby) {
+  BOTLV = [];
   if (!G.slots.slice(0, G.want).some((s) => s && s.char)) return;
   $("#select").classList.add("hide");
   if (fromLobby === true || G.gpRace >= G.opt.gp || G.gpRace === 0) { G.gpRace = 0; G.cup = {}; sessionStorage.removeItem("vk_cup"); }
@@ -549,7 +557,7 @@ function startRace(fromLobby) {
     const k = { n, char: o.char, human: o.human, dist, s: sOf(dist), d, psi: 0, v: 0, h: 0, vh: 0, air: false, rampAir: false, trick: 0, x: 0, y: 0, z: 0,
       mesh, item: null, cnt: 0, roulette: 0, rItem: null, spin: 0, spinRot: 0, boost: 0, star: 0, shrink: 0, ink: 0, rocket: 0, inv: 0, fall: 0,
       driftDir: 0, dArm: true, charge: 0, hop: 0, wrong: 0, finished: false, place: n + 1, slope: 0, pitch: 0,
-      stat: o.human >= 0 ? 1 : ({ facile: 0.86, normal: 0.93, difficile: 0.985 }[G.opt.bots] || 0.93) + Math.random() * 0.045, coins: 0, slip: 0, bot: { lane: (Math.random() - 0.5) * 1.0, laneT: 0, itemT: 0, drift: 0 }, lastAcc: 0, lapShown: 0 };
+      stat: o.human >= 0 ? 1 : botStat(n), coins: 0, slip: 0, bot: { lane: (Math.random() - 0.5) * 1.0, laneT: 0, itemT: 0, drift: 0 }, lastAcc: 0, lapShown: 0 };
     worldOf(k); G.karts.push(k);
   });
   // pièces
@@ -725,6 +733,7 @@ function botControl(k, dt) {
   let desired = Math.atan2(v.dot(here.R), v.dot(here.T));
   if (k.ink > 0) desired += Math.sin(G.t * 4 + k.n) * 0.35;
   let da = desired - k.psi; da = Math.atan2(Math.sin(da), Math.cos(da));
+  const sloppy = Math.max(0, 1 - k.stat) * 2.2; if (sloppy > 0) da += Math.sin(G.t * 1.7 + k.n * 3) * sloppy * 0.25;
   const c = { s: Math.max(-1, Math.min(1, da * 2.8)), a: 1, b: 0, d: 0, use: false };
   if (T.def.fall && Math.abs(k.d) > hh * 0.7) c.s = Math.max(-1, Math.min(1, c.s - Math.sign(k.d) * 0.6 * Math.sign(Math.cos(k.psi))));
   if (Math.abs(da) > 1.2 && k.v > 12) c.b = 1;
@@ -771,7 +780,7 @@ function stepKart(k, dt) {
   const onIce = T.ice.some((z) => Math.abs(relS(z.s, k.s)) < z.r && Math.abs(z.d - k.d) < z.r);
   const cck = CCK[G.opt.cc] || 1;
   let max = MAXV * k.stat * cck * (1 + 0.007 * (k.coins || 0));
-  if (k.human < 0) { const hs = G.karts.filter((o) => o.human >= 0); const best = Math.max(...hs.map((o) => o.dist)), worst = Math.min(...hs.map((o) => o.dist)); if (k.dist > best + 120) max *= 0.93; else if (k.dist < worst - 150) max *= 1.08; }
+  // pas d'élastique : chaque bot roule à son niveau (si on conduit mal, les bots passent devant)
   const slope = (k.T ? k.T.y : 0) * Math.cos(k.psi); k.slope = slope;
   if (!k.air) { if (slope > 0) max *= 1 - Math.min(0.3, slope * 0.6); else max *= 1 + Math.min(0.2, -slope * 0.7); }
   if (off && k.boost <= 0 && k.star <= 0 && !k.air) max *= 0.5;
@@ -1089,13 +1098,19 @@ function cameraFor(v, dt) {
     const a = G.introT * 0.5 + k.n, r = 34 - G.introT * 4;
     cam.up.set(0, 1, 0); cam.position.set(k.x + Math.cos(a) * r, k.y + 12 - G.introT * 1.5, k.z + Math.sin(a) * r); cam.lookAt(k.x, k.y + 2, k.z); return;
   }
+  if (k.fall > 0 && k.fp) { // chute : caméra droite, au-dessus, qui regarde le kart tomber
+    const fh = new V3(k.fv ? k.fv.x : 1, 0, k.fv ? k.fv.z : 0); if (fh.lengthSq() < 0.01) fh.set(1, 0, 0); fh.normalize();
+    const w2 = k.fp.clone().addScaledVector(fh, -12); w2.y = Math.max(w2.y, k.fp.y) + 9; v.cp.lerp(w2, 1 - Math.exp(-dt * 4)); v.cu.set(0, 1, 0);
+    cam.position.copy(v.cp); cam.up.set(0, 1, 0); cam.lookAt(k.fp); return; }
   const b = kartBasis(k, k.driftDir * 0.15);
-  const back = (k.boost > 0 || k.rocket > 0 ? 10.8 : 9.4) * (k.giant > 0 ? 1.4 : 1);
-  const want = k.fall > 0 && k.fp ? new V3(k.fp.x, k.fp.y + 10, k.fp.z).addScaledVector(b.F, -10) : new V3(k.x, k.y, k.z).addScaledVector(b.F, -back).addScaledVector(b.U, 3.7 * (k.giant > 0 ? 1.4 : 1));
-  // la caméra reste toujours entre les rambardes (jamais derrière un mur) et sous les voûtes
-  if (!(k.fall > 0)) { const T = G.T, sC = T.wrapS(k.s - back * Math.cos(k.psi)), fr = T.frame(sC), dw = want.clone().sub(fr.p), lat = dw.dot(fr.R), lim = T.BARAt(sC) - 0.6;
-    if (Math.abs(lat) > lim) want.addScaledVector(fr.R, Math.sign(lat) * lim - lat);
-    const zi = sC / (T.LL / T.N); if ((T.zones || []).some(([z, a, b2]) => z === "chateau" && zi > a - 4 && zi < b2 + 4)) { const up = want.clone().sub(fr.p).dot(fr.U); if (up > 9) want.addScaledVector(fr.U, 9 - up); } }
+  const back = (k.boost > 0 || k.rocket > 0 ? 10.8 : 9.4) * (k.giant > 0 ? 1.4 : 1), upH = 3.7 * (k.giant > 0 ? 1.4 : 1);
+  // cap de caméra lissé : on suit la direction du kart sans tourbillonner (dérapage, tête-à-queue)
+  const tgtPsi = k.spin > 0 ? (v.psi || 0) : k.psi * 0.85; v.psi = (v.psi == null ? tgtPsi : v.psi + (tgtPsi - v.psi) * Math.min(1, dt * 4));
+  const T0 = G.T, sC = k.s - back * Math.cos(v.psi), lim = T0.BARAt(T0.wrapS(sC)) - 0.8;
+  const dC = Math.max(-lim, Math.min(lim, k.d - back * Math.sin(v.psi)));
+  const want = k.fall > 0 && k.fp ? new V3(k.fp.x, k.fp.y + 10, k.fp.z).addScaledVector(b.F, -10) : T0.posAt(sC, dC, upH + Math.max(0, k.h) * 0.8);
+  // sous la voûte du château, la caméra reste basse
+  { const zi = T0.wrapS(sC) / (T0.LL / T0.N); if ((T0.zones || []).some(([z, a2, b2]) => z === "chateau" && zi > a2 - 4 && zi < b2 + 4)) { const fr = T0.frame(T0.wrapS(sC)), up = want.clone().sub(fr.p).dot(fr.U); if (up > 9) want.addScaledVector(fr.U, 9 - up); } }
   const f = 1 - Math.exp(-dt * (k.spin > 0 ? 3 : 7));
   const upT = b.U.y > 0.6 ? new V3(0, 1, 0).lerp(b.U, 0.3).normalize() : b.U; // horizon presque droit, sauf dans les loopings
   v.cp.lerp(want, f); v.cu.lerp(upT, 1 - Math.exp(-dt * 5)).normalize();
