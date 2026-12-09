@@ -544,6 +544,7 @@ function startRace(fromLobby) {
   scene.fog = new THREE.Fog(def.fog, 70, def.fogFar); G.fog0 = null;
   hemi.intensity = def.night ? 0.75 : 1.3; sun.intensity = def.night ? 0.6 : 1.6;
   hemi.groundColor.set(def.ground ? def.ground[1] : "#221144");
+  { const port = def.id === "port"; sun.color.set(port ? "#fff0d4" : "#ffffff"); hemi.color.set(port ? "#d6efff" : "#ffffff"); if (port) { sun.intensity = 1.85; hemi.intensity = 1.25; hemi.groundColor.set("#d9bf98"); } }
   const T = G.T;
   const humans = G.slots.map((s, i) => (s && s.char && i < G.want ? i : -1)).filter((i) => i >= 0);
   const used = humans.map((i) => G.slots[i].char);
@@ -1288,4 +1289,4 @@ window.VK_sim = (sec) => {
   }
   return G.karts.map((k) => ({ c: k.char, h: k.human, lap: k.lapShown, fin: k.finished ? k.finishTime.toFixed(1) : null, d: Math.round(k.dist), v: Math.round(k.v), it: k.item, sp: +k.spin.toFixed(1), nan: isNaN(k.x + k.z + k.y) }));
 };
-window.VK_scene = scene; window.VK_use = useItem; window.VK_THREE = THREE;
+window.VK_scene = scene; window.VK_use = useItem; window.VK_THREE = THREE; window.VK_renderer = renderer;

@@ -1,5 +1,6 @@
 /* Villers Kart : les 8 circuits en 3D (loopings, tire-bouchons, ponts, virages relevés, sections). */
 import * as THREE from "./vendor/three.module.min.js";
+import { portWaters, portArt } from "./portart.js";
 
 /* Types de tracés :
    - closed : boucle de 3 tours (forme polaire « polar » ou en huit « huit »), avec loopings / tire-bouchons insérés ;
@@ -265,7 +266,13 @@ export function buildTrack(def, scene) {
 
   const anim = [];
   /* ---------- route ---------- */
-  const roadTex = def.id === "celeste"
+  const roadTex = def.id === "port"
+    ? canvasTex(1024, 1024, (g, w, h) => { // pavés chauds du quai
+      g.fillStyle = "#a7856a"; g.fillRect(0, 0, w, h); let sd = 5; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+      const rows = 40, ch = h / rows; for (let k = 0; k < rows; k++) { const off = k % 2 ? ch * 0.6 : 0; for (let x = -ch; x < w + ch; x += ch * 1.2) { const t = 0.88 + r() * 0.22, c = r() < 0.2 ? [222, 196, 168] : [206, 172, 140];
+        g.fillStyle = `rgb(${c[0] * t | 0},${c[1] * t | 0},${c[2] * t | 0})`; g.beginPath(); g.roundRect(x + off + 2, k * ch + 2, ch * 1.2 - 4, ch - 4, 6); g.fill(); g.fillStyle = "rgba(255,255,255,0.14)"; g.beginPath(); g.roundRect(x + off + 5, k * ch + 4, ch * 1.2 - 12, ch * 0.28, 5); g.fill(); } }
+      g.fillStyle = "#f4ead8"; g.fillRect(0, 0, 18, h); g.fillRect(w - 18, 0, 18, h); })
+    : def.id === "celeste"
     ? canvasTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#3b1b7a"); gr.addColorStop(0.5, "#1a0f3d"); gr.addColorStop(1, "#3b1b7a"); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = "#7af6ff55"; g.lineWidth = 2; for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.fillStyle = "#ffffff22"; g.fillRect(w / 2 - 1, 0, 2, h); }, null)
     : canvasTex(128, 256, (g, w, h) => {
       g.fillStyle = def.road; g.fillRect(0, 0, w, h);
@@ -302,7 +309,7 @@ export function buildTrack(def, scene) {
     group.add(new THREE.Mesh(strip((j) => at(j, -HE[j], -0.8), (j) => at(j, HE[j], -0.8), null), underMat));
   } else {
     // bande de bas-côté + rambarde
-    const bandMat = new THREE.MeshLambertMaterial({ map: noiseTex(def.ground[0], def.ground[1], [1, 30]), side: THREE.DoubleSide });
+    const bandMat = new THREE.MeshLambertMaterial({ map: def.id === "port" ? noiseTex("#e6d9c2", "#d6c6aa", [1, 30]) : noiseTex(def.ground[0], def.ground[1], [1, 30]), side: THREE.DoubleSide });
     group.add(new THREE.Mesh(strip((j) => at(j, HE[j], 0.03), (j) => at(j, HBP[j] + 0.4, 0.03), null, 6), bandMat));
     group.add(new THREE.Mesh(strip((j) => at(j, -HBN[j] - 0.4, 0.03), (j) => at(j, -HE[j], 0.03), null, 6), bandMat));
     const railTex = canvasTex(64, 16, (g) => { for (let x = 0; x < 4; x++) { g.fillStyle = x % 2 ? def.curb[0] : def.curb[1]; g.fillRect(x * 16, 0, 16, 16); } }); railTex.wrapS = THREE.RepeatWrapping;
@@ -352,6 +359,7 @@ export function buildTrack(def, scene) {
     if (f === "vide") { const bed = Math.max(groundY - 1.5, ymin - 14); WATERS.push({ kind: "basin", a, b, x: cx, z: cz, ax, az, hl: L / 2 + 24, hw: (dhi - dlo) / 2 + hb + 26, ship: null, bed, wy: bed + 3.5 }); }
     else { const surf = Math.min(py[a], py[b]) - 1.2, bed = Math.min(groundY - 1.5, ymin - 8); WATERS.push({ kind: "lake", a, b, x: cx, z: cz, ax, az, hl: L / 2 + 18, hw: (dhi - dlo) / 2 + hb + 22, bed, wy: surf }); }
   });
+  const DOCK = def.id === "port" ? portWaters({ n, px, py, pz, rx, rz, HB }) : null; if (DOCK) WATERS.push(DOCK);
   function carve(x, z, h) {
     for (const r of WATERS) {
       const al = (x - r.x) * r.ax + (z - r.z) * r.az, ac = (x - r.x) * -r.az + (z - r.z) * r.ax;
@@ -545,7 +553,8 @@ export function buildTrack(def, scene) {
   /* ---------- décors ---------- */
   const wet = (x, z) => WATERS.some((r) => { const al = (x - r.x) * r.ax + (z - r.z) * r.az, ac = (x - r.x) * -r.az + (z - r.z) * r.ax; return r.kind === "river" ? Math.abs(al) < r.w + 16 && Math.abs(ac) < r.len + 40 : Math.abs(al) < r.hl + 14 && Math.abs(ac) < r.hw + 14; });
   const clear = (x, z, m) => { if (WATERS.length && wet(x, z)) return false; for (const i of near(x, z, m + 2)) if ((px[i] - x) ** 2 + (pz[i] - z) ** 2 < m * m) return false; return true; };
-  decorate(def, group, { N: n, px, py, pz, nx, nz, tx, tz, half: BAR, groundY, maxR, minR, maxY, clear, R, at, anim, terrainH, closed, marks, SPACING });
+  const PA = DOCK ? portArt({ group, anim, n, px, py, pz, rx, ry, rz, HB, at, terrainH, near, dock: DOCK, clear }) : null;
+  decorate(def, group, { N: n, px, py, pz, nx, nz, tx, tz, half: BAR, groundY, maxR, minR, maxY, clear: PA ? (x, z, m) => clear(x, z, m) && !PA.claims(x, z, m || 0) : clear, R, at, anim, terrainH, closed, marks, SPACING });
   /* ---------- panneaux de virage à chevrons + fanions (style grand prix) ---------- */
   {
     const otherRoad = (x, y, z, i) => near(x, z, 12).some((j) => Math.abs(j - i) > 40 && (!closed || n - Math.abs(j - i) > 40) && Math.hypot(px[j] - x, pz[j] - z) < HB[j] + 3 && Math.abs(py[j] - y) < 9);
@@ -590,7 +599,7 @@ export function buildTrack(def, scene) {
     }
   }
   if (def.sea) {
-    const sea = new THREE.Mesh(new THREE.RingGeometry(maxR * 1.18 + 40, maxR * 4 + 900, 64), new THREE.MeshLambertMaterial({ color: def.id === "mont" ? "#7fa9b8" : "#2a8fd8", transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
+    const sea = new THREE.Mesh(new THREE.RingGeometry(maxR * 1.18 + 40, maxR * 4 + 900, 64), new THREE.MeshLambertMaterial({ color: def.id === "mont" ? "#7fa9b8" : def.id === "port" ? "#22b0cc" : "#2a8fd8", transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
     sea.rotation.x = -Math.PI / 2; sea.position.y = groundY + 1.2; group.add(sea);
     anim.push((t) => { sea.position.y = groundY + 1.2 + Math.sin(t * 0.7) * (def.id === "mont" ? 0.6 : 0.25); });
   }
@@ -628,7 +637,7 @@ export function buildTrack(def, scene) {
   };
   // ---- eau des rivières et du bassin, ponts
   WATERS.forEach((r) => {
-    const col = def.id === "foret" ? "#d9962e" : def.id === "chateau" ? "#2f6b6b" : "#3d8fd1";
+    const col = def.id === "foret" ? "#d9962e" : def.id === "chateau" ? "#2f6b6b" : r.port ? "#22b0cc" : "#3d8fd1";
     const wm = new THREE.MeshLambertMaterial({ color: col, emissive: new THREE.Color(col).multiplyScalar(0.25), transparent: true, opacity: 0.9 });
     const ry0 = Math.atan2(-r.az, r.ax);
     if (r.kind === "river") {
@@ -776,7 +785,7 @@ export function buildTrack(def, scene) {
     const ap = []; trees.forEach((q) => { for (let k = 0; k < 6; k++) { const a2 = k * 1.05; ap.push({ x: q.x + Math.cos(a2) * 4.6, y: q.y + 8 + (k % 3), z: q.z + Math.sin(a2) * 4.6 }); } });
     const apm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.6, 8, 6), lambert("#d62828"), ap.length); ap.forEach((q, k) => { M4.compose(V1.set(q.x, q.y, q.z), Q.identity(), V2.set(1, 1, 1)); apm.setMatrixAt(k, M4); }); group.add(apm);
   }
-  return { def, group, closed, N: n, L: LL, LL, W, half, BAR, CURB, E, START, RL, secLen, px, py, pz, tx, ty, tz, ux, uy, uz, rx, ry, rz, nx, nz, ky,
+  return { portShow: PA ? PA.show : null, def, group, closed, N: n, L: LL, LL, W, half, BAR, CURB, E, START, RL, secLen, px, py, pz, tx, ty, tz, ux, uy, uz, rx, ry, rz, nx, nz, ky,
     frame, posAt, kyAt, halfAt, EAt, BARAt, HW, HB, dS, wrapS, ramps, bumps, boxes, coins, pads, ice, obstacles, stands, groundY, terrainH, lavaPits, appleSpots, zones: marks.zones, marks, gapAt, waters: WATERS,
     update(t) { updateObstacles(t); anim.forEach((f) => f(t)); },
     dispose() { scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } };
