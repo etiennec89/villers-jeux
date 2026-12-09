@@ -54,9 +54,9 @@ input { font-family:"Luckiest Guy"; font-size:34px; width:200px; text-align:cent
 .pl { font-size:11vh; line-height:1; }
 .pl sup { font-size:.45em; }
 .lp { font-size:4.4vh; text-align:center; }
-.me { position:absolute; bottom:2vh; left:50%; transform:translateX(-50%); display:flex; align-items:flex-end; gap:6px; opacity:.95; }
-.me img { height:16vh; }
-.me b { font-family:"Luckiest Guy"; font-size:3.6vh; }
+#pad .me { position:absolute; bottom:2vh; left:50%; transform:translateX(-50%); display:flex; align-items:flex-end; gap:6px; opacity:.95; }
+#pad .me img { height:16vh; }
+#pad .me b { font-family:"Luckiest Guy"; font-size:3.6vh; }
 .tog { position:absolute; top:20vh; right:max(3vw,env(safe-area-inset-right)); font-family:"Nunito"; font-weight:900; font-size:2.4vh; background:#0005; border:2px solid #fff6; color:#fff; border-radius:20px; padding:4px 10px; }
 .tog.on { background:#2bb24c; border-color:#fff; }
 .lk { position:absolute; bottom:1vh; right:2vw; font-size:2vh; opacity:.6; }
@@ -97,6 +97,17 @@ html, body { position:fixed; inset:0; overflow:hidden; }
 .tc img { width:100%; height:100%; object-fit:cover; display:block; }
 .tc span { position:absolute; left:0; right:0; bottom:0; font-family:"Nunito"; font-weight:900; font-size:11px; color:#fff; background:#000a; padding:2px 4px; text-align:left; }
 .tc.on { outline:4px solid #ffcc00; }
+/* ergonomie (audit automatique) : cibles tactiles ≥ 44 px, textes ≥ 11 px, bouton principal toujours visible */
+.btn { min-height:44px; }
+.ga { min-height:44px; font-size:24px; }
+.gch button { min-height:44px; padding:8px 12px; font-size:14px; }
+.tc span { font-size:13px; padding:3px 6px; }
+.b small { font-size:max(11px,2.4vh); }
+.tog { min-height:40px; padding:6px 12px; font-size:max(12px,2.4vh); }
+.hint { font-size:max(11px,2.3vh); }
+.lk { font-size:max(10px,2vh); }
+#X { right:calc(max(6vw,env(safe-area-inset-right)) + 28vh); bottom:41vh; }
+.scr.rdy .btn.go { position:sticky; bottom:8px; z-index:2; }
 </style>
 </head>
 <body>

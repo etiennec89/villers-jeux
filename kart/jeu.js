@@ -512,13 +512,15 @@ function makeViewDom(k) {
    psi (cap par rapport à la piste), h (hauteur au-dessus de la route). Loopings, tire-bouchons et ponts
    deviennent naturels : la piste porte son propre repère (avant T, haut U, droite R). */
 const V3 = THREE.Vector3;
+// libère la mémoire graphique (géométries, matières, textures) de ce qu'on retire de la scène
+function freeDeep(o) { if (!o) return; scene.remove(o); o.traverse((q) => { if (q.geometry) q.geometry.dispose(); [].concat(q.material || []).forEach((m) => { for (const k of ["map", "alphaMap", "emissiveMap"]) if (m[k] && !m[k].userData.keep) m[k].dispose(); m.dispose(); }); }); }
 function clearRace() {
-  G.karts.forEach((k) => { scene.remove(k.mesh); scene.remove(k.mesh.userData.shadow); }); G.karts = [];
-  G.objs.forEach((o) => scene.remove(o.mesh)); G.objs = [];
-  G.parts.forEach((p) => scene.remove(p.s)); G.parts = [];
-  (G.boxMeshes || []).forEach((m) => scene.remove(m)); G.boxMeshes = [];
-  (G.fans || []).forEach((f) => scene.remove(f.g)); G.fans = [];
-  (G.coinMeshes || []).forEach((m) => scene.remove(m)); G.coinMeshes = [];
+  G.karts.forEach((k) => { freeDeep(k.mesh); freeDeep(k.mesh.userData.shadow); }); G.karts = [];
+  G.objs.forEach((o) => freeDeep(o.mesh)); G.objs = [];
+  G.parts.forEach((p) => freeDeep(p.s)); G.parts = [];
+  (G.boxMeshes || []).forEach((m) => freeDeep(m)); G.boxMeshes = [];
+  (G.fans || []).forEach((f) => freeDeep(f.g)); G.fans = [];
+  (G.coinMeshes || []).forEach((m) => freeDeep(m)); G.coinMeshes = [];
   views.length = 0; $("#vps").replaceChildren();
 }
 const sOf = (dist) => { const T = G.T; return T.closed ? T.wrapS(dist) : T.wrapS(T.START + dist); };
@@ -540,7 +542,7 @@ function startRace(fromLobby) {
   if (G.T) G.T.dispose();
   const def = TRACKS[G.track];
   G.T = buildTrack(def, scene);
-  scene.background = gradTex(def.sky[0], def.sky[1]);
+  if (scene.background && scene.background.dispose) scene.background.dispose(); scene.background = gradTex(def.sky[0], def.sky[1]);
   scene.fog = new THREE.Fog(def.fog, 70, def.fogFar); G.fog0 = null;
   hemi.intensity = def.night ? 0.75 : 1.3; sun.intensity = def.night ? 0.6 : 1.6;
   hemi.groundColor.set(def.ground ? def.ground[1] : "#221144");
@@ -1279,6 +1281,7 @@ function loop(now) {
     // caméra sous l'eau : brume bleue
     let uw = false; const cp = v.cam.position; if (G.T.waters) for (const w of G.T.waters) { if (w.kind !== "lake") continue; const al = (cp.x - w.x) * w.ax + (cp.z - w.z) * w.az, ac = (cp.x - w.x) * -w.az + (cp.z - w.z) * w.ax; if (Math.abs(al) < w.hl + 6 && Math.abs(ac) < w.hw + 6 && cp.y < w.wy) uw = true; }
     if (uw) { if (!G.fog0) G.fog0 = { c: scene.fog.color.clone(), n: scene.fog.near, f: scene.fog.far }; scene.fog.color.set("#1d6f9a"); scene.fog.near = 4; scene.fog.far = 95; }
+    if (G.T.lod) { const cp = v.cam.position; for (const L of G.T.lod) L.m.visible = cp.distanceTo(L.c) - L.r < 220; }
     renderer.render(scene, v.cam);
     if (uw && G.fog0) { scene.fog.color.copy(G.fog0.c); scene.fog.near = G.fog0.n; scene.fog.far = G.fog0.f; }
   });

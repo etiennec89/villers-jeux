@@ -111,11 +111,11 @@ function windowUnit(o) {
   add(g, boxUV(W, H, 0.08), Mt.glass(), 0, 0, 0.0);
   add(g, boxUV(W + 0.36, 0.2, 0.24), trim, 0, H / 2 + 0.08, 0.06); add(g, boxUV(W + 0.5, 0.14, 0.42), trim, 0, -H / 2 - 0.07, 0.14);
   [-1, 1].forEach((s) => add(g, boxUV(0.17, H + 0.2, 0.22), trim, s * (W / 2 + 0.08), 0, 0.06));
-  add(g, cyl(0.035, 0.035, H, 5), trim, 0, 0, 0.08); add(g, cyl(0.035, 0.035, W, 5), trim, 0, H * 0.12, 0.08, 0, 0, Math.PI / 2);
+  add(g, boxUV(0.07, H, 0.07), trim, 0, 0, 0.08); add(g, boxUV(W, 0.07, 0.07), trim, 0, H * 0.12, 0.08);
   if (o.shutter) [-1, 1].forEach((s) => { add(g, boxUV(W / 2 + 0.05, H + 0.05, 0.07), Mt.shutter(o.shutter), s * (W * 0.75 + 0.22), 0, 0.06); });
   if (o.flowers) { add(g, rbox(W + 0.25, 0.32, 0.36, 0.06), C(o.box || "#b5532e"), 0, -H / 2 - 0.3, 0.3); const R = rng(o.seed || 1);
-    for (let k = 0; k < 7; k++) { const fc = o.flowers[k % o.flowers.length]; add(g, sph(0.17, 6), C(fc), -W / 2 + 0.05 + (k / 6) * (W - 0.1), -H / 2 - 0.08 + R() * 0.12, 0.3 + (R() - 0.5) * 0.15); }
-    for (let k = 0; k < 4; k++) add(g, sph(0.12, 6), C("#4f9a3a"), -W / 2 + 0.2 + k * (W - 0.4) / 3, -H / 2 - 0.18, 0.42);
+    for (let k = 0; k < 7; k++) { const fc = o.flowers[k % o.flowers.length]; add(g, geo("flw", () => new THREE.IcosahedronGeometry(0.19, 0)), C(fc), -W / 2 + 0.05 + (k / 6) * (W - 0.1), -H / 2 - 0.08 + R() * 0.12, 0.3 + (R() - 0.5) * 0.15); }
+    for (let k = 0; k < 4; k++) add(g, geo("leaf", () => new THREE.IcosahedronGeometry(0.14, 0)), C("#4f9a3a"), -W / 2 + 0.2 + k * (W - 0.4) / 3, -H / 2 - 0.18, 0.42);
     add(g, sph(0.1, 6), C("#3f8a32"), -W / 2 + 0.1, -H / 2 - 0.45, 0.45, 0, 0, 0, 1, 2.2, 1); }
   return g;
 }
@@ -163,7 +163,7 @@ export function house(o) {
   // bandeaux d'étage et corniche
   for (let f = 1; f <= fl; f++) add(g, rbox(w + (f === fl ? 0.7 : 0.3), f === fl ? 0.4 : 0.22, d + (f === fl ? 0.7 : 0.3), 0.06), C(f === fl ? "#f7f0e0" : shade(wallC, 0.88)), 0, base + f * FH - (f === fl ? 0.05 : 0.1), 0);
   // chaînages d'angle (enduit) ou pans de bois (colombage)
-  if (o.style !== "colombage") for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let y = base + 0.3; y < top - 0.3; y += 0.62) { const big = Math.round((y - base) / 0.62) % 2; add(g, rbox(big ? 0.9 : 0.6, 0.5, big ? 0.6 : 0.9, 0.05), C(o.style === "pierre" ? "#f1e6cf" : "#efe4cc"), sx * (w / 2 - (big ? 0.35 : 0.2)), y + 0.25, sz * (d / 2 - (big ? 0.2 : 0.35))); }
+  if (o.style !== "colombage") for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let y = base + 0.3; y < top - 0.3; y += 0.62) { const big = Math.round((y - base) / 0.62) % 2; add(g, boxUV(big ? 0.9 : 0.6, 0.5, big ? 0.6 : 0.9), C(o.style === "pierre" ? "#f1e6cf" : "#efe4cc"), sx * (w / 2 - (big ? 0.35 : 0.2)), y + 0.25, sz * (d / 2 - (big ? 0.2 : 0.35))); }
   const nw = Math.max(1, Math.round(w / 2.7)), xs = Array.from({ length: nw }, (_, k) => -w / 2 + (k + 0.5) * (w / nw));
   if (o.style === "colombage") {
     const bm = (x, y, z, sx, sy, sz, rz = 0, ry = 0) => add(g, boxUV(sx, sy, sz, 1), beamM, x, y, z, 0, ry, rz);
@@ -224,15 +224,16 @@ export function house(o) {
 }
 
 /* ================= bateaux ================= */
-function hullGeo(L, B, H, c) {
-  return geo(`hull${L}${B}${H}${c.join()}`, () => {
+function hullGeo(L, B, H, c, big) {
+  return geo(`hull${L}${B}${H}${c.join()}${big ? 1 : 0}`, () => {
     const ST = 22, SG = 14, pos = [], col = [], idx = [], cols = c.map((x) => new THREE.Color(x));
-    const sec = (u) => { const hw = B / 2 * (u < 0.1 ? 0.84 + (u / 0.1) * 0.16 : u < 0.55 ? 1 : Math.max(0.015, Math.pow(Math.cos(((u - 0.55) / 0.45) * Math.PI / 2), 0.75)));
-      const top = H * 0.38 + H * 0.35 * Math.pow(Math.max(0, u - 0.45) / 0.55, 2), keel = -H * 0.62 + (u > 0.8 ? H * 0.35 * ((u - 0.8) / 0.2) ** 2 : 0) + (u < 0.08 ? H * 0.15 * (1 - u / 0.08) : 0); return { hw, top, keel }; };
+    const f0 = big ? 0.07 : 0.1, f1 = big ? 0.8 : 0.55;
+    const sec = (u) => { const hw = B / 2 * (u < f0 ? 0.84 + (u / f0) * 0.16 : u < f1 ? 1 : Math.max(0.015, Math.pow(Math.cos(((u - f1) / (1 - f1)) * Math.PI / 2), 0.75)));
+      const top = big ? H * 0.38 : H * 0.38 + H * 0.35 * Math.pow(Math.max(0, u - 0.45) / 0.55, 2), keel = -H * 0.62 + (u > 0.8 ? H * 0.35 * ((u - 0.8) / 0.2) ** 2 : 0) + (u < 0.08 ? H * 0.15 * (1 - u / 0.08) : 0); return { hw, top, keel }; };
     for (let i = 0; i <= ST; i++) { const u = i / ST, x = -L / 2 + u * L, { hw, top, keel } = sec(u);
       for (let k = 0; k <= SG; k++) { const t = k / SG, a = (t - 0.5) * Math.PI, s = Math.sin(a), cc = Math.cos(a);
         const z = hw * Math.sign(s) * Math.pow(Math.abs(s), 0.55), y = keel + (top - keel) * (1 - Math.pow(cc, 1.8)); pos.push(x, y, z);
-        const band = y < -0.05 ? 0 : y < 0.12 ? 1 : y > top - 0.45 ? 3 : 2; const cl = cols[band]; col.push(cl.r, cl.g, cl.b); } }
+        const band = y < -0.05 ? 0 : y < (big ? 0.3 : 0.12) ? 1 : y > top - (big ? 0.6 : 0.45) ? 3 : 2; const cl = cols[band]; col.push(cl.r, cl.g, cl.b); } }
     for (let i = 0; i < ST; i++) for (let k = 0; k < SG; k++) { const a = i * (SG + 1) + k, b = a + SG + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const c0 = pos.length / 3; { const { top, keel } = sec(0); pos.push(-L / 2, (top + keel) / 2, 0); const cl = cols[2]; col.push(cl.r, cl.g, cl.b); for (let k = 0; k < SG; k++) idx.push(c0, k + 1, k); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
@@ -278,7 +279,7 @@ export function trawler(o) {
   for (let k = 0; k < 6; k++) add(g, sph(0.26, 8), C(["#ff7b00", "#ffd60a", "#ff4d6d"][k % 3]), -L * 0.42 + R() * 1.5, dy(0.06) + 0.3, (R() - 0.5) * B * 0.6);
   for (let k = 0; k < 3; k++) add(g, rbox(0.9, 0.4, 0.6, 0.05), C(["#3a86ff", "#ff006e", "#ffbe0b"][k]), L * 0.32 + k * 0.2, dy(0.82) + 0.2 + k * 0.4, (k - 1) * 0.3);
   [-1, 1].forEach((s) => { for (let k = -2; k <= 2; k++) { const u = 0.45 + k * 0.12, { hw, top } = sec(u); add(g, tor(0.35, 0.14, 12), C("#24242a"), -L / 2 + u * L, top - 0.9, s * (hw + 0.12)); }
-    for (let k = 0; k < 4; k++) { const u = 0.5 + k * 0.08, { hw, top } = sec(u); add(g, tor(0.17, 0.05, 12), C("#e0b64a"), -L / 2 + u * L, top - 0.55, s * (hw * 0.99)); add(g, geo("port", () => new THREE.CircleGeometry(0.15, 12)), Mt.glass(), -L / 2 + u * L, top - 0.55, s * (hw * 0.995 + 0.02), 0, s > 0 ? 0 : Math.PI, 0); } });
+    for (let k = 0; k < 4; k++) { const u = 0.5 + k * 0.08, { hw, top } = sec(u); add(g, geo("pRing2", () => new THREE.TorusGeometry(0.17, 0.05, 4, 10)), C("#e0b64a"), -L / 2 + u * L, top - 0.55, s * (hw * 0.99)); add(g, geo("port", () => new THREE.CircleGeometry(0.15, 12)), Mt.glass(), -L / 2 + u * L, top - 0.55, s * (hw * 0.995 + 0.02), 0, s > 0 ? 0 : Math.PI, 0); } });
   if (o.name) [-1, 1].forEach((s) => { const u = 0.8, { hw, top } = sec(u); add(g, geo("nameP", () => new THREE.PlaneGeometry(2.6, 0.55)), Mt.sign(o.name, o.band || "#ffffff", "#1d3557"), -L / 2 + u * L, top - 0.3, s * (hw + 0.06), 0, s > 0 ? -0.35 : Math.PI + 0.35, 0); });
   // fanions sur le mât
   for (let k = 0; k < 5; k++) add(g, geo("pen", () => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0, 0.4); s.lineTo(0.55, 0.2); s.closePath(); return new THREE.ShapeGeometry(s); }), mat("penD" + k, { color: ["#e63946", "#ffd166", "#06d6a0", "#118ab2", "#ffffff"][k], side: THREE.DoubleSide }), wx - 0.6 - k * 1.1, wy + 7.2 - k * 0.9, 0);
@@ -484,6 +485,30 @@ export function portArt(K) {
   [-1, 1].forEach((sd, m) => row(dock.B + 6, dock.B + 100, () => sd, pal2, 14, false, m * 3));
   gulls(group, anim, dock.x, dock.wy + 18, dock.z, 7);
   root.userData.base = undefined;
-  const baked = bake(root, 70); baked.traverse((o) => { if (o.isMesh) o.userData.road = false; }); group.add(baked);
-  return { show, claims: (x, z, m = 0) => claims.some(([cx, cz, r]) => Math.hypot(cx - x, cz - z) < r + m) };
+  const baked = bake(root, 70); const lod = []; baked.traverse((o) => { if (o.isMesh) { o.userData.road = false; o.geometry.computeBoundingSphere(); lod.push({ m: o, c: o.geometry.boundingSphere.center.clone(), r: o.geometry.boundingSphere.radius }); } }); group.add(baked);
+  return { show, lod, claims: (x, z, m = 0) => claims.some(([cx, cz, r]) => Math.hypot(cx - x, cz - z) < r + m) };
+}
+
+/* ================= le grand voilier « La Belle Astrid » : vraie coque galbée sous la route ================= */
+export function bigShip(o) { // repère : x = sens de la route (proue en +x), y = 0 à la flottaison
+  const { L, B, top } = o, H = top / 0.38, LT = L / (0.8 - 0.07), x0 = -L / 2 - 0.07 * LT + LT / 2, g = new THREE.Group();
+  const hull = hullGeo(LT, B, H, ["#9b2226", "#ffffff", "#1d3557", "#f1faee"], true), sec = hull.userData.sec;
+  add(g, hull, mat("hullV", { side: THREE.DoubleSide }), x0, 0, 0);
+  add(g, deckGeo(LT, B, H, sec), Mt.wood("#c99a62"), x0, 0.12, 0);
+  // bastingage : poteaux + main courante tout autour du pont
+  const RL = mat("shipRail", { color: "#ffffff" });
+  for (let i = 0; i <= 120; i++) { const u = i / 120, { hw, top: t } = sec(u), x = x0 - LT / 2 + u * LT; if (hw < 0.5) continue; [-1, 1].forEach((sd) => { add(g, cyl(0.07, 0.07, 1.1, 5), RL, x, t + 0.55, sd * (hw - 0.15)); }); }
+  add(g, railGeo(LT, B, H, sec, 1.15), mat("shipRail2", { color: "#e9c46a", side: THREE.DoubleSide }), x0, 0, 0);
+  // hublots dorés sur deux rangées
+  for (let x = -LT / 2 + 6; x < LT / 2 - 8; x += 3.2) { const u = (x + LT / 2) / LT, { hw } = sec(u); if (hw < B * 0.42) continue; [-1, 1].forEach((sd) => [top - 3.4].forEach((y) => {
+    add(g, geo("pRing", () => new THREE.TorusGeometry(0.42, 0.11, 4, 10)), C("#e0b64a"), x0 + x, y, sd * (hw + 0.02)); add(g, geo("port2", () => new THREE.CircleGeometry(0.38, 14)), Mt.glass(), x0 + x, y, sd * (hw + 0.05), 0, sd > 0 ? 0 : Math.PI, 0); })); }
+  // canots de sauvetage sur bossoirs, à l'extérieur des flancs
+  [-0.25, 0.05, 0.35].forEach((t) => [-1, 1].forEach((sd) => { const x = t * L, u = (x - x0 + LT / 2) / LT, { hw, top: tt } = sec(u);
+    [-2.2, 2.2].forEach((dx) => { add(g, cyl(0.12, 0.12, 3.2, 6), C("#f1faee"), x + dx, tt + 1.6, sd * (hw + 0.2)); add(g, cyl(0.1, 0.1, 1.6, 6), C("#f1faee"), x + dx, tt + 3.1, sd * (hw + 0.9), Math.PI / 2 * sd, 0, 0); });
+    const lb = grp(g, x, tt + 1.4, sd * (hw + 1.7)); add(lb, hullGeo(6, 2, 1.3, ["#ff7b00", "#ffffff", "#ff7b00", "#ffffff"]), mat("hullV", { side: THREE.DoubleSide })); add(lb, rbox(4.6, 0.25, 1.5, 0.1), C("#f1faee"), -0.3, 0.55, 0); }));
+  // ancre et écubier à la proue
+  [-1, 1].forEach((sd) => { const u = 0.86, { hw, top: tt } = sec(u), x = x0 - LT / 2 + u * LT, ag = grp(g, x, tt - 2.6, sd * (hw + 0.25)); add(ag, tor(0.55, 0.14, 12), C("#3a3f4a"), 0, 0.9, 0); add(ag, cyl(0.16, 0.16, 2.2, 8), C("#3a3f4a"), 0, -0.3, 0); add(ag, geo("ancA", () => new THREE.TorusGeometry(1.0, 0.16, 6, 14, Math.PI)), C("#3a3f4a"), 0, -0.6, 0, 0, 0, Math.PI); });
+  // figure de proue étoilée et bandeau doré
+  add(g, sph(0.9, 12), C("#ffd166"), x0 + LT / 2 - 0.6, top - 1.4, 0);
+  g.userData.base = undefined; return bake(g);
 }
