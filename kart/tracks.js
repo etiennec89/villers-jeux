@@ -302,6 +302,7 @@ export function buildTrack(def, scene) {
     group.add(new THREE.Mesh(strip((j) => at(j, -HB[j] - 0.4, 0), (j) => at(j, -HB[j] - 0.4, -0.7), null), underMat));
   }
 
+  group.children.forEach((c) => { c.userData.road = true; });
   /* ---------- terrain : épouse la piste sans jamais la recouvrir ---------- */
   const CELL = 14, hash = new Map(), key = (a, b) => a * 100003 + b;
   for (let i = 0; i < n; i++) { const k = key(Math.floor(px[i] / CELL), Math.floor(pz[i] / CELL)); if (!hash.has(k)) hash.set(k, []); hash.get(k).push(i); }
@@ -313,11 +314,11 @@ export function buildTrack(def, scene) {
     if (f === "pont") { const i = Math.round((a + b) / 2), th = Math.hypot(tx[i], tz[i]) || 1, bed = Math.max(groundY - 1.5, py[i] - 9);
       let len = 200; marks.helix.forEach(([ha, hb]) => { let cx = 0, cz = 0, c = 0, rr = 0; for (let j = ha; j <= hb; j++) { cx += px[j]; cz += pz[j]; c++; } cx /= c; cz /= c; for (let j = ha; j <= hb; j++) rr = Math.max(rr, Math.hypot(px[j] - cx, pz[j] - cz)); len = Math.max(60, Math.min(len, Math.hypot(cx - px[i], cz - pz[i]) - rr - 30)); });
       WATERS.push({ kind: "river", i, x: px[i], z: pz[i], ax: tx[i] / th, az: tz[i] / th, w: 15, len, bed, wy: bed + 2.4 }); }
-    if (f === "bateau") { const ax0 = px[b] - px[a], az0 = pz[b] - pz[a], L = Math.hypot(ax0, az0) || 1, ax = ax0 / L, az = az0 / L; let dev = 0, ymin = Infinity, hb = 0;
-      for (let i = a; i <= b; i++) { dev = Math.max(dev, Math.abs((px[i] - px[a]) * -az + (pz[i] - pz[a]) * ax)); ymin = Math.min(ymin, py[i]); hb = Math.max(hb, HB[i]); }
-      const cx = (px[a] + px[b]) / 2, cz = (pz[a] + pz[b]) / 2, sgn = Math.sign(((px[Math.round((a + b) / 2)] - px[a]) * -az + (pz[Math.round((a + b) / 2)] - pz[a]) * ax)) || 0;
-      const off = sgn * dev / 2, bed = Math.max(groundY - 1.5, ymin - 11);
-      WATERS.push({ kind: "basin", a, b, x: cx + -az * off, z: cz + ax * off, ax, az, hl: L / 2 + 30, hw: dev / 2 + hb + 22, ship: { L: L + 34, W: dev + 2 * hb + 8, deck: ymin - 0.4 }, bed, wy: bed + 3 }); }
+    if (f === "bateau") { const ax0 = px[b] - px[a], az0 = pz[b] - pz[a], L = Math.hypot(ax0, az0) || 1, ax = ax0 / L, az = az0 / L; let dlo = 0, dhi = 0, ymin = Infinity, hb = 0;
+      for (let i = a; i <= b; i++) { const dv = (px[i] - px[a]) * -az + (pz[i] - pz[a]) * ax; dlo = Math.min(dlo, dv); dhi = Math.max(dhi, dv); hb = Math.max(hb, HB[i]); }
+      for (let i = a - 25; i <= b + 25; i++) { const j = closed ? (i + n) % n : Math.max(0, Math.min(n - 1, i)); ymin = Math.min(ymin, py[j]); } // la coque déborde : elle reste sous la route
+      const cx = (px[a] + px[b]) / 2, cz = (pz[a] + pz[b]) / 2, off = (dlo + dhi) / 2, dev = dhi - dlo, bed = Math.max(groundY - 1.5, ymin - 11);
+      WATERS.push({ kind: "basin", a, b, x: cx + -az * off, z: cz + ax * off, ax, az, hl: L / 2 + 30, hw: dev / 2 + hb + 22, ship: { L: L + 34, W: dev + 2 * hb + 8, deck: ymin - 1.0 }, bed, wy: bed + 3 }); }
   });
   function carve(x, z, h) {
     for (const r of WATERS) {
@@ -409,7 +410,7 @@ export function buildTrack(def, scene) {
     geo.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1], 2));
     geo.setIndex([0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5, 0, 4, 2, 1, 3, 5, 4, 0, 5, 5, 0, 1]); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: rampTex, side: THREE.DoubleSide }));
-    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.T, f.U, f.R)); m.position.copy(f.p).addScaledVector(f.U, 0.02); group.add(m);
+    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.T, f.U, f.R)); m.position.copy(f.p).addScaledVector(f.U, 0.02); m.userData.road = true; group.add(m);
     ramps.push({ s, s1: s + rl, w: rw / 2 });
   });
   /* ---------- tremplins de vol (aile delta) : bleus, sur une ligne droite suivie d'une longue portion sans looping ---------- */
@@ -427,7 +428,7 @@ export function buildTrack(def, scene) {
     geo.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 1, 2, 1, 0, 1, 2, 1], 2));
     geo.setIndex([0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5, 0, 4, 2, 1, 3, 5, 4, 0, 5, 5, 0, 1]); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, glideMat);
-    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.T, f.U, f.R)); m.position.copy(f.p).addScaledVector(f.U, 0.02); group.add(m);
+    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.T, f.U, f.R)); m.position.copy(f.p).addScaledVector(f.U, 0.02); m.userData.road = true; group.add(m);
     // arche « VOL » au-dessus du tremplin
     const arch = new THREE.Group(); const am = lambert("#3fd0ff", { emissive: new THREE.Color("#0a3a5a") });
     [-1, 1].forEach((sd) => { const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 9, 8), am); pl.position.set(0, 4.5, sd * (rw / 2 + 1.5)); arch.add(pl); });
@@ -464,7 +465,7 @@ export function buildTrack(def, scene) {
   [0.06, 0.3, 0.46, 0.58, 0.76, 0.96].forEach((fr, k) => { const s0 = findSpot((closed ? fr * LL : START + fr * RL), 8), d = (k % 3 - 1) * 0.5 * halfAt(s0); for (let c = 0; c < 5; c++) coins.push({ s: wrapS(s0 + c * 4), d }); });
   /* ---------- obstacles mobiles et fixes (sur les parties à l'endroit) ---------- */
   const obstacles = [], obsMesh = makeObstacle(def.obst);
-  const place = (s, d, mesh, extra) => { const f = frame(s); mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.T, f.U, f.R)); mesh.position.copy(posAt(s, d, 0)); group.add(mesh); obstacles.push(Object.assign({ s, d, d0: d, m: mesh }, extra)); };
+  const place = (s, d, mesh, extra) => { const f = frame(s); mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.T, f.U, f.R)); mesh.position.copy(posAt(s, d, 0)); mesh.userData.road = true; group.add(mesh); obstacles.push(Object.assign({ s, d, d0: d, m: mesh }, extra)); };
   const raceS = (fr) => closed ? fr * LL : START + fr * RL;
   [0.22, 0.52, 0.8].forEach((fr, k) => { const s = findSpot(raceS(fr) + 6, 6); if (ramps.some((r) => Math.abs(dS(r.s, s)) < 20)) return; place(s, 0, obsMesh.clone(), { kind: def.obst, moving: true, phase: R() * 6.28, r: def.obst === "voiture" || def.obst === "cheval" ? 2.4 : def.obst === "bonhomme" ? 1.6 : 1.9 }); void k; });
   if (def.fixed) { const fm = makeObstacle(def.fixed);
@@ -575,7 +576,9 @@ export function buildTrack(def, scene) {
       instBoxes(piles, lambert(stone));
       // cidrerie au bord de la rivière de cidre
       if (def.id === "foret") {
-        const side = 1, bx = r.x + r.ax * (r.w + 20) + -r.az * side * (HB[r.i] + 26), bz = r.z + r.az * (r.w + 20) + r.ax * side * (HB[r.i] + 26), by = terrainH(bx, bz);
+        let side = 1, bx = 0, bz = 0; const okB = (x, z) => near(x, z, 40).every((i) => Math.hypot(px[i] - x, pz[i] - z) > HB[i] + 16);
+        for (const [sd, al, off] of [[1, 1, 26], [-1, 1, 26], [1, -1, 26], [-1, -1, 26], [1, 1, 40], [-1, 1, 40], [1, -1, 40], [-1, -1, 40], [1, 1, 60], [-1, -1, 60]]) { const x = r.x + r.ax * al * (r.w + 20) + -r.az * sd * (HB[r.i] + off), z = r.z + r.az * al * (r.w + 20) + r.ax * sd * (HB[r.i] + off); if (okB(x, z)) { side = sd; bx = x; bz = z; break; } }
+        const by = terrainH(bx, bz);
         const ry = Math.atan2(r.ax, r.az);
         mk(new THREE.BoxGeometry(16, 9, 12), lambert("#f1e3c6"), bx, by + 4.5, bz, ry);
         const roof = mk(new THREE.CylinderGeometry(0.01, 9.5, 6, 4, 1), lambert("#8c3b2a"), bx, by + 12, bz, ry + Math.PI / 4); roof.scale.set(1.15, 1, 0.85);
@@ -637,12 +640,18 @@ export function buildTrack(def, scene) {
     let ex = H.b; for (let i = H.b; i < n; i++) if (Math.hypot(px[i] - H.x, pz[i] - H.z) > Rw) { ex = i; break; }
     const top = py[ex] - 3.5, base = groundY - 2, VH = top - base, rock = lambert("#3a2626", { flatShading: true, side: THREE.DoubleSide });
     const thE = Math.atan2(px[ent] - H.x, pz[ent] - H.z), gap = (Math.max(...HB) + 7) / Rw, gH = Math.min(VH, py[ent] + 14 - base);
-    [Rw, Rw + 7].forEach((R0) => {
-      const lo = new THREE.Mesh(new THREE.CylinderGeometry(R0, R0 + 4, gH, 48, 1, true, thE + gap, Math.PI * 2 - 2 * gap), rock); lo.position.set(H.x, base + gH / 2, H.z); group.add(lo);
-      if (VH > gH) { const hi = new THREE.Mesh(new THREE.CylinderGeometry(R0, R0, VH - gH, 48, 1, true), rock); hi.position.set(H.x, base + gH + (VH - gH) / 2, H.z); group.add(hi); } });
-    const rim = new THREE.Mesh(new THREE.RingGeometry(Rw, Rw + 7, 48), lambert("#5a2a1a", { side: THREE.DoubleSide, emissive: new THREE.Color("#3a0a00") })); rim.rotation.x = -Math.PI / 2; rim.position.set(H.x, top, H.z); group.add(rim);
+    // paroi du cratère en segments : là où une route la traverse, la paroi s'arrête sous la route (jamais de mur au travers de la piste)
+    const NSEG = 120, segs = [];
+    for (let k = 0; k < NSEG; k++) {
+      const th = (k + 0.5) / NSEG * Math.PI * 2, cx = H.x + Math.sin(th) * (Rw + 3.5), cz = H.z + Math.cos(th) * (Rw + 3.5);
+      let hTop = top;
+      for (const i of near(cx, cz, 30)) { const dd = Math.hypot(px[i] - cx, pz[i] - cz); if (dd < HB[i] + 6) hTop = Math.min(hTop, py[i] - 2.5); }
+      if (hTop - base < 1.5) continue;
+      segs.push({ x: cx, y: (hTop + base) / 2, z: cz, sx: 2 * Math.PI * (Rw + 3.5) / NSEG + 0.6, sy: hTop - base, sz: 7, ry: th, top: hTop });
+    }
+    instBoxes(segs, lambert("#3a2626", { flatShading: true }));
+    instBoxes(segs.filter((q) => q.top > top - 0.1).map((q) => ({ x: q.x, y: q.top + 0.3, z: q.z, sx: q.sx, sy: 0.6, sz: 7.4, ry: q.ry })), lambert("#5a2a1a", { emissive: new THREE.Color("#3a0a00") }));
     // arche d'entrée en pierre
-    const archT = mk(new THREE.BoxGeometry(2 * Math.max(...HB) + 14, 5, 9), rock, px[ent] + (H.x - px[ent]) * 0, py[ent] + 16, pz[ent], Math.atan2(tx[ent], tz[ent]));
     const lavaM = new THREE.MeshBasicMaterial({ color: "#ff5a00" });
     const lake = new THREE.Mesh(new THREE.CircleGeometry(Rw - 1, 48), lavaM); lake.rotation.x = -Math.PI / 2; lake.position.set(H.x, py[H.a] - 4, H.z); group.add(lake);
     anim.push((t) => { lavaM.color.setHSL(0.05 + 0.015 * Math.sin(t * 1.7), 1, 0.5 + 0.06 * Math.sin(t * 2.3)); });
@@ -667,11 +676,14 @@ export function buildTrack(def, scene) {
   // ---- le grand pommier (on grimpe autour du tronc, sur les branches) et les pommiers qui lâchent des pommes
   const appleSpots = [];
   if (def.bigTree && marks.helix.length) {
-    const H = helixInfo(), tr = Math.max(6, H.r - Math.max(...HB) - 4), topY = py[H.b] + 4, bark = lambert("#6b4226", { flatShading: true });
-    const trunk = mk(new THREE.CylinderGeometry(tr * 0.75, tr * 1.25, topY - groundY + 4, 16), bark, H.x, (topY + groundY) / 2, H.z);
+    const H = helixInfo(); let dmin = 0; const clr2 = (x, z) => { let m = Infinity; for (let i = 0; i < n; i += 2) m = Math.min(m, Math.hypot(px[i] - x, pz[i] - z) - HB[i]); return m; };
+    { const cx0 = H.x, cz0 = H.z; for (let gx = -40; gx <= 40; gx += 4) for (let gz = -40; gz <= 40; gz += 4) { const c = clr2(cx0 + gx, cz0 + gz) - Math.hypot(gx, gz) * 0.1; if (c > dmin) { dmin = c; H.x = cx0 + gx; H.z = cz0 + gz; } } dmin = clr2(H.x, H.z); }
+    const tr = Math.max(5, dmin - 4), topY = py[H.b] + 4, bark = lambert("#6b4226", { flatShading: true }); let roadTop = -Infinity; for (let i = 0; i < n; i++) if (Math.hypot(px[i] - H.x, pz[i] - H.z) < H.r * 1.9 + 30) roadTop = Math.max(roadTop, py[i]);
+    const trunk = mk(new THREE.CylinderGeometry(tr * 0.8, tr, roadTop + 16 - groundY, 16), bark, H.x, (roadTop + 16 + groundY) / 2, H.z);
     const leaves = [lambert("#2f7d32", { flatShading: true }), lambert("#3f9a3a", { flatShading: true })];
-    for (let k = 0; k < 9; k++) { const a2 = k * 0.7, rr = k ? H.r * 0.9 : 0; mk(new THREE.IcosahedronGeometry(H.r * 0.55 + (k % 3) * 4, 1), leaves[k % 2], H.x + Math.cos(a2) * rr, topY + 14 + (k % 3) * 5, H.z + Math.sin(a2) * rr); }
-    const apples = []; for (let k = 0; k < 40; k++) { const a2 = k * 2.39, rr = Math.sqrt(k / 40) * H.r * 1.3; apples.push({ x: H.x + Math.cos(a2) * rr, y: topY + 8 + (k % 5) * 3, z: H.z + Math.sin(a2) * rr }); }
+    const cR = H.r * 0.5 + 6, cY = roadTop + 16 + cR * 0.7; // feuillage au-dessus de toutes les routes proches
+    for (let k = 0; k < 9; k++) { const a2 = k * 0.7, rr = k ? H.r * 0.75 : 0; mk(new THREE.IcosahedronGeometry(cR + (k % 3) * 3, 1), leaves[k % 2], H.x + Math.cos(a2) * rr, cY + (k % 3) * 5, H.z + Math.sin(a2) * rr); }
+    const apples = []; for (let k = 0; k < 40; k++) { const a2 = k * 2.39, rr = Math.sqrt(k / 40) * H.r * 1.2; apples.push({ x: H.x + Math.cos(a2) * rr, y: cY - cR * 0.5 + (k % 5) * 3, z: H.z + Math.sin(a2) * rr }); }
     const am = new THREE.InstancedMesh(new THREE.SphereGeometry(1.4, 10, 8), lambert("#d62828"), apples.length); apples.forEach((q, k) => { M4.compose(V1.set(q.x, q.y, q.z), Q.identity(), V2.set(1, 1, 1)); am.setMatrixAt(k, M4); }); group.add(am);
     // branches qui portent la route
     for (let i = H.a + 6; i <= H.b; i += 9) { const q = at(i, 0, 0), dd = Math.hypot(q[0] - H.x, q[2] - H.z), f2 = Math.max(0.2, 1 - (HB[i] + 1) / dd), y = q[1] - 1.8, A = new V3(H.x, y - 5, H.z), B = new V3(H.x + (q[0] - H.x) * f2, y, H.z + (q[2] - H.z) * f2), L = A.distanceTo(B); const br = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.2, L, 8), bark); br.position.copy(A).add(B).multiplyScalar(0.5); br.quaternion.setFromUnitVectors(new V3(0, 1, 0), B.clone().sub(A).normalize()); group.add(br); }
@@ -964,9 +976,12 @@ function decorate(def, group, T) {
     mountains("#4a6d3a", 20, 70, 50, 100);
   }
   if (def.deco === "mont") {
-    const [hx, hz] = hcenter();
-    let hr = 60; if (T.marks && T.marks.helix && T.marks.helix.length) { const [a, b] = T.marks.helix[0]; hr = Infinity; for (let i = a; i <= b; i++) hr = Math.min(hr, Math.hypot(px[i] - hx, pz[i] - hz)); }
-    const base = Math.max(10, hr - half - 3), top = maxY;
+    // le mont est posé à l'endroit le plus dégagé près du centre de la spirale : aucune route ne le traverse
+    const [cx0, cz0] = hcenter(); let hx = cx0, hz = cz0, hr = 0;
+    const clr = (x, z) => { let m = Infinity; for (let i = 0; i < N; i += 2) m = Math.min(m, Math.hypot(px[i] - x, pz[i] - z)); return m; };
+    for (let gx = -60; gx <= 60; gx += 6) for (let gz = -60; gz <= 60; gz += 6) { const c = clr(cx0 + gx, cz0 + gz) - Math.hypot(gx, gz) * 0.15; if (c > hr) { hr = c; hx = cx0 + gx; hz = cz0 + gz; } }
+    hr = clr(hx, hz);
+    const base = Math.max(4, hr - half - 4), top = maxY;
     const mount = new THREE.Mesh(new THREE.CylinderGeometry(base * 0.45, base, top - groundY, 16, 1, false), lambert("#8d8272", { flatShading: true })); mount.position.set(hx, groundY + (top - groundY) / 2, hz); group.add(mount);
     const ab = new THREE.Group(), st = lambert("#d9cfc0");
     const nave = new THREE.Mesh(new THREE.BoxGeometry(base * 0.7, 10, base * 0.35), st); nave.position.y = 5; ab.add(nave);
@@ -974,7 +989,7 @@ function decorate(def, group, T) {
     const spire = new THREE.Mesh(new THREE.ConeGeometry(3.4, 24, 8), lambert("#6b6f78")); spire.position.y = 35; ab.add(spire);
     const angel = new THREE.Mesh(new THREE.OctahedronGeometry(1.2, 0), new THREE.MeshLambertMaterial({ color: "#ffd166", emissive: new THREE.Color("#665500") })); angel.position.y = 48; ab.add(angel);
     ab.position.set(hx, top, hz); group.add(ab);
-    const vil = []; for (let k = 0; k < 40; k++) { const a = R() * 6.28, y = groundY + R() * (top - groundY) * 0.8, rad = base * (1 - (y - groundY) / (top - groundY) * 0.55) + 1; vil.push({ x: hx + Math.cos(a) * rad, z: hz + Math.sin(a) * rad, y, ry: -a }); }
+    const vil = []; for (let k = 0; k < 40; k++) { const a = R() * 6.28, y = groundY + R() * (top - groundY) * 0.8, rad = base * (1 - (y - groundY) / (top - groundY) * 0.55) - 2; if (rad < 4) continue; vil.push({ x: hx + Math.cos(a) * rad, z: hz + Math.sin(a) * rad, y, ry: -a }); }
     housesRow(vil, ["#cfc4b2", "#bdb19d", "#d8cdb9"], 5, 9);
     const sheep = withK(spots(40, 10, 70, 6), 0.8, 1.1);
     inst(new THREE.SphereGeometry(1, 8, 6), lambert("#f4f1ea"), sheep, (q) => ({ x: q.x, y: q.y + 1.1, z: q.z, sx: 1.3, sy: 0.9, sz: 0.9 }));

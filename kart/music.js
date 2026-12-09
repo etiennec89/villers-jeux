@@ -173,6 +173,15 @@
         case "aspi": noise(t, 0.7, 0.18, 1200); note(t, 400, 0.6, "sine", 0.08, null, { slide: 1100 }); break;
         case "charge3": note(t, 1568, 0.1, "square", 0.12); note(t + 0.06, 2093, 0.16, "square", 0.12); break;
         case "light": note(t, 660, 0.25, "square", 0.22); break;
+        case "yay": {
+          // petit « you-hou ! » discret quand on touche un adversaire
+          const c = A.ctx; [[0, 0.15, 340, 440, [320, 900, 2400]], [0.16, 0.24, 500, 400, [520, 1150, 2500]]].forEach(([o, d, f0, f1, fm]) => {
+            const os = c.createOscillator(), g = c.createGain(); os.type = "sawtooth"; os.frequency.setValueAtTime(f0, t + o); os.frequency.linearRampToValueAtTime(f1, t + o + d);
+            g.gain.setValueAtTime(0.0001, t + o); g.gain.exponentialRampToValueAtTime(0.045, t + o + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + o + d);
+            fm.forEach((F, j) => { const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = F; bp.Q.value = 7; const gg = c.createGain(); gg.gain.value = [1, 0.7, 0.25][j]; os.connect(bp); bp.connect(gg); gg.connect(g); });
+            g.connect(A.sfx); os.start(t + o); os.stop(t + o + d + 0.05); });
+          break;
+        }
         case "cheer": {
           // foule : souffle filtré qui monte, applaudissements et « wouhou »
           const src = A.ctx.createBufferSource(), bp = A.ctx.createBiquadFilter(), g = A.ctx.createGain();

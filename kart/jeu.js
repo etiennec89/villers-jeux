@@ -651,6 +651,7 @@ function pickItem(k) {
 }
 function hit(k, dur, by, kind) {
   if (k.star > 0 || k.rocket > 0 || k.inv > 0 || k.fall > 0 || (k.giant > 0 && dur < 1.5)) return false;
+  if (by && by !== k && by.human >= 0) { Sound.sfx("yay"); buzz(by, [20, 30, 20]); }
   k.spin = dur; k.inv = dur + 0.7; k.driftDir = 0; k.charge = 0; k.boost = 0; k.hop = 0.35; k.coins = Math.max(0, (k.coins || 0) - 3); k.slip = 0;
   if (k.human >= 0) { Sound.sfx(kind === "slip" ? "slip" : "ouch"); buzz(k, [80, 60, 160]); }
   if (by && by !== k && by.human >= 0) Sound.sfx("touche");
@@ -969,7 +970,7 @@ function stepObjs(dt) {
           const ah = relS(lead.s, o.s);
           if (ah > 0 && ah < 40) { o.s = T.wrapS(o.s + Math.min(ah, o.sp * dt)); o.d += (lead.d - o.d) * Math.min(1, dt * 4); o.h += (1 - o.h) * dt * 3; }
           else { o.s = T.wrapS(o.s + o.sp * dt); o.h = 7; }
-          if (Math.abs(relS(lead.s, o.s)) < 3.5 && Math.abs(lead.d - o.d) < 4) { const p = T.posAt(o.s, o.d, 1); explode(p, o.s, o.d, 9, 2.2); lead.v = 0; kill = true; }
+          if (Math.abs(relS(lead.s, o.s)) < 3.5 && Math.abs(lead.d - o.d) < 4) { const p = T.posAt(o.s, o.d, 1); explode(p, o.s, o.d, 9, 2.2, o.owner); lead.v = 0; kill = true; }
         }
         o.mesh.children.forEach((c) => { if (c.name === "wing") c.rotation.x = Math.sin(o.t * 30) * 0.6; });
         if (o.t > o.life) kill = true;
@@ -977,7 +978,7 @@ function stepObjs(dt) {
         if (o.fly) { o.vh -= 25 * dt; o.s = T.wrapS(o.s + o.fs * dt); o.h += o.vh * dt; if (o.h <= 0) { o.h = 0; o.fly = false; if (o.fuse) o.life = o.t + o.fuse; } }
         const sp = o.mesh.getObjectByName("spark"); if (sp) sp.visible = Math.floor(o.t * 10) % 2 === 0;
         const close = !o.fly && G.karts.some((k) => (k !== o.owner || o.t > 2.5) && Math.abs(relS(k.s, o.s)) < 4 && Math.abs(k.d - o.d) < 4);
-        if (o.t > o.life || close) { explode(T.posAt(o.s, o.d, 0.5), o.s, o.d, 10, 1.6); kill = true; }
+        if (o.t > o.life || close) { explode(T.posAt(o.s, o.d, 0.5), o.s, o.d, 10, 1.6, o.owner); kill = true; }
       }
       if ((o.type === "banane" || o.type === "fausse") && o.fly) { o.vh -= 25 * dt; o.s = T.wrapS(o.s + o.fs * dt); o.h += o.vh * dt; if (o.h <= 0) { o.h = 0; o.fly = false; } }
       if (!kill && !((o.type === "banane" || o.type === "fausse") && o.fly) && (o.type === "banane" || o.type === "vert" || o.type === "rouge" || o.type === "fausse" || o.type === "feu" || o.type === "boomerang")) {
@@ -1000,10 +1001,10 @@ function stepObjs(dt) {
     if (kill) { scene.remove(o.mesh); G.objs.splice(n, 1); }
   }
 }
-function explode(wp, s, d, r, dur) {
+function explode(wp, s, d, r, dur, by) {
   const m = objMesh("boom"); m.position.copy(wp); scene.add(m); G.objs.push({ type: "boom", mesh: m, t: 0, wp: wp.clone() });
   Sound.sfx("boom");
-  G.karts.forEach((k) => { if (Math.abs(relS(k.s, s)) < r && Math.abs(k.d - d) < r) { if (hit(k, dur)) k.hop = 0.6; } });
+  G.karts.forEach((k) => { if (Math.abs(relS(k.s, s)) < r && Math.abs(k.d - d) < r) { if (hit(k, dur, by)) k.hop = 0.6; } });
   for (let i = 0; i < 24; i++) spark(wp.x, wp.y + 1, wp.z, i % 2 ? "#ff9f1c" : "#ffe066", (Math.random() - 0.5) * 30, Math.random() * 20, (Math.random() - 0.5) * 30, 0.8, 1.2);
 }
 
@@ -1081,6 +1082,10 @@ function cameraFor(v, dt) {
   const b = kartBasis(k, k.driftDir * 0.15);
   const back = (k.boost > 0 || k.rocket > 0 ? 10.8 : 9.4) * (k.giant > 0 ? 1.4 : 1);
   const want = k.fall > 0 && k.fp ? new V3(k.fp.x, k.fp.y + 10, k.fp.z).addScaledVector(b.F, -10) : new V3(k.x, k.y, k.z).addScaledVector(b.F, -back).addScaledVector(b.U, 3.7 * (k.giant > 0 ? 1.4 : 1));
+  // la caméra reste toujours entre les rambardes (jamais derrière un mur) et sous les voûtes
+  if (!(k.fall > 0)) { const T = G.T, sC = T.wrapS(k.s - back * Math.cos(k.psi)), fr = T.frame(sC), dw = want.clone().sub(fr.p), lat = dw.dot(fr.R), lim = T.BARAt(sC) - 0.6;
+    if (Math.abs(lat) > lim) want.addScaledVector(fr.R, Math.sign(lat) * lim - lat);
+    const zi = sC / (T.LL / T.N); if ((T.zones || []).some(([z, a, b2]) => z === "chateau" && zi > a - 4 && zi < b2 + 4)) { const up = want.clone().sub(fr.p).dot(fr.U); if (up > 9) want.addScaledVector(fr.U, 9 - up); } }
   const f = 1 - Math.exp(-dt * (k.spin > 0 ? 3 : 7));
   const upT = b.U.y > 0.6 ? new V3(0, 1, 0).lerp(b.U, 0.3).normalize() : b.U; // horizon presque droit, sauf dans les loopings
   v.cp.lerp(want, f); v.cu.lerp(upT, 1 - Math.exp(-dt * 5)).normalize();
@@ -1254,4 +1259,4 @@ window.VK_sim = (sec) => {
   }
   return G.karts.map((k) => ({ c: k.char, h: k.human, lap: k.lapShown, fin: k.finished ? k.finishTime.toFixed(1) : null, d: Math.round(k.dist), v: Math.round(k.v), it: k.item, sp: +k.spin.toFixed(1), nan: isNaN(k.x + k.z + k.y) }));
 };
-window.VK_scene = scene; window.VK_use = useItem;
+window.VK_scene = scene; window.VK_use = useItem; window.VK_THREE = THREE;
