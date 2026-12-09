@@ -42,6 +42,7 @@ input { font-family:"Luckiest Guy"; font-size:34px; width:200px; text-align:cent
 .b.on { transform:translateY(5px); box-shadow:0 2px 0 #0006; filter:brightness(1.2); }
 #A { right:max(6vw,env(safe-area-inset-right)); bottom:20vh; width:26vh; height:26vh; background:radial-gradient(circle at 35% 30%, #7dff7d, #1fa81f); font-size:9vh; }
 #B { right:calc(max(6vw,env(safe-area-inset-right)) + 28vh); bottom:6vh; width:19vh; height:19vh; background:radial-gradient(circle at 35% 30%, #ff8080, #c81d25); font-size:7vh; }
+#M { right:calc(max(6vw,env(safe-area-inset-right)) + 2vh); bottom:50vh; width:14vh; height:14vh; background:radial-gradient(circle at 35% 30%, #c9b6ff, #6a4bd6); font-size:9vh; line-height:.9; }
 #X { right:calc(max(6vw,env(safe-area-inset-right)) + 25vh); bottom:38vh; width:17vh; height:17vh; background:radial-gradient(circle at 35% 30%, #ffe27a, #e0a800); font-size:6vh; }
 .sh { position:absolute; top:max(2vh,env(safe-area-inset-top)); height:15vh; width:28vw; display:flex; align-items:center; justify-content:center; gap:8px; font-family:"Luckiest Guy"; font-size:4.6vh; color:#fff; background:linear-gradient(#5b6f8f,#34465f); box-shadow:0 6px 0 #0006; }
 .sh.on { transform:translateY(4px); box-shadow:0 2px 0 #0006; filter:brightness(1.25); }
@@ -233,11 +234,11 @@ function render() {
   const pad = h("div", { id: "pad" },
     h("div", { class: "sh", id: "L" }, "🎁 OBJET"), h("div", { class: "sh", id: "R" }, "DÉRAPER ↯"),
     h("div", { class: "stick", id: "stick" }, h("div", { class: "knob", id: "knob" })),
-    h("div", { class: "b", id: "X" }, "🎁", h("small", null, "objet")), h("div", { class: "b", id: "A" }, "A", h("small", null, "accélérer")), h("div", { class: "b", id: "B" }, "B", h("small", null, "freiner")),
+    h("div", { class: "b", id: "X" }, "🎁", h("small", null, "objet")), h("div", { class: "b", id: "A" }, "A", h("small", null, "accélérer")), h("div", { class: "b", id: "B" }, "B", h("small", null, "freiner")), h("div", { class: "b", id: "M" }, "−", h("small", null, "lancer")),
     h("div", { class: "info" }, h("div", { class: "lp F st", id: "lap" }, "TOUR 1/3"), h("div", { class: "slotI", id: "item" }, h("span"), h("small")), h("div", { class: "pl F st", id: "place" }, "–")),
     h("button", { class: "tog" + (S.auto ? " on" : ""), id: "auto", onpointerdown: (e) => { e.stopPropagation(); S.auto = !S.auto; inp.auto = S.auto ? 1 : 0; localStorage.setItem("vk_auto", S.auto ? "1" : "0"); e.target.classList.toggle("on", S.auto); send(true); } }, "Accélération auto"),
     h("div", { class: "me" }, h("img", { src: "persos/" + L.char + ".webp" }), h("b", { class: "st" }, "J" + (L.slot + 1) + " " + NAME[L.char])),
-    h("div", { class: "hint" }, "↓ + 🎁 : lancer en arrière · ↑ + 🎁 : banane devant"),
+    h("div", { class: "hint" }, "🎁 ou − : lancer l'objet · ↓ = en arrière · ↑ = devant"),
     h("div", { class: "lk" }, S.link === "direct" ? "⚡ connexion directe" : "📶 relais"));
   app.append(pad); bindPad(pad); updHud();
 }
@@ -263,7 +264,7 @@ function bindPad(pad) {
   const setBtn = (id, on) => {
     const e = document.getElementById(id); if (e) e.classList.toggle("on", on);
     if (id === "A") inp.a = on ? 1 : 0; if (id === "B") inp.b = on ? 1 : 0; if (id === "R") inp.d = on ? 1 : 0;
-    if ((id === "X" || id === "L") && on) inp.i++;
+    if ((id === "X" || id === "L" || id === "M") && on) inp.i++;
     if (on && navigator.vibrate) navigator.vibrate(12);
     send(true);
   };

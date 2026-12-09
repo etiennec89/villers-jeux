@@ -204,6 +204,7 @@ function previewTick(t) {
     let K = PV.karts[i];
     if (!K || K.key !== key) { if (K) PV.scene.remove(K.g); const g = makeKart(PBY[s.char], -1, s.cfg); g.userData.shadow = null; if (s.step === 2) { g.userData.glider.visible = true; g.userData.glider.scale.setScalar(0.8); } K = PV.karts[i] = { key, g }; PV.scene.add(g); }
     Object.values(PV.karts).forEach((o) => (o.g.visible = o === K));
+    const far = s.step === 2; PV.cam.position.set(0, far ? 5.4 : 3.4, far ? 12.5 : 7.6); PV.cam.lookAt(0, far ? 3.0 : 1.55, 0);
     K.g.rotation.y = t * 0.7 + i; K.g.userData.wheels.forEach((w) => (w.children[0].rotation.z -= 0.03));
     PV.r.render(PV.scene, PV.cam);
     const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); x.drawImage(PV.r.domElement, 0, 0);
@@ -433,6 +434,7 @@ function giftBox() {
 }
 function objMesh(type) {
   const g = new THREE.Group();
+  if (type === "pomme") { const m = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 10), lam("#d62828")); m.position.y = 0.8; g.add(m); const l = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.7, 5), lam("#2d6a1f")); l.position.set(0.2, 1.75, 0); l.rotation.z = -0.6; g.add(l); return g; }
   if (type === "banane") {
     const m = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.28, 8, 14, Math.PI * 0.95), lam("#ffd60a"));
     m.rotation.x = -Math.PI / 2 + 0.2; m.position.y = 0.4; g.add(m);
@@ -707,12 +709,15 @@ function controlFor(k, dt) {
 function botControl(k, dt) {
   const T = G.T, b = k.bot;
   b.laneT -= dt; if (b.laneT <= 0) { b.lane = (Math.random() - 0.5) * 1.1; b.laneT = 2 + Math.random() * 4; }
-  const look = 18 + Math.max(0, k.v) * 0.65;
-  const hh = T.halfAt(k.s); let lane = b.lane * hh;
+  const look = 12 + Math.max(0, k.v) * 0.45;
+  const hh = T.halfAt(k.s), safe = T.def.fall ? 0.45 : 0.8; let lane = b.lane * hh * (T.def.fall ? 0.5 : 1);
+  // courbure maximale devant : sert à ralentir et à décider de déraper
+  let kmax = 0, ksg = 0; for (let x = 8; x < 16 + Math.max(0, k.v) * 1.3; x += 4) { const ky = T.kyAt(k.s + x); if (Math.abs(ky) > kmax) { kmax = Math.abs(ky); ksg = Math.sign(ky); } }
   if (!k.item && !k.roulette) { const bx = T.boxes.find((x) => x.alive && relS(x.s, k.s) > 10 && relS(x.s, k.s) < 80); if (bx) lane = bx.d; }
-  const dangers = T.obstacles.map((o) => ({ s: o.s, d: o.d })).concat(G.objs.filter((o) => o.type === "banane" || (o.type === "bombe" && !o.fly)).map((o) => ({ s: o.s, d: o.d })));
+  const dangers = T.obstacles.map((o) => ({ s: o.s, d: o.d })).concat((T.lavaPits || []).map((o) => ({ s: o.s, d: o.d })), G.objs.filter((o) => o.type === "banane" || o.type === "pomme" || (o.type === "bombe" && !o.fly)).map((o) => ({ s: o.s, d: o.d })));
   dangers.forEach((q) => { const ah = relS(q.s, k.s); if (ah > 3 && ah < 50 && Math.abs(q.d - lane) < 4.5) lane = q.d + (q.d > 0 ? -6 : 6); });
-  lane = Math.max(-hh * 0.8, Math.min(hh * 0.8, lane));
+  lane *= 1 - Math.min(0.7, kmax * 18); // virage serré : on reste près du centre
+  lane = Math.max(-hh * safe, Math.min(hh * safe, lane));
   // cible : point de la piste devant, exprimé dans le repère local du kart
   const tp = T.posAt(k.s + look, lane, 0), here = T.frame(k.s);
   const v = tp.sub(here.p.addScaledVector(here.R, k.d));
@@ -720,9 +725,15 @@ function botControl(k, dt) {
   if (k.ink > 0) desired += Math.sin(G.t * 4 + k.n) * 0.35;
   let da = desired - k.psi; da = Math.atan2(Math.sin(da), Math.cos(da));
   const c = { s: Math.max(-1, Math.min(1, da * 2.8)), a: 1, b: 0, d: 0, use: false };
+  if (T.def.fall && Math.abs(k.d) > hh * 0.7) c.s = Math.max(-1, Math.min(1, c.s - Math.sign(k.d) * 0.6 * Math.sign(Math.cos(k.psi))));
   if (Math.abs(da) > 1.2 && k.v > 12) c.b = 1;
-  const cv = Math.abs(T.kyAt(k.s + 16)) * 16;
-  if (cv > 0.32 && k.v > 22) b.drift = 0.9; b.drift -= dt; c.d = b.drift > 0 ? 1 : 0;
+  // vitesse maximale pour passer le virage (capacité de braquage ≈ 1,15 rad/s, 1,3 en dérapage)
+  const cap = (k.driftDir ? 1.3 : 1.15) * (T.def.fall ? 0.85 : 1), vmax = kmax > 0.002 ? cap / kmax : 999;
+  if (k.v > vmax + 2) c.a = 0; if (k.v > vmax + 7) c.b = 1;
+  if (kmax * Math.max(0, k.v) > 0.8 && k.v > 18 && !b.drift) b.drift = 0.6 + Math.min(1.2, kmax * 30);
+  b.drift = Math.max(0, (b.drift || 0) - dt); if (kmax * Math.max(0, k.v) < 0.35) b.drift = Math.min(b.drift, 0.1);
+  if (k.driftDir && Math.sign(da) === k.driftDir && Math.abs(da) > 0.3) b.drift = 0; // le dérapage ne suffit plus : on lâche et on braque
+  c.d = b.drift > 0 ? 1 : 0;
   if (k.item && !k.roulette) {
     b.itemT -= dt;
     const it = k.item.replace("3", ""), near = (cond) => G.karts.some((o) => o !== k && cond(o));
@@ -748,11 +759,14 @@ function stepKart(k, dt) {
     if (k.fall <= 0) { k.d = 0; k.psi = 0; k.v = 0; k.h = 2; k.vh = 0; k.inv = 1.5; k.fp = null; }
     worldOf(k); return;
   }
-  const c = G.phase === "race" ? controlFor(k, dt) : { s: 0, a: 0, b: 0, d: 0, use: false };
+  // après l'arrivée, tout le monde continue à rouler (pilote automatique, sans objets)
+  let c = G.phase === "race" ? controlFor(k, dt) : (G.phase === "done" || G.phase === "results") ? botControl(k, dt) : { s: 0, a: 0, b: 0, d: 0, use: false };
+  if (G.phase !== "race") c.use = false;
+  if (k.finished && !T.closed) { const rem = T.LL - k.s; if (rem < 110) { c.a = 0; c.d = 0; } if (rem < 70) c.b = 1; } // fin de route : on se gare en douceur
   if (G.phase === "count" && k.human >= 0) { const s = G.slots[k.human]; const inp = s && (s.kb ? kbInput() : s.input); if (inp && (inp.a || inp.auto)) { if (!k.lastAcc) k.lastAcc = G.countT; } else k.lastAcc = 0; }
   if (c.use) useItem(k, c.dir);
   const kHalf = T.halfAt(k.s), kE = T.EAt(k.s), kBAR = T.BARAt(k.s);
-  const off = Math.abs(k.d) > kHalf + T.CURB * 0.5;
+  const off = Math.abs(k.d) > kHalf + T.CURB * 0.5; if (off && G.phase === "race") k.offT = (k.offT || 0) + dt;
   const onIce = T.ice.some((z) => Math.abs(relS(z.s, k.s)) < z.r && Math.abs(z.d - k.d) < z.r);
   const cck = CCK[G.opt.cc] || 1;
   let max = MAXV * k.stat * cck * (1 + 0.007 * (k.coins || 0));
@@ -785,7 +799,7 @@ function stepKart(k, dt) {
     k.dPrev = !!c.d;
     // un appui = un dérapage : après la fin du dérapage, il faut relâcher le bouton avant de pouvoir redéraper
     if (!c.d) k.dArm = true;
-    if (c.d && k.dArm && !k.driftDir && !k.air && Math.abs(c.s) > 0.35 && k.v > 14 && !onIce) { k.driftDir = Math.sign(c.s); k.charge = 0; k.hop = 0.22; k.dArm = false; }
+    if (c.d && k.dArm && !k.driftDir && !k.air && Math.abs(c.s) > 0.35 && k.v > 14 && !onIce) { k.driftDir = Math.sign(c.s); k.charge = 0; k.hop = 0.22; k.dArm = false; k.driftIn = 0; k.turn0 = k.turnNow || 0; }
     if (k.driftDir && (!c.d || k.v < 10 || off && k.boost <= 0)) {
       if (k.charge > 3.6) { k.boost = Math.max(k.boost, 1.6); k.human >= 0 && Sound.sfx("boost"); }
       else if (k.charge > 2.3) { k.boost = Math.max(k.boost, 1.1); k.human >= 0 && Sound.sfx("boost"); }
@@ -794,12 +808,14 @@ function stepKart(k, dt) {
     }
     let turn;
     // en dérapage : on tourne dans le sens du dérapage, mais la direction permet de l'ouvrir ou de le refermer
-    if (k.driftDir) { const t = st * k.driftDir, c0 = k.charge; turn = k.driftDir * (0.85 + 0.75 * t); k.charge += dt * (0.7 + Math.max(0, t) * 0.8);
+    // dérapage façon MK : on entre progressivement (0,45 s) dans un arc large ; la direction le resserre ou l'ouvre
+    if (k.driftDir) { const t = st * k.driftDir, c0 = k.charge; k.driftIn = Math.min(1, (k.driftIn || 0) + dt / 0.45);
+      const want = k.driftDir * (0.68 + 0.6 * t); turn = (k.turn0 || 0) + (want - (k.turn0 || 0)) * k.driftIn; k.charge += dt * (0.7 + Math.max(0, t) * 0.8);
       if (k.human >= 0) { if (c0 < 1.0 && k.charge >= 1.0) Sound.sfx("charge1"); if (c0 < 2.3 && k.charge >= 2.3) Sound.sfx("charge2"); if (c0 < 3.6 && k.charge >= 3.6) Sound.sfx("charge3"); } }
     else turn = st * 1.75 * (1 - 0.3 * Math.min(1, k.v / MAXV));
     k.turnNow = turn;
     if (onIce) turn *= 0.45;
-    if (k.air) turn *= k.glide ? 1.1 : 0.75;
+    if (k.air) turn *= k.glide ? 1.1 : k.rampAir ? 0.75 : 0.95;
     k.psi += turn * sp * dt * (k.v >= 0 ? 1 : -1);
   }
   // déplacement en coordonnées de piste
@@ -814,12 +830,12 @@ function stepKart(k, dt) {
   // bords : rambarde, ou chute dans le vide
   if (T.def.fall) {
     if (Math.abs(k.d) > kE + 0.9 && k.rocket <= 0 && !k.air) {
-      worldOf(k); k.fall = 1.6; k.fp = new V3(k.x, k.y, k.z); k.fv = k.T.clone().multiplyScalar(k.v * Math.cos(k.psi)).addScaledVector(k.R, k.v * Math.sin(k.psi) + Math.sign(k.d) * 4);
+      k.fallN = (k.fallN || 0) + 1; worldOf(k); k.fall = 1.6; k.fp = new V3(k.x, k.y, k.z); k.fv = k.T.clone().multiplyScalar(k.v * Math.cos(k.psi)).addScaledVector(k.R, k.v * Math.sin(k.psi) + Math.sign(k.d) * 4);
       k.driftDir = 0; if (k.roulette > 0) k.item = null; if (k.human >= 0) { Sound.sfx("fall"); buzz(k, [300]); }
     }
   } else if (Math.abs(k.d) > kBAR - 1.2) {
     const sg = Math.sign(k.d); k.d = (kBAR - 1.2) * sg;
-    if (k.v > 10) { k.v *= 0.6; if (k.human >= 0) { Sound.sfx("bump"); buzz(k, [40]); } }
+    if (k.v > 10) { k.v *= 0.6; k.wallN = (k.wallN || 0) + 1; if (k.driftDir) k.wallDN = (k.wallDN || 0) + 1; if (window.VK_wl) VK_wl.push([Math.round(k.s), Math.round(k.v), +k.psi.toFixed(2), sg, k.driftDir, k.human]); if (k.human >= 0) { Sound.sfx("bump"); buzz(k, [40]); } }
     if (Math.sign(k.psi) === sg) k.psi *= 0.6;
   }
   // tours / sections
@@ -845,6 +861,8 @@ function stepKart(k, dt) {
     }
     k.air = false; k.rampAir = false; k.trick = 0; k.h = 0; k.vh = 0; k.glide = false;
   } else if (k.h > 1.0) k.air = true;
+  // trous de lave : on brûle, on saute et on ralentit
+  if (T.lavaPits && T.lavaPits.length && !k.air && k.spin <= 0 && k.star <= 0 && k.inv <= 0) for (const lp of T.lavaPits) { if (Math.abs(relS(k.s, lp.s)) < lp.r && Math.abs(k.d - lp.d) < lp.r) { hit(k, 0.9, null, "lave"); k.vh = 9; k.air = true; k.h = 0.3; worldOf(k); for (let q = 0; q < 10; q++) spark(k.x, k.y + 0.5, k.z, "#ff7a00", (Math.random() - 0.5) * 10, 6 + Math.random() * 5, (Math.random() - 0.5) * 10, 0.4, 0.9); if (k.human >= 0) Sound.sfx("ouch"); break; } }
   // aspiration : rester dans le sillage d'un kart devant
   if (G.phase === "race" && k.v > 20 && !k.air && k.boost <= 0) {
     const lead = G.t > (k.slipCD || 0) && G.karts.find((o) => o !== k && o.fall <= 0 && o.boost <= 0 && o.v < k.v + 3 && relS(o.s, k.s) > 4 && relS(o.s, k.s) < 22 && Math.abs(o.d - k.d) < 2.6);
@@ -901,8 +919,16 @@ function collide() {
   }
 }
 
+function stepApples(dt) {
+  const T = G.T; if (!T.appleSpots || !T.appleSpots.length || G.phase !== "race") return;
+  T.appleSpots.forEach((sp) => { sp.cd = (sp.cd || 0) - dt; if (sp.cd > 0) return;
+    if (!G.karts.some((k) => { const a = relS(sp.s, k.s); return a > 12 && a < 55; })) return;
+    sp.cd = 2.2 + Math.random() * 2;
+    const m = objMesh("pomme"); scene.add(m); const s2 = T.wrapS(sp.s + (Math.random() - 0.5) * 8), hw = T.halfAt(s2);
+    G.objs.push({ type: "pomme", mesh: m, owner: null, t: 0, s: s2, d: sp.side * hw * (0.15 + Math.random() * 0.7), h: 12, vh: 0, fly: true }); });
+}
 function stepObjs(dt) {
-  const T = G.T;
+  const T = G.T; stepApples(dt);
   for (let n = G.objs.length - 1; n >= 0; n--) {
     const o = G.objs[n]; o.t += dt; let kill = false;
     if (o.type === "onde") { o.mesh.scale.setScalar(1 + o.t * 30); o.mesh.children[0].material.opacity = Math.max(0, 0.8 - o.t * 1.8); if (o.t > 0.45) kill = true; o.mesh.position.copy(o.wp); }
@@ -931,6 +957,11 @@ function stepObjs(dt) {
         if (!T.closed && (o.s <= 1 || o.s >= T.LL - 3)) kill = true;
         if (o.t > o.life) kill = true;
         o.mesh.rotation.y += dt * 12;
+      } else if (o.type === "pomme") {
+        if (o.fly) { o.vh -= 25 * dt; o.h += o.vh * dt; if (o.h <= 0) { o.h = 0; o.fly = false; } }
+        const hk = !o.fly && G.karts.find((k) => k.inv <= 0 && k.star <= 0 && k.h < 1.5 && Math.abs(relS(k.s, o.s)) < 2.2 && Math.abs(k.d - o.d) < 2.2);
+        if (hk) { hit(hk, 0.6, null, "pomme"); if (hk.human >= 0) Sound.sfx("ouch"); kill = true; }
+        if (o.t > 8) kill = true;
       } else if (o.type === "bleu") {
         const lead = G.karts.find((k) => k.place === 1);
         o.sp = Math.min(85, o.sp + dt * 60);
