@@ -1092,6 +1092,19 @@ function fans(dt) {
 }
 
 /* ---------- caméras ---------- */
+// garde-fou caméra : jamais sous la route, et jamais de route entre la caméra et le kart (virages relevés, bosses, tire-bouchons)
+function roadRel(pos, s0, s1, step) { const T0 = G.T; let best = null, bd = 1e9; for (let s = s0; s <= s1; s += step) { const f = T0.frame(T0.wrapS(s)), dd = pos.distanceToSquared(f.p); if (dd < bd) { bd = dd; best = f; } }
+  const rel = pos.clone().sub(best.p); return { f: best, h: rel.dot(best.U), d: rel.dot(best.R) }; }
+function camGuard(v, k, back, upH) {
+  const T0 = G.T, kp = new V3(k.x, k.y, k.z), kf = T0.frame(T0.wrapS(k.s)), head = kp.clone().addScaledVector(kf.U, 1.2);
+  // 1) hauteur minimale au-dessus de la route
+  const r = roadRel(v.cp, k.s - 28, k.s + 4, 2); if (Math.abs(r.d) < T0.BAR + 1.5 && r.h < 1.8) v.cp.addScaledVector(r.f.U, 1.8 - r.h);
+  // 2) la route ne doit pas couper la ligne de vue caméra → kart
+  const blocked = (c) => { for (const t of [0.2, 0.4, 0.6, 0.8]) { const q = c.clone().lerp(head, t), sg = k.s - back * (1 - t), q2 = roadRel(q, sg - 8, sg + 8, 1.5); if (Math.abs(q2.d) < T0.EAt(T0.wrapS(sg)) + 0.3 && q2.h < -0.05) return true; } return false; };
+  if (!blocked(v.cp)) return;
+  for (const kb of [0.75, 0.55, 0.38]) { const c = kp.clone().addScaledVector(kf.T, -back * kb).addScaledVector(kf.U, upH * (1.15 - kb * 0.2)); if (!blocked(c)) { v.cp.copy(c); v.cu.copy(kf.U); return; } }
+  v.cp.copy(kp).addScaledVector(kf.T, -3).addScaledVector(kf.U, upH); v.cu.copy(kf.U);
+}
 function cameraFor(v, dt) {
   const k = v.k, cam = v.cam;
   if (G.aerial) { const a = G.aerial; cam.up.set(0, 1, 0); cam.position.set(a[0], a[1], a[2]); cam.lookAt(a[3] || 0, a[4] || 0, a[5] || 0); return; }
@@ -1115,6 +1128,7 @@ function cameraFor(v, dt) {
   const f = 1 - Math.exp(-dt * (k.spin > 0 ? 3 : 7));
   const upT = b.U.y > 0.6 ? new V3(0, 1, 0).lerp(b.U, 0.3).normalize() : b.U; // horizon presque droit, sauf dans les loopings
   v.cp.lerp(want, f); v.cu.lerp(upT, 1 - Math.exp(-dt * 5)).normalize();
+  camGuard(v, k, back, upH);
   cam.position.copy(v.cp); cam.up.copy(v.cu);
   cam.lookAt(new V3(k.x, k.y, k.z).addScaledVector(b.F, 11).addScaledVector(b.U, 1.0));
   const fov = 70 + (k.boost > 0 || k.rocket > 0 ? 10 : 0) + Math.max(0, k.v - 30) * 0.2;
@@ -1285,8 +1299,8 @@ window.VK_sim = (sec) => {
     G.raceT += STEP; G.t += STEP; G.T.update(G.t);
     G.karts.forEach((k) => stepKart(k, STEP)); collide(); stepObjs(STEP);
     G.T.boxes.forEach((b, i) => { if (!b.alive) { b.t -= STEP; if (b.t <= 0) { b.alive = true; G.boxMeshes[i].visible = true; } } });
-    rankKarts();
+    rankKarts(); if (window.VK_camHook) window.VK_camHook(STEP);
   }
   return G.karts.map((k) => ({ c: k.char, h: k.human, lap: k.lapShown, fin: k.finished ? k.finishTime.toFixed(1) : null, d: Math.round(k.dist), v: Math.round(k.v), it: k.item, sp: +k.spin.toFixed(1), nan: isNaN(k.x + k.z + k.y) }));
 };
-window.VK_scene = scene; window.VK_use = useItem; window.VK_THREE = THREE; window.VK_renderer = renderer;
+window.VK_scene = scene; window.VK_use = useItem; window.VK_THREE = THREE; window.VK_renderer = renderer; window.VK_cameraFor = cameraFor; window.VK_views = views;

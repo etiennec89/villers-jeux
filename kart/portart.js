@@ -391,6 +391,7 @@ export function portArt(K) {
   const { group, anim, n, px, py, pz, rx, ry, rz, HB, at, terrainH, near, dock, clear } = K;
   const idx = (i) => ((i % n) + n) % n, claims = [], root = new THREE.Group(), show = {};
   const claim = (x, z, r) => claims.push([x, z, r]);
+  const wetQ = (x, z) => { const al = (x - dock.x) * dock.ax + (z - dock.z) * dock.az, ac = (x - dock.x) * -dock.az + (z - dock.z) * dock.ax; return Math.abs(al) < dock.hl + 12 && Math.abs(ac) < dock.hw + 12; };
   const free = (x, z, r) => near(x, z, r + 30).every((i) => Math.hypot(px[i] - x, pz[i] - z) > HB[i] + r);
   const freeRect = (cx, cz, ry, w, d, m) => { const c = Math.cos(ry), s = Math.sin(ry); for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, -0.5, 0, 0.5, 1]) { const x = cx + c * u * w / 2 + s * v * d / 2, z = cz - s * u * w / 2 + c * v * d / 2;
     if (!near(x, z, 40).every((i) => Math.hypot(px[i] - x, pz[i] - z) > HB[i] + m)) return false; if (claims.some(([qx, qz, r]) => Math.hypot(qx - x, qz - z) < r)) return false; } return true; };
@@ -451,20 +452,36 @@ export function portArt(K) {
     { style: "colombage", floors: 2, w: 6.0, d: 7, shop: true, sign: "BOULANGERIE", awn: ["#f4a21d", "#ffffff"], shopC: "#8a4b14" },
     { style: "pierre", floors: 3, w: 7.5, d: 8.5 }];
   const SW = 6.5; // trottoir entre la route et les façades
-  let acc = 0, h = 0; const Ps = [], Qs = [];
-  for (let i = dock.A + 4; i <= dock.B - 2; i++) { const j = idx(i), s = -sg(j), ux = rx[j] / hl(j), uz = rz[j] / hl(j), p0 = at(j, s * (HB[j] + 0.25), 0); Ps.push([p0[0], p0[1] - 0.02, p0[2]]); Qs.push([px[j] + ux * s * (HB[j] + SW + 3.5), p0[1] - 0.02, pz[j] + uz * s * (HB[j] + SW + 3.5)]); }
-  strip(Ps, Qs, Mt.sidewalk(), 3); strip(Qs, Qs.map((q) => [q[0], q[1] - 3.5, q[2]]), Mt.stone(), 2);
-  for (let i = dock.A + 5; i <= dock.B - 4 && h < pal.length * 2;) { const o = Object.assign({ seed: 11 + h * 5 }, pal[h % pal.length]); if (o.halle && h >= pal.length) { h++; continue; } const j = idx(i), s = -sg(j), ux = rx[j] / hl(j), uz = rz[j] / hl(j), off = HB[j] + SW + o.d / 2;
+  const row = (A, B, sideFn, pal, maxN, first, off0 = 0) => {
+    let h = 0; const ok = [], pts = [];
+    for (let i = A; i <= B; i++) { const j = idx(i), s = sideFn(j), ux = rx[j] / hl(j), uz = rz[j] / hl(j), p0 = at(j, s * (HB[j] + 0.25), 0), q = [px[j] + ux * s * (HB[j] + SW + 3.5), p0[1] - 0.02, pz[j] + uz * s * (HB[j] + SW + 3.5)];
+      const m = [(p0[0] + q[0]) / 2, (p0[2] + q[2]) / 2], good = free(q[0], q[2], 1) && free(m[0], m[1], 0.5) && !claims.some(([cx, cz, r]) => Math.hypot(cx - q[0], cz - q[2]) < r) && !(dock.port && wetQ(q[0], q[2]));
+      ok.push(good); pts.push([[p0[0], p0[1] - 0.02, p0[2]], q]); }
+    let run = []; const flush = () => { if (run.length > 2) { strip(run.map((r) => r[0]), run.map((r) => r[1]), Mt.sidewalk(), 3); strip(run.map((r) => r[1]), run.map((r) => [r[1][0], r[1][1] - 3.5, r[1][2]]), Mt.stone(), 2); } run = []; };
+    pts.forEach((pp, k) => { if (ok[k]) run.push(pp); else flush(); }); flush();
+  for (let i = A + 1; i <= B - 2 && h < maxN;) { const o = Object.assign({ seed: 11 + (h + off0) * 5 }, pal[(h + off0) % pal.length]); if (o.halle && h >= pal.length) { h++; continue; } const j = idx(i); if (!ok[i - A]) { i++; continue; } const s = sideFn(j), ux = rx[j] / hl(j), uz = rz[j] / hl(j), off = HB[j] + SW + o.d / 2;
     const x = px[j] + ux * s * off, z = pz[j] + uz * s * off, ryH = Math.atan2(-ux * s, -uz * s); if (!freeRect(x, z, ryH, o.w + 0.4, o.d + 0.4, 1.5)) { i += 2; continue; }
     const hs = o.halle ? halle(o) : house(o), hg = grp(root, x, py[j] - 0.02, z, ryH);
     if (o.halle) { show.halle = [x, py[j], z, ryH, 16, 10, 9]; add(hg, boxUV(o.w + 2, 3.3, o.d + 2, 3), Mt.sidewalk(), 0, -1.65, 0);
       [[-5, "MARÉE DU JOUR", "#e63946"], [0, "CRABES & HOMARDS", "#1d4e89"], [5, "COQUILLAGES", "#2a9d8f"]].forEach(([dx, sgn, c], k) => { const st = grp(hg, dx, 0, 0.5, 0); st.add(stall({ w: 3.6, sign: sgn, a: c, b: "#ffffff", seed: 7 + k, vendor: [{ hat: "#1d4e89", moustache: true, shirt: "#2a6f6b" }, { hair: "#d9d0c1", shirt: "#c0392b", skin: "#e8b48c" }, { hat: "#e63946", shirt: "#1d4e89", skin: "#a8714a" }][k] })); });
-      gulls(group, anim, x, py[j] + 16, z, 5); } hs.userData.base = py[j]; hg.add(hs); if (h === 0) show.house = [x, py[j], z, ryH, o.w, o.d, o.floors * 3 + 5]; hg.userData.base = py[j] - 0.02; claim(x, z, Math.max(o.w, o.d) / 2 + 1);
+      gulls(group, anim, x, py[j] + 16, z, 5); } hs.userData.base = py[j]; hg.add(hs); if (h === 0 && first) show.house = [x, py[j], z, ryH, o.w, o.d, o.floors * 3 + 5]; hg.userData.base = py[j] - 0.02; claim(x, z, Math.max(o.w, o.d) / 2 + 1);
     // terrasse / réverbère / jardinière devant la maison
     const fx = px[j] + ux * s * (HB[j] + 2.6), fz = pz[j] + uz * s * (HB[j] + 2.6);
     if (o.sign === "CAFÉ DU PORT") { for (let k = -1; k <= 1; k++) props.table(root, fx + uz * k * 2.4 * s, py[j], fz - ux * k * 2.4 * s, ["#e63946", "#ffd166", "#2a9d8f"][k + 1]); }
     else if (h % 3 === 1) props.lamp(root, fx, py[j], fz); else if (h % 3 === 2) props.planter(root, fx, py[j], fz, Math.atan2(-uz, ux), FLOW[h % 3]);
     h++; i += Math.ceil((o.w + 0.35) / 2.0); }
+  };
+  row(dock.A + 4, dock.B - 2, (j) => -sg(j), pal, pal.length * 2, true);
+  const pal2 = [
+    { style: "enduit", floors: 3, w: 6.5, d: 7, wall: "#c9e4c5", shutter: "#2f6fb0", shop: true, sign: "GLACES", awn: ["#f28cb1", "#ffffff"], shopC: "#b0467a", planters: true },
+    { style: "colombage", floors: 3, w: 6.0, d: 7, balcony: true },
+    { style: "enduit", floors: 2, w: 7.0, d: 7, wall: "#f7c59f", shutter: "#3a9d8f" },
+    { style: "pierre", floors: 3, w: 8.0, d: 8.5, shop: true, sign: "BAR DES MARINS", awn: ["#1d3557", "#ffd166"], shopC: "#1d3557" },
+    { style: "colombage", floors: 2, w: 5.5, d: 7, planters: true },
+    { style: "enduit", floors: 3, w: 6.5, d: 7.5, wall: "#ffe3b8", shutter: "#c0392b", balcony: true },
+    { style: "colombage", floors: 3, w: 6.5, d: 7, shop: true, sign: "SOUVENIRS", awn: ["#06d6a0", "#ffffff"], shopC: "#2a6f6b" },
+    { style: "enduit", floors: 3, w: 7.0, d: 8, wall: "#a9d6e5", shutter: "#f0f0ea" }];
+  [-1, 1].forEach((sd, m) => row(dock.B + 6, dock.B + 100, () => sd, pal2, 14, false, m * 3));
   gulls(group, anim, dock.x, dock.wy + 18, dock.z, 7);
   root.userData.base = undefined;
   const baked = bake(root, 70); baked.traverse((o) => { if (o.isMesh) o.userData.road = false; }); group.add(baked);
