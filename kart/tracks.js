@@ -368,6 +368,12 @@ export function buildTrack(def, scene) {
     else { const surf = Math.min(py[a], py[b]) - 1.2, bed = Math.min(groundY - 1.5, ymin - 8); WATERS.push({ kind: "lake", a, b, x: cx, z: cz, ax, az, hl: L / 2 + 18, hw: (dhi - dlo) / 2 + hb + 22, bed, wy: surf }); }
   });
   const DOCK = def.id === "port" ? portWaters({ n, px, py, pz, rx, rz, HB }) : null; if (DOCK) WATERS.push(DOCK);
+  // Port : la ville est bâtie sur une terrasse au niveau des quais (pas de maisons perchées sur des murs)
+  const FLAT = DOCK ? new Uint8Array(n) : null;
+  if (FLAT) { const z = (f) => marks.zones.find((q) => q[0] === f), V = z("vide"), PL = z("plongee"), C = z("cork") || [0, 1e9], mark = (a, b) => { for (let i = a; i <= b; i++) FLAT[((i % n) + n) % n] = 1; };
+    mark(DOCK.A - 6, DOCK.B + 104); if (V && PL) { mark(V[2] - 2, PL[1] + 10); mark(PL[2] - 4, Math.min(PL[2] + 60, (C[1] || 1e9) - 4)); }
+    // fondu doux aux extrémités (pas de marche dans le terrain)
+    const f = new Float32Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let k = -16; k <= 16; k++) m += FLAT[((i + k) % n + n) % n]; f[i] = m / 33; } FLAT.f = f; }
   function carve(x, z, h) {
     for (const r of WATERS) {
       const al = (x - r.x) * r.ax + (z - r.z) * r.az, ac = (x - r.x) * -r.az + (z - r.z) * r.ax;
@@ -387,6 +393,7 @@ export function buildTrack(def, scene) {
     const Bb = HB[best]; let h = d < Bb ? py[best] + tilt * proj - 1.2 : py[best] + tilt * Math.sign(proj || 1) * Bb - 1.2 - (d - Bb) * SL;
     const far = Math.min(1, Math.max(0, (d - Bb - 25) / 120));
     h = Math.max(h, groundY + far * (def.hills || 0) * (0.55 + 0.45 * vnoise(x, z)) * Math.min(1, far * 1.5));
+    if (FLAT && FLAT.f[best] > 0 && d >= Bb) { const pl = py[best] - 0.3 - Math.max(0, d - Bb - 32) * 0.45; if (pl > h) h += (pl - h) * Math.min(1, FLAT.f[best] * 1.6); }
     // jamais au-dessus d'un morceau de piste proche (ponts, loopings, spirales)
     // jamais au-dessus de la surface réelle de la route (virages relevés, tire-bouchons, ponts, spirales)
     for (const i of near(x, z, BAR + 4)) {
@@ -561,7 +568,7 @@ export function buildTrack(def, scene) {
   /* ---------- décors ---------- */
   const wet = (x, z) => WATERS.some((r) => { const al = (x - r.x) * r.ax + (z - r.z) * r.az, ac = (x - r.x) * -r.az + (z - r.z) * r.ax; return r.kind === "river" ? Math.abs(al) < r.w + 16 && Math.abs(ac) < r.len + 40 : Math.abs(al) < r.hl + 14 && Math.abs(ac) < r.hw + 14; });
   const clear = (x, z, m) => { if (WATERS.length && wet(x, z)) return false; for (const i of near(x, z, m + 2)) if ((px[i] - x) ** 2 + (pz[i] - z) ** 2 < m * m) return false; return true; };
-  const PA = DOCK ? portArt({ group, anim, n, px, py, pz, rx, ry, rz, HB, at, terrainH, near, dock: DOCK, clear }) : null;
+  const PA = DOCK ? portArt({ group, anim, n, px, py, pz, rx, ry, rz, ux, uy, uz, HB, HE, at, terrainH, near, dock: DOCK, clear, waters: WATERS, zones: marks.zones }) : null;
   decorate(def, group, { N: n, px, py, pz, nx, nz, tx, tz, half: BAR, groundY, maxR, minR, maxY, clear: PA ? (x, z, m) => clear(x, z, m) && !PA.claims(x, z, m || 0) : clear, R, at, anim, terrainH, closed, marks, SPACING });
   /* ---------- panneaux de virage à chevrons + fanions (style grand prix) ---------- */
   {
@@ -794,7 +801,7 @@ export function buildTrack(def, scene) {
     const ap = []; trees.forEach((q) => { for (let k = 0; k < 6; k++) { const a2 = k * 1.05; ap.push({ x: q.x + Math.cos(a2) * 4.6, y: q.y + 8 + (k % 3), z: q.z + Math.sin(a2) * 4.6 }); } });
     const apm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.6, 8, 6), lambert("#d62828"), ap.length); ap.forEach((q, k) => { M4.compose(V1.set(q.x, q.y, q.z), Q.identity(), V2.set(1, 1, 1)); apm.setMatrixAt(k, M4); }); group.add(apm);
   }
-  return { lod: PA ? PA.lod : null, portShow: PA ? PA.show : null, def, group, closed, N: n, L: LL, LL, W, half, BAR, CURB, E, START, RL, secLen, px, py, pz, tx, ty, tz, ux, uy, uz, rx, ry, rz, nx, nz, ky,
+  return { placed: PA ? PA.placed : null, lod: PA ? PA.lod : null, portShow: PA ? PA.show : null, def, group, closed, N: n, L: LL, LL, W, half, BAR, CURB, E, START, RL, secLen, px, py, pz, tx, ty, tz, ux, uy, uz, rx, ry, rz, nx, nz, ky,
     frame, posAt, kyAt, halfAt, EAt, BARAt, HW, HB, dS, wrapS, ramps, bumps, boxes, coins, pads, ice, obstacles, stands, groundY, terrainH, lavaPits, appleSpots, zones: marks.zones, marks, gapAt, waters: WATERS,
     update(t) { updateObstacles(t); anim.forEach((f) => f(t)); },
     dispose() { scene.remove(group); const seen = new Set(); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach((m) => { if (seen.has(m)) return; seen.add(m); for (const k of ["map", "alphaMap", "emissiveMap", "normalMap"]) if (m[k]) m[k].dispose(); m.dispose(); }); }); } };

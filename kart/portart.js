@@ -158,7 +158,7 @@ export function house(o) {
   const wallC = o.wall || st.walls[Math.floor(R() * st.walls.length)], roofC = o.roof || st.roofs[Math.floor(R() * st.roofs.length)], shut = o.shutter || SHUT[Math.floor(R() * SHUT.length)], flw = FLOW[Math.floor(R() * FLOW.length)];
   const wallM = o.style === "pierre" ? Mt.stone() : Mt.wall(wallC), beamM = mat("beam" + (st.beams ? st.beams[0] : ""), { map: T("bm", () => planks("#6b3b22")) });
   // socle et murs (le socle descend sous le sol pour ne jamais flotter)
-  add(g, boxUV(w + 0.4, base + 3, d + 0.4, 1.2), Mt.stone(), 0, base - (base + 3) / 2, 0);
+  const PL = o.plinth || 8; add(g, boxUV(w + 0.4, base + PL, d + 0.4, 1.2), Mt.stone(), 0, base - (base + PL) / 2, 0);
   add(g, boxUV(w, top - base, d, 2), wallM, 0, base + (top - base) / 2, 0);
   // bandeaux d'étage et corniche
   for (let f = 1; f <= fl; f++) add(g, rbox(w + (f === fl ? 0.7 : 0.3), f === fl ? 0.4 : 0.22, d + (f === fl ? 0.7 : 0.3), 0.06), C(f === fl ? "#f7f0e0" : shade(wallC, 0.88)), 0, base + f * FH - (f === fl ? 0.05 : 0.1), 0);
@@ -390,7 +390,10 @@ export function portWaters(C0) {
 
 export function portArt(K) {
   const { group, anim, n, px, py, pz, rx, ry, rz, HB, at, terrainH, near, dock, clear } = K;
-  const idx = (i) => ((i % n) + n) % n, claims = [], root = new THREE.Group(), show = {};
+  const idx = (i) => ((i % n) + n) % n, claims = [], root = new THREE.Group(), show = {}, placed = [];
+  const footMin = (x, z, ry, w, d) => { const c = Math.cos(ry), sn = Math.sin(ry); let m = Infinity; for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, -0.5, 0, 0.5, 1]) m = Math.min(m, terrainH(x + c * u * w / 2 + sn * v * d / 2, z - sn * u * w / 2 + c * v * d / 2)); return m; };
+  const footMax = (x, z, ry, w, d) => { const c = Math.cos(ry), sn = Math.sin(ry); let m = -Infinity; for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, -0.5, 0, 0.5, 1]) m = Math.max(m, terrainH(x + c * u * w / 2 + sn * v * d / 2, z - sn * u * w / 2 + c * v * d / 2)); return m; };
+  const wetAny = (x, z) => (K.waters || []).some((r) => { const al = (x - r.x) * r.ax + (z - r.z) * r.az, ac = (x - r.x) * -r.az + (z - r.z) * r.ax; return r.kind === "river" ? Math.abs(al) < r.w + 16 && Math.abs(ac) < r.len + 40 : Math.abs(al) < r.hl + 12 && Math.abs(ac) < r.hw + 12; });
   const claim = (x, z, r) => claims.push([x, z, r]);
   const wetQ = (x, z) => { const al = (x - dock.x) * dock.ax + (z - dock.z) * dock.az, ac = (x - dock.x) * -dock.az + (z - dock.z) * dock.ax; return Math.abs(al) < dock.hl + 12 && Math.abs(ac) < dock.hw + 12; };
   const free = (x, z, r) => near(x, z, r + 30).every((i) => Math.hypot(px[i] - x, pz[i] - z) > HB[i] + r);
@@ -413,20 +416,26 @@ export function portArt(K) {
   [0, P.length - 1].forEach((k) => strip([P[k], Q[k]], [[P[k][0], dock.bed, P[k][2]], [Q[k][0], dock.bed, Q[k][2]]], Mt.quay(), 2.2, 2.2));
   const qd = (k) => { const a = Q[Math.max(0, k - 1)], b = Q[Math.min(Q.length - 1, k + 1)]; return Math.atan2(b[0] - a[0], b[2] - a[2]); };
   const inward = (k, t) => [Q[k][0] + (P[k][0] - Q[k][0]) * t, Q[k][1], Q[k][2] + (P[k][2] - Q[k][2]) * t];
-  let lampK = []; for (let k = 2; k < Q.length - 2; k += 4) { const q = inward(k, 0.06); props.bollard(root, q[0], q[1], q[2], k % 8 === 2); }
-  for (let k = 5; k < Q.length - 3; k += 11) { const q = inward(k, 0.5); props.lamp(root, q[0], q[1], q[2]); lampK.push([q[0], q[1] + 4.9, q[2]]); }
+  // grue portique au bout du quai : pieds côté quai sur le dallage, pieds côté mer sur des piliers
+  const craneK = Math.floor(0.93 * (Q.length - 1)); { const k = craneK, span = 20, q = inward(k, 0.18), ryC = Math.atan2(-dock.oz, dock.ox), cx = q[0] + dock.ox * span / 2, cz = q[2] + dock.oz * span / 2, yC = q[1];
+    const hg = grp(root, cx, yC, cz, ryC); hg.userData.base = yC; hg.add(gantryCrane({ span, h: 22, boom: 14, trolley: span * 0.55, hookY: 9 }));
+    for (const sz of [-5, 5]) add(hg, cyl(1.5, 1.8, yC - dock.bed + 0.5, 14), Mt.quay(), span / 2, -(yC - dock.bed) / 2 + 0.2, sz);
+    show.crane = [cx, yC, cz, ryC, 30, 14, 26]; placed.push({ kind: "grue", x: cx, z: cz, y: yC, w: span + 3, d: 11, ry: ryC, h: 30, surf: "quai", water: true }); }
+  const nearCrane = (k) => Math.abs(k - craneK) < 7;
+  let lampK = []; for (let k = 2; k < Q.length - 2; k += 4) { if (nearCrane(k)) continue; const q = inward(k, 0.06); props.bollard(root, q[0], q[1], q[2], k % 8 === 2); }
+  for (let k = 5; k < Q.length - 3; k += 11) { if (nearCrane(k)) continue; const q = inward(k, 0.5); props.lamp(root, q[0], q[1], q[2]); lampK.push([q[0], q[1] + 4.9, q[2]]); }
   for (let k = 0; k < lampK.length - 1; k++) { const a = lampK[k], b = lampK[k + 1], pts = []; for (let t = 0; t <= 12; t++) { const u = t / 12; pts.push(new THREE.Vector3(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * 1.2, a[2] + (b[2] - a[2]) * u)); }
     add(root, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.025, 4), C("#444"));
     for (let t = 1; t < 12; t++) { const p = pts[t], q = pts[t + 1]; add(root, geo("flag", () => { const s = new THREE.Shape(); s.moveTo(-0.28, 0); s.lineTo(0.28, 0); s.lineTo(0, -0.55); s.closePath(); return new THREE.ShapeGeometry(s); }), mat("flagD" + (t % 5), { color: ["#e63946", "#ffd166", "#06d6a0", "#118ab2", "#ffffff"][t % 5], side: THREE.DoubleSide }), p.x, p.y, p.z, 0, Math.atan2(q.x - p.x, q.z - p.z) + Math.PI / 2, 0); } }
   // accessoires du quai, groupés comme sur un vrai quai de pêche
-  for (let k = 3; k < Q.length - 3; k += 7) { const q = inward(k, 0.3 + R() * 0.3), r = qd(k), kind = Math.floor(R() * 5); if ([0.47, 0.69].some((t) => Math.abs(k - t * (Q.length - 1)) < 5)) continue;
+  for (let k = 3; k < Q.length - 3; k += 7) { const q = inward(k, 0.3 + R() * 0.3), r = qd(k), kind = Math.floor(R() * 5); if ([0.47, 0.69].some((t) => Math.abs(k - t * (Q.length - 1)) < 5) || nearCrane(k)) continue;
     if (kind === 0) { props.crate(root, q[0], q[1], q[2], r, true); props.crate(root, q[0] + Math.sin(r) * 1.1, q[1], q[2] + Math.cos(r) * 1.1, r + 0.1, true); props.crate(root, q[0] + Math.sin(r) * 0.5, q[1] + 0.5, q[2] + Math.cos(r) * 0.5, r - 0.15, false); }
     else if (kind === 1) { props.barrel(root, q[0], q[1], q[2]); props.barrel(root, q[0] + Math.sin(r) * 1.0, q[1], q[2] + Math.cos(r) * 1.0); props.coil(root, q[0] + Math.cos(r) * 1.2, q[1], q[2] - Math.sin(r) * 1.2); }
     else if (kind === 2) { props.pot(root, q[0], q[1], q[2], r); props.pot(root, q[0], q[1] + 0.55, q[2], r + 0.2); props.pot(root, q[0] + Math.sin(r) * 1.2, q[1], q[2] + Math.cos(r) * 1.2, r); }
     else if (kind === 3) { props.ringPost(root, q[0], q[1], q[2], r + Math.PI / 2); props.coil(root, q[0] + Math.sin(r) * 1.0, q[1], q[2] + Math.cos(r) * 1.0); }
     else { props.bench(root, q[0], q[1], q[2], r - Math.PI / 2); props.planter(root, q[0] + Math.sin(r) * 2.0, q[1], q[2] + Math.cos(r) * 2.0, r - Math.PI / 2, FLOW[k % 3]); } }
   [0.47, 0.69].forEach((t, m) => { const k = Math.floor(t * (Q.length - 1)), q = inward(k, 0.42), ry0 = Math.atan2(P[k][0] - Q[k][0], P[k][2] - Q[k][2]), st = grp(root, q[0], q[1], q[2], ry0);
-    st.add(stall({ w: 4, sign: m ? "HUÎTRES" : "POISSONS FRAIS", a: m ? "#2a9d8f" : "#e63946", b: "#ffffff", seed: 21 + m, vendor: m ? { hair: "#6b4a2b", shirt: "#e76f51", skin: "#c68b5e" } : { hat: "#1d3557", moustache: true, shirt: "#3a86ff" } })); show["stall" + m] = [q[0], q[1], q[2], ry0, 5, 4, 4]; });
+    st.add(stall({ w: 4, sign: m ? "HUÎTRES" : "POISSONS FRAIS", a: m ? "#2a9d8f" : "#e63946", b: "#ffffff", seed: 21 + m, vendor: m ? { hair: "#6b4a2b", shirt: "#e76f51", skin: "#c68b5e" } : { hat: "#1d3557", moustache: true, shirt: "#3a86ff" } })); show["stall" + m] = [q[0], q[1], q[2], ry0, 5, 4, 4]; placed.push({ kind: "étal", x: q[0], z: q[2], y: q[1], w: 5, d: 4, ry: ry0, h: 4, surf: "quai" }); });
   // ---- bateaux amarrés (ils flottent et se balancent)
   const boats = [], bspec = [
     { k: 0.16, f: trawler, o: { L: 16, B: 5, H: 3.4, hull: "#d62f2f", name: "LA MOUETTE", seed: 3 } },
@@ -434,7 +443,7 @@ export function portArt(K) {
     { k: 0.58, f: trawler, o: { L: 14, B: 4.6, H: 3.2, hull: "#1d6fb8", band: "#ffffff", gantry: "#ffd166", roof: "#c0392b", name: "BELLE-ÎLE", seed: 5 } },
     { k: 0.8, f: smallBoat, o: { L: 8, hull: "#f4a21d", anti: "#1d3557", sail: "#ffffff" } }];
   bspec.forEach((b, m) => { const k = Math.floor(b.k * (Q.length - 1)), r = qd(k), body = b.f(b.o), baked = bake(body), B0 = b.o.B || 2.8, off = B0 / 2 + 1.0;
-    const x = Q[k][0] + dock.ox * off, z = Q[k][2] + dock.oz * off, holder = grp(group, x, dock.wy, z, r + Math.PI / 2); holder.add(baked); boats.push({ holder, ph: m * 1.7 }); if (m === 0) show.boat = [x, dock.wy, z, r + Math.PI / 2, b.o.L, 5, 8];
+    const x = Q[k][0] + dock.ox * off, z = Q[k][2] + dock.oz * off, holder = grp(group, x, dock.wy, z, r + Math.PI / 2); holder.add(baked); boats.push({ holder, ph: m * 1.7 }); placed.push({ kind: "bateau", x, z, y: dock.wy, w: (b.o.L || 8) + 1, d: (b.o.B || 2.8) + 0.5, ry: r + Math.PI / 2, h: 4, water: true }); if (m === 0) show.boat = [x, dock.wy, z, r + Math.PI / 2, b.o.L, 5, 8];
     props.bollard(root, ...inward(k, 0.06)); const q2 = inward(k, 0.06), pts = [new THREE.Vector3(q2[0], q2[1] + 0.6, q2[2]), new THREE.Vector3((q2[0] + x) / 2, (q2[1] + dock.wy) / 2 - 0.3, (q2[2] + z) / 2), new THREE.Vector3(x - dock.ox * B0 * 0.4, dock.wy + 1.2, z - dock.oz * B0 * 0.4)];
     add(root, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.05, 5), C("#cfa96a")); });
   anim.push((t) => boats.forEach((b) => { b.holder.position.y = dock.wy + Math.sin(t * 1.1 + b.ph) * 0.12; b.holder.rotation.z = Math.sin(t * 0.8 + b.ph) * 0.025; b.holder.rotation.x = Math.sin(t * 0.6 + b.ph) * 0.015; }));
@@ -462,10 +471,12 @@ export function portArt(K) {
     pts.forEach((pp, k) => { if (ok[k]) run.push(pp); else flush(); }); flush();
   for (let i = A + 1; i <= B - 2 && h < maxN;) { const o = Object.assign({ seed: 11 + (h + off0) * 5 }, pal[(h + off0) % pal.length]); if (o.halle && h >= pal.length) { h++; continue; } const j = idx(i); if (!ok[i - A]) { i++; continue; } const s = sideFn(j), ux = rx[j] / hl(j), uz = rz[j] / hl(j), off = HB[j] + SW + o.d / 2;
     const x = px[j] + ux * s * off, z = pz[j] + uz * s * off, ryH = Math.atan2(-ux * s, -uz * s); if (!freeRect(x, z, ryH, o.w + 0.4, o.d + 0.4, 1.5)) { i += 2; continue; }
+    if (footMax(x, z, ryH, o.w + 0.4, o.d + 0.4) > py[j] + 0.3 || footMin(x, z, ryH, o.w + 0.4, o.d + 0.4) < py[j] - 8) { i += 2; continue; } // pas de maison à moitié enterrée dans la colline
+    const PLn = Math.max(8, py[j] - footMin(x, z, ryH, o.w + 2.4, o.d + 2.4) + 1.5); o.plinth = PLn;
     const hs = o.halle ? halle(o) : house(o), hg = grp(root, x, py[j] - 0.02, z, ryH);
-    if (o.halle) { show.halle = [x, py[j], z, ryH, 16, 10, 9]; add(hg, boxUV(o.w + 2, 3.3, o.d + 2, 3), Mt.sidewalk(), 0, -1.65, 0);
+    if (o.halle) { show.halle = [x, py[j], z, ryH, 16, 10, 9]; add(hg, boxUV(o.w + 2, PLn, o.d + 2, 3), Mt.sidewalk(), 0, -PLn / 2, 0);
       [[-5, "MARÉE DU JOUR", "#e63946"], [0, "CRABES & HOMARDS", "#1d4e89"], [5, "COQUILLAGES", "#2a9d8f"]].forEach(([dx, sgn, c], k) => { const st = grp(hg, dx, 0, 0.5, 0); st.add(stall({ w: 3.6, sign: sgn, a: c, b: "#ffffff", seed: 7 + k, vendor: [{ hat: "#1d4e89", moustache: true, shirt: "#2a6f6b" }, { hair: "#d9d0c1", shirt: "#c0392b", skin: "#e8b48c" }, { hat: "#e63946", shirt: "#1d4e89", skin: "#a8714a" }][k] })); });
-      gulls(group, anim, x, py[j] + 16, z, 5); } hs.userData.base = py[j]; hg.add(hs); if (h === 0 && first) show.house = [x, py[j], z, ryH, o.w, o.d, o.floors * 3 + 5]; hg.userData.base = py[j] - 0.02; claim(x, z, Math.max(o.w, o.d) / 2 + 1);
+      gulls(group, anim, x, py[j] + 16, z, 5); } hs.userData.base = py[j]; hg.add(hs); placed.push({ kind: o.halle ? "halle" : "maison", x, z, y: py[j] - 0.02, w: o.w + (o.halle ? 2 : 0.4), d: o.d + (o.halle ? 2 : 0.4), ry: ryH, plinth: PLn - 0.3, h: o.halle ? 9 : o.floors * 3 + 4 }); if (h === 0 && first) show.house = [x, py[j], z, ryH, o.w, o.d, o.floors * 3 + 5]; hg.userData.base = py[j] - 0.02; claim(x, z, Math.max(o.w, o.d) / 2 + 1);
     // terrasse / réverbère / jardinière devant la maison
     const fx = px[j] + ux * s * (HB[j] + 2.6), fz = pz[j] + uz * s * (HB[j] + 2.6);
     if (o.sign === "CAFÉ DU PORT") { for (let k = -1; k <= 1; k++) props.table(root, fx + uz * k * 2.4 * s, py[j], fz - ux * k * 2.4 * s, ["#e63946", "#ffd166", "#2a9d8f"][k + 1]); }
@@ -484,9 +495,22 @@ export function portArt(K) {
     { style: "enduit", floors: 3, w: 7.0, d: 8, wall: "#a9d6e5", shutter: "#f0f0ea" }];
   [-1, 1].forEach((sd, m) => row(dock.B + 6, dock.B + 100, () => sd, pal2, 14, false, m * 3));
   gulls(group, anim, dock.x, dock.wy + 18, dock.z, 7);
+  // ---- tunnel aquarium dans la plongée
+  const lake = (K.waters || []).find((w) => w.kind === "lake"); if (lake) { const tu = aquaTunnel(K, lake, root, show); if (tu) group.add(tu.glass); }
+  // ---- dépôt de conteneurs + grue portique, après le saut au-dessus de l'eau
+  const vz = (K.zones || []).find((z) => z[0] === "vide"), pz0 = (K.zones || []).find((z) => z[0] === "plongee");
+  if (vz && pz0) { const A = vz[2] + 4, B = pz0[1] + 6, RC = rng(77); let nC = 0; const ranges = [[A, B], [pz0[2] - 2, pz0[2] + 60]];
+    for (const [A1, B1] of ranges) for (let i = A1; i <= B1; i += 3) for (const sd of [-1, 1]) for (const row of [0, 1, 2, 3]) { const j = idx(i), ux = rx[j] / hl(j), uz = rz[j] / hl(j), off = HB[j] + 4.5 + row * 3.1;
+      const x = px[j] + ux * sd * off, z = pz[j] + uz * sd * off, ryC = Math.atan2(K.rx ? -uz : 0, ux) , ryA = Math.atan2(px[idx(i + 1)] - px[j], pz[idx(i + 1)] - pz[j]) - Math.PI / 2;
+      if (!freeRect(x, z, ryA, 6.6, 2.9, 1.2) || wetAny(x, z) || footMax(x, z, ryA, 6.8, 3.0) > py[j] + 0.3 || footMin(x, z, ryA, 6.8, 3.0) < py[j] - 4) continue; const hN = 1 + Math.floor(RC() * (row === 0 ? 2 : 3)), y0 = py[j] - 0.05;
+      const PLc = Math.max(6, y0 - footMin(x, z, ryA, 6.8, 3.0) + 1.5); const pad = add(root, boxUV(6.8, PLc, 3.0, 2.2), Mt.quay(), x, y0 - PLc / 2, z, 0, ryA, 0);
+      for (let k = 0; k < hN; k++) { const ct = container(CONT[Math.floor(RC() * CONT.length)], RC() < 0.5); ct.position.set(x, y0 + k * 2.62, z); ct.rotation.y = ryA + (RC() - 0.5) * 0.04; ct.userData.base = y0; root.add(ct); }
+      claim(x, z, 3.2); placed.push({ kind: "conteneurs", x, z, y: y0, w: 6.8, d: 3.0, ry: ryA, h: hN * 2.6, plinth: PLc }); nC++; }
+    show.yard = nC; }
+
   root.userData.base = undefined;
   const baked = bake(root, 70); const lod = []; baked.traverse((o) => { if (o.isMesh) { o.userData.road = false; o.geometry.computeBoundingSphere(); lod.push({ m: o, c: o.geometry.boundingSphere.center.clone(), r: o.geometry.boundingSphere.radius }); } }); group.add(baked);
-  return { show, lod, claims: (x, z, m = 0) => claims.some(([cx, cz, r]) => Math.hypot(cx - x, cz - z) < r + m) };
+  return { show, lod, placed, claims: (x, z, m = 0) => claims.some(([cx, cz, r]) => Math.hypot(cx - x, cz - z) < r + m) };
 }
 
 /* ================= le grand voilier « La Belle Astrid » : vraie coque galbée sous la route ================= */
@@ -511,4 +535,68 @@ export function bigShip(o) { // repère : x = sens de la route (proue en +x), y 
   // figure de proue étoilée et bandeau doré
   add(g, sph(0.9, 12), C("#ffd166"), x0 + LT / 2 - 0.6, top - 1.4, 0);
   g.userData.base = undefined; return bake(g);
+}
+
+/* ================= conteneurs et grue portique ================= */
+const ribs = (c) => tex(256, 64, (g, w, h) => { g.fillStyle = shade(c, 0.8); g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { const gr = g.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, shade(c, 0.75)); gr.addColorStop(0.5, shade(c, 1.08)); gr.addColorStop(1, shade(c, 0.8)); g.fillStyle = gr; g.fillRect(x, 3, 8, h - 6); }
+  g.fillStyle = "rgba(255,255,255,0.18)"; g.fillRect(0, 0, w, 3); g.fillStyle = "rgba(0,0,0,0.2)"; g.fillRect(0, h - 3, w, 3); });
+const CONT = ["#e63946", "#1d6fb8", "#2a9d8f", "#f4a21d", "#7b2cbf", "#e76f51", "#3a86ff", "#06a77d"];
+export function container(c, doors) { // 6,1 × 2,6 × 2,44 m, repère au sol
+  const g = new THREE.Group(), L = 6.1, H = 2.6, W = 2.44, m = mat("ct" + c, { map: T("rb" + c, () => ribs(c)) });
+  add(g, geo("ctBox", () => { const q = new THREE.BoxGeometry(L, H, W), uv = q.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i)); return q; }), m, 0, H / 2, 0);
+  const fr = C(shade(c, 0.6));
+  for (const x of [-L / 2, L / 2]) for (const z of [-W / 2, W / 2]) { add(g, boxUV(0.16, H, 0.16), fr, x, H / 2, z); for (const y of [0.1, H - 0.1]) add(g, boxUV(0.24, 0.2, 0.24), C("#3a3f4a"), x, y, z); }
+  for (const y of [0.05, H - 0.05]) for (const z of [-W / 2, W / 2]) add(g, boxUV(L, 0.12, 0.12), fr, 0, y, z);
+  if (doors) { for (const z of [-0.85, -0.3, 0.3, 0.85]) add(g, cyl(0.035, 0.035, H - 0.3, 5), C("#c9ced6"), L / 2 + 0.06, H / 2, z); add(g, boxUV(0.04, H - 0.2, 0.03), C(shade(c, 0.55)), L / 2 + 0.03, H / 2, 0); }
+  return g;
+}
+export function gantryCrane(o) { // grue portique bleu/jaune : jambes en treillis, flèche, cabine, chariot, câbles, conteneur suspendu
+  const g = new THREE.Group(), span = o.span || 18, H = o.h || 22, depth = 10, Y = "#ffc300", Bl = "#1d4e89", yl = C(Y), bl = C(Bl);
+  const beam = (a, b, r, m) => { const v = new THREE.Vector3().subVectors(b, a), Lb = v.length(), mid = a.clone().add(b).multiplyScalar(0.5); const me = add(g, boxUV(r, Lb, r), m, mid.x, mid.y, mid.z); me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); return me; };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  for (const sx of [-1, 1]) { const x = sx * span / 2;
+    for (const sz of [-1, 1]) { beam(V(x, 0, sz * depth / 2), V(x, H, sz * depth / 2 * 0.6), 0.9, bl); add(g, rbox(2.6, 1.0, 1.6, 0.1), C("#3a3f4a"), x, 0.5, sz * depth / 2); for (const dx of [-0.8, 0.8]) add(g, cyl(0.45, 0.45, 0.5, 12), C("#222"), x + dx, 0.45, sz * depth / 2, Math.PI / 2, 0, 0); }
+    for (let k = 0; k < 5; k++) { const y0 = k * H / 5, y1 = (k + 1) * H / 5, w0 = depth / 2 * (1 - 0.4 * k / 5), w1 = depth / 2 * (1 - 0.4 * (k + 1) / 5); beam(V(x, y0, -w0), V(x, y1, w1), 0.28, yl); beam(V(x, y0, w0), V(x, y1, -w1), 0.28, yl); beam(V(x, y1, -w1), V(x, y1, w1), 0.35, bl); } }
+  // poutre principale + flèche
+  const ext = o.boom || 14;
+  for (const sz of [-1, 1]) { beam(V(-span / 2 - 3, H + 0.5, sz * 1.6), V(span / 2 + ext, H + 0.5, sz * 1.6), 0.8, yl); beam(V(-span / 2 - 3, H + 3.2, sz * 1.6), V(span / 2 + ext * 0.6, H + 3.2, sz * 1.6), 0.45, yl);
+    for (let x = -span / 2 - 3; x < span / 2 + ext * 0.6; x += 3) beam(V(x, H + 0.5, sz * 1.6), V(x + 3, H + 3.2, sz * 1.6), 0.18, yl); }
+  for (let x = -span / 2 - 3; x <= span / 2 + ext; x += 3) beam(V(x, H + 0.5, -1.6), V(x, H + 0.5, 1.6), 0.25, bl);
+  beam(V(span / 2 + ext * 0.6, H + 3.2, 0), V(span / 2 + ext, H + 0.9, 0), 0.3, yl);
+  // machinerie et contrepoids, poulies jaunes
+  add(g, rbox(6, 3.2, 4.4, 0.2), bl, -span / 2 - 1.5, H + 2.4, 0); add(g, rbox(5, 0.4, 4.8, 0.1), C("#f1faee"), -span / 2 - 1.5, H + 4.1, 0);
+  for (const dz of [-1.2, 1.2]) { add(g, cyl(1.1, 1.1, 0.3, 18), yl, -span / 2 + 1.5, H + 4.4, dz, Math.PI / 2, 0, 0); add(g, tor(1.0, 0.12, 16), bl, -span / 2 + 1.5, H + 4.4, dz); }
+  // cabine vitrée
+  const cx = o.cab || span * 0.15; add(g, rbox(2.8, 2.4, 2.6, 0.15), C("#f1faee"), cx, H - 1.3, 0); add(g, boxUV(2.85, 1.0, 2.65), Mt.glass(), cx, H - 1.0, 0); add(g, rbox(3.1, 0.2, 2.9, 0.06), bl, cx, H - 0.05, 0);
+  // chariot, câbles, palonnier, conteneur suspendu
+  const tx = o.trolley || span * 0.35; add(g, rbox(3, 1.2, 3.6, 0.1), C("#e63946"), tx, H - 0.2, 0); const hy = o.hookY || 8;
+  for (const dz of [-0.9, 0.9]) for (const dx of [-0.9, 0.9]) add(g, cyl(0.04, 0.04, H - 0.8 - hy, 4), C("#222"), tx + dx, (H - 0.8 + hy) / 2, dz);
+  add(g, boxUV(6.4, 0.35, 2.6), yl, tx, hy, 0); const ct = container(o.load || "#e63946", true); ct.position.set(tx, hy - 2.8, 0); g.add(ct);
+  // bandes de danger au pied
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let k = 0; k < 4; k++) add(g, boxUV(0.95, 0.25, 0.95), C(k % 2 ? "#111" : Y), sx * span / 2, 1.3 + k * 0.25, sz * depth / 2);
+  return g;
+}
+export function forklift(c = "#ffc300") { const g = new THREE.Group(); add(g, rbox(2.2, 1.0, 1.3, 0.12), C(c), 0, 0.8, 0); add(g, rbox(0.9, 0.9, 1.2, 0.1), C("#333"), -0.6, 1.6, 0);
+  for (const x of [-0.7, 0.7]) for (const z of [-0.65, 0.65]) add(g, cyl(0.32, 0.32, 0.28, 12), C("#222"), x, 0.32, z, Math.PI / 2, 0, 0);
+  for (const z of [-0.5, 0.5]) { add(g, cyl(0.05, 0.05, 2.3, 4), C("#444"), 1.0, 2.1, z); add(g, cyl(0.05, 0.05, 2.3, 4), C("#444"), -0.9, 2.1, z); add(g, boxUV(1.2, 0.08, 0.14), C("#555"), 1.65, 0.35, z); }
+  add(g, boxUV(2.0, 0.08, 1.2), C(c), -0.0, 3.25, 0); add(g, boxUV(0.1, 2.4, 1.0), C("#555"), 1.05, 1.5, 0); add(g, sph(0.12, 6), C("#ff7b00"), -0.4, 3.4, 0); return g; }
+
+/* ================= tunnel aquarium (voûte de verre sous l'eau) ================= */
+export function aquaTunnel(K, r, root, show) {
+  const { n, px, py, pz, at, HB } = K, frameAt = (j) => { const p0 = at(j, 0, 0), pr = at(j, 1, 0), pu = at(j, 0, 1); return { p: p0, R: [pr[0] - p0[0], pr[1] - p0[1], pr[2] - p0[2]], U: [pu[0] - p0[0], pu[1] - p0[1], pu[2] - p0[2]] }; };
+  const under = []; for (let i = r.a - 30; i <= r.b + 30; i++) { const j = ((i % n) + n) % n; if (py[j] + 0.5 < r.wy) under.push(j); } if (under.length < 6) return null;
+  const a = under[0] - 2, b = under[under.length - 1] + 2, NS = 14, Hh = 8.5, glassM = new THREE.MeshLambertMaterial({ color: "#bdf2ff", transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, emissive: new THREE.Color("#0d4f63") });
+  const pos = [], idx = [], ring = (j) => { const f = frameAt(j), W = HB[j] + 0.6, out = []; for (let k = 0; k <= NS; k++) { const t = (k / NS) * Math.PI, d = Math.cos(t) * W, h = Math.sin(t) * Hh + 0.2; out.push([f.p[0] + f.R[0] * d + f.U[0] * h, f.p[1] + f.R[1] * d + f.U[1] * h, f.p[2] + f.R[2] * d + f.U[2] * h]); } return out; };
+  let cnt = 0; for (let i = a; i <= b; i++) { const j = ((i % n) + n) % n; ring(j).forEach((q) => pos.push(...q)); if (i > a) for (let k = 0; k < NS; k++) { const o0 = (cnt - 1) * (NS + 1) + k, o1 = cnt * (NS + 1) + k; idx.push(o0, o1, o0 + 1, o0 + 1, o1, o1 + 1); } cnt++; }
+  const gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); gg.setIndex(idx); gg.computeVertexNormals(); const glass = new THREE.Mesh(gg, glassM); glass.renderOrder = 2; glass.userData.road = false;
+  // arceaux en laiton, bandeau lumineux au sol
+  const ribM = C("#d9a441"), lightM = mat("aqL", { color: "#9ff3ff", emissive: new THREE.Color("#3fd8ff") });
+  for (let i = a; i <= b; i += 4) { const j = ((i % n) + n) % n, pts = ring(j).map((q) => new THREE.Vector3(...q)); add(root, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.22, 5), ribM);
+    [-1, 1].forEach((sd) => { const q = at(j, sd * (HB[j] + 0.3), 0.15); add(root, sph(0.25, 8), lightM, q[0], q[1], q[2]); }); }
+  // portails d'entrée et de sortie : arche de pierre + enseigne
+  [a, b].forEach((i, e) => { const j = ((i % n) + n) % n, pts = ring(j).map((q) => new THREE.Vector3(...q)); add(root, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.9, 8), Mt.stone());
+    const f = frameAt(j), top = [f.p[0] + f.U[0] * (Hh + 1.6), f.p[1] + f.U[1] * (Hh + 1.6), f.p[2] + f.U[2] * (Hh + 1.6)], tx = px[(j + 1) % n] - px[j], tz = pz[(j + 1) % n] - pz[j];
+    add(root, rbox(9, 1.6, 0.3, 0.1), Mt.sign("AQUARIUM", "#0b5d7a", "#bdf2ff"), top[0], top[1], top[2], 0, Math.atan2(-tx, -tz), 0); });
+  if (show) show.tunnel = [px[under[under.length >> 1]], py[under[under.length >> 1]], pz[under[under.length >> 1]], 0, 20, 20, 10];
+  return { glass, a, b };
 }
