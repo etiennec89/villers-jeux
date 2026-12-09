@@ -533,7 +533,7 @@ function startRace(fromLobby) {
   const def = TRACKS[G.track];
   G.T = buildTrack(def, scene);
   scene.background = gradTex(def.sky[0], def.sky[1]);
-  scene.fog = new THREE.Fog(def.fog, 70, def.fogFar);
+  scene.fog = new THREE.Fog(def.fog, 70, def.fogFar); G.fog0 = null;
   hemi.intensity = def.night ? 0.75 : 1.3; sun.intensity = def.night ? 0.6 : 1.6;
   hemi.groundColor.set(def.ground ? def.ground[1] : "#221144");
   const T = G.T;
@@ -757,7 +757,7 @@ function stepKart(k, dt) {
   if (k.roulette > 0) { k.roulette -= dt; if (k.roulette <= 0) { k.item = k.rItem; k.cnt = ITEMS[k.item].c; k.bot.itemT = 0.6 + Math.random() * 3; if (k.human >= 0) { Sound.sfx("get"); buzz(k, [30]); } } else if (k.human >= 0) { k.rTick = (k.rTick || 0) - dt; if (k.rTick <= 0) { k.rTick = 0.055 + Math.max(0, 1.5 - k.roulette) * 0.09; Sound.sfx("tick", { f: 900 + ((k.rN = (k.rN || 0) + 1) % 4) * 220 }); } } }
   if (k.fall > 0) {
     k.fall -= dt; k.fv.y -= 30 * dt; k.fp.addScaledVector(k.fv, dt);
-    if (k.fall <= 0) { k.d = 0; k.psi = 0; k.v = 0; k.h = 2; k.vh = 0; k.inv = 1.5; k.fp = null; }
+    if (k.fall <= 0) { if (k.respawnDist != null) { k.dist = k.respawnDist; k.s = sOf(k.dist); k.respawnDist = null; } k.d = 0; k.psi = 0; k.v = 0; k.h = 2; k.vh = 0; k.inv = 1.5; k.fp = null; }
     worldOf(k); return;
   }
   // après l'arrivée, tout le monde continue à rouler (pilote automatique, sans objets)
@@ -821,7 +821,8 @@ function stepKart(k, dt) {
   }
   // déplacement en coordonnées de piste
   let mv = k.psi; if (onIce && k.spin <= 0) mv += Math.sin(G.t * 3 + k.n) * 0.08;
-  const ds = k.v * Math.cos(mv) * dt;
+  const lenF = Math.max(0.45, Math.min(1.8, T.posAt(k.s + 1, k.d, 0).distanceTo(T.posAt(k.s, k.d, 0)))); // longueur réelle d'un pas de piste à cette position latérale
+  const ds = k.v * Math.cos(mv) * dt / lenF;
   k.psi += T.kyAt(k.s) * ds; // la piste tourne sous le kart : il faut braquer
   k.psi = Math.atan2(Math.sin(k.psi), Math.cos(k.psi));
   k.d += k.v * Math.sin(mv) * dt;
@@ -834,8 +835,12 @@ function stepKart(k, dt) {
       k.fallN = (k.fallN || 0) + 1; worldOf(k); k.fall = 1.6; k.fp = new V3(k.x, k.y, k.z); k.fv = k.T.clone().multiplyScalar(k.v * Math.cos(k.psi)).addScaledVector(k.R, k.v * Math.sin(k.psi) + Math.sign(k.d) * 4);
       k.driftDir = 0; if (k.roulette > 0) k.item = null; if (k.human >= 0) { Sound.sfx("fall"); buzz(k, [300]); }
     }
-  } else if (Math.abs(k.d) > kBAR - 1.2) {
-    const sg = Math.sign(k.d); k.d = (kBAR - 1.2) * sg;
+  } else if (T.gapAt && T.gapAt(k.s)) {
+    // au-dessus du vide : si on n'est pas en l'air, on tombe à l'eau (et on repart après le trou)
+    if (!k.air && k.h <= 0.05 && k.rocket <= 0) { k.fallN = (k.fallN || 0) + 1; worldOf(k); k.fall = 1.4; k.fp = new V3(k.x, k.y, k.z); k.fv = k.T.clone().multiplyScalar(Math.max(4, k.v) * Math.cos(k.psi)); k.driftDir = 0; k.glide = false;
+      let e = k.dist; for (let q = 0; q < 400 && T.gapAt(sOf(e)); q++) e += 2; k.respawnDist = e + 8; if (k.roulette > 0) k.item = null; if (k.human >= 0) { Sound.sfx("fall"); buzz(k, [300]); } }
+  } else if (Math.abs(k.d) > T.BARAt(k.s, Math.sign(k.d)) - 1.2) {
+    const sg = Math.sign(k.d), kb2 = T.BARAt(k.s, sg); k.d = (kb2 - 1.2) * sg;
     if (k.v > 10) { k.v *= 0.6; k.wallN = (k.wallN || 0) + 1; if (k.driftDir) k.wallDN = (k.wallDN || 0) + 1; if (window.VK_wl) VK_wl.push([Math.round(k.s), Math.round(k.v), +k.psi.toFixed(2), sg, k.driftDir, k.human]); if (k.human >= 0) { Sound.sfx("bump"); buzz(k, [40]); } }
     if (Math.sign(k.psi) === sg) k.psi *= 0.6;
   }
@@ -851,8 +856,11 @@ function stepKart(k, dt) {
   T.ramps.forEach((r) => { const a = relS(k.s, r.s); if (a >= 0 && a < (r.glide ? 11 : 7) && Math.abs(k.d) < r.w && !k.air && k.v > 8) {
     if (r.glide) { k.vh = 13 + k.v * 0.08; k.h += 0.8; k.air = true; k.rampAir = true; k.glide = true; k.v = Math.max(k.v, MAXV * 0.95); if (k.human >= 0) { Sound.sfx("glide"); buzz(k, [40, 40, 40]); } }
     else { k.vh = 12 + k.v * 0.2; k.h += 0.5; k.air = true; k.rampAir = true; if (k.human < 0 && Math.random() < 0.65) k.trick = 1; } } });
+  k.under = false;
+  if (T.waters) for (const w of T.waters) { if (w.kind !== "lake") continue; const al = (k.x - w.x) * w.ax + (k.z - w.z) * w.az, ac = (k.x - w.x) * -w.az + (k.z - w.z) * w.ax; if (Math.abs(al) < w.hl && Math.abs(ac) < w.hw && k.y < w.wy - 0.6) { k.under = true; break; } }
+  if (k.under) { if (k.v > MAXV * 0.9 && k.boost <= 0) k.v -= 6 * dt; if (Math.random() < 0.25) spark(k.x, k.y + 1.2, k.z, "#d8f3ff", (Math.random() - 0.5) * 2, 4 + Math.random() * 3, (Math.random() - 0.5) * 2, 0.25, 1.2); }
   if (k.glide && k.air) { k.vh -= 11 * dt; if (k.vh < -4) k.vh = -4; k.v = Math.max(k.v, MAXV * 0.92); const hw = T.halfAt(k.s) * 0.85; k.d = Math.max(-hw, Math.min(hw, k.d)); }
-  else k.vh -= (k.rampAir ? 40 : 60) * dt;
+  else k.vh -= (k.under ? 22 : k.rampAir ? 40 : 60) * dt;
   k.h += k.vh * dt;
   if (k.h <= 0) {
     if (k.air) {
@@ -913,6 +921,8 @@ function collide() {
       else if (bigK(b) && !bigK(a)) hit(a, 1.6);
       else if (a.shrink > 0 && b.shrink <= 0) hit(a, 1.0);
       else if (b.shrink > 0 && a.shrink <= 0) hit(b, 1.0);
+      if (a.U && b.U && a.U.y < 0.82 && b.U.y < 0.82 && G.t - (a.agT || 0) > 0.8 && G.t - (b.agT || 0) > 0.8) { [a, b].forEach((q) => { q.boost = Math.max(q.boost, 0.6); q.agT = G.t; q.spinRot += Math.PI * 2; if (q.human >= 0) Sound.sfx("mini"); }); }
+      if (rearEnd && a.U && a.U.y < 0.82) { /* en anti-gravité on rebondit sans perdre de vitesse */ }
       else if (rearEnd) { const rear = ns > 0 ? a : b, front = ns > 0 ? b : a; if (rear.v > front.v) { rear.v = Math.max(0, front.v - 3); rear.boost = 0; }
         if ((a.human >= 0 || b.human >= 0) && G.t - (a.clonkT || 0) > 0.4 && G.t - (b.clonkT || 0) > 0.4) { Sound.sfx("clonk"); a.clonkT = b.clonkT = G.t; [a, b].forEach((q) => q.human >= 0 && buzz(q, [35])); } }
       else { const avg = (a.v + b.v) / 2; a.v = a.v * 0.85 + avg * 0.15; b.v = b.v * 0.85 + avg * 0.15; if ((a.human >= 0 || b.human >= 0) && G.t - (a.clonkT || 0) > 0.4 && G.t - (b.clonkT || 0) > 0.4) { Sound.sfx("clonk"); a.clonkT = b.clonkT = G.t; [a, b].forEach((q) => q.human >= 0 && buzz(q, [35])); } }
@@ -1236,7 +1246,11 @@ function loop(now) {
     G.karts.forEach((o) => { if (o !== v.k) { const d2 = (o.x - v.cam.position.x) ** 2 + (o.y - v.cam.position.y) ** 2 + (o.z - v.cam.position.z) ** 2; o.mesh.userData.sprite.visible = d2 > 30; } else o.mesh.userData.sprite.visible = true; });
     views.forEach((o) => { if (o !== v && o.k.mesh.userData.tag) o.k.mesh.userData.tag.visible = true; });
     const r = v.rect; renderer.setViewport(r.x, H - r.y - r.h, r.w, r.h); renderer.setScissor(r.x, H - r.y - r.h, r.w, r.h);
+    // caméra sous l'eau : brume bleue
+    let uw = false; const cp = v.cam.position; if (G.T.waters) for (const w of G.T.waters) { if (w.kind !== "lake") continue; const al = (cp.x - w.x) * w.ax + (cp.z - w.z) * w.az, ac = (cp.x - w.x) * -w.az + (cp.z - w.z) * w.ax; if (Math.abs(al) < w.hl + 6 && Math.abs(ac) < w.hw + 6 && cp.y < w.wy) uw = true; }
+    if (uw) { if (!G.fog0) G.fog0 = { c: scene.fog.color.clone(), n: scene.fog.near, f: scene.fog.far }; scene.fog.color.set("#1d6f9a"); scene.fog.near = 4; scene.fog.far = 95; }
     renderer.render(scene, v.cam);
+    if (uw && G.fog0) { scene.fog.color.copy(G.fog0.c); scene.fog.near = G.fog0.n; scene.fog.far = G.fog0.f; }
   });
   hud(dt);
 }
