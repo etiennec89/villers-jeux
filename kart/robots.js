@@ -195,7 +195,7 @@ function calvinPose(r, name, t, o) {
 }
 
 /* ---------- fusion des pièces rigides : un maillage par matière et par segment articulé ---------- */
-function mergeRigid(group) {
+export function mergeRigid(group) {
   const byMat = new Map(), keep = [];
   group.children.slice().forEach((o) => { if (o.isMesh && !o.material.transparent && !(o.material.map && o.material.map.isCanvasTexture && o.material.type === "MeshBasicMaterial")) { if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(o); } else if (o.isGroup || o.isObject3D) keep.push(o); });
   group.children.filter((o) => o.isGroup && o.name === "").forEach((o) => { // sous-groupes sans articulation (carters, sangles) : on les aplatit dans le segment

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Villers Kart — pilote 3D</title>
+<style>html,body{margin:0;background:#f3e6d8;overflow:hidden}</style></head>
+<body><script type="module">
+import * as THREE from "./vendor/three.module.min.js";
+import { GLTFLoader } from "./vendor/GLTFLoader.js";
+const q = new URLSearchParams(location.search), id = q.get("p") || "etienne", W = innerWidth, H = innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color("#f3e6d8");
+scene.add(new THREE.HemisphereLight("#fff4e6", "#b49a84", 1.6)); const sun = new THREE.DirectionalLight("#fff0d8", 2.1); sun.position.set(3, 5, 4); scene.add(sun); const rim = new THREE.DirectionalLight("#cfe0ff", 0.9); rim.position.set(-4, 3, -3); scene.add(rim);
+const cam = new THREE.PerspectiveCamera(24, W / H, 0.01, 50); let root = null;
+new GLTFLoader().load(`pilotes/${id}.glb?v=${Date.now()}`, (g) => { root = g.scene; scene.add(root); root.traverse((o) => { if (o.isMesh && o.material.vertexColors === false && o.geometry.attributes.color) o.material.vertexColors = true; }); const bb = new THREE.Box3().setFromObject(root); window.BB = [bb.min.toArray(), bb.max.toArray()]; window.CEN = bb.getCenter(new THREE.Vector3()); window.SZ = bb.getSize(new THREE.Vector3()).length(); window.ready = true; });
+window.view = (deg, f = 2.2, dh = 0.1, ty) => { const a = deg * Math.PI / 180, c = window.CEN.clone(), d = window.SZ * f; if (ty != null) c.y = ty; cam.position.set(c.x + Math.cos(a) * d, c.y + dh * d, c.z + Math.sin(a) * d); cam.lookAt(c); r.render(scene, cam); return window.BB; };
+</script></body></html>
