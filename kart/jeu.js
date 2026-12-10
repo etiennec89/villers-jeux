@@ -1,6 +1,7 @@
 /* Villers Kart : écran principal (course, écran partagé, bots, objets). */
 import * as THREE from "./vendor/three.module.min.js";
 import { TRACKS, buildTrack } from "./tracks.js";
+import { mountRig, calvinForGame as buildCalvin } from "./robots.js";
 
 /* ================= données ================= */
 const PEOPLE = [
@@ -9,11 +10,11 @@ const PEOPLE = [
   ["anatole", "Anatole", "#ef233c"], ["aurelien", "Aurélien", "#8ac926"], ["lucie", "Lucie", "#ffca3a"], ["cyprien", "Cyprien", "#6a4c93"],
   ["guillaume", "Guillaume", "#1982c4"], ["ihab", "Ihab", "#ff924c"], ["benoit", "Benoît", "#52b788"], ["simon", "Simon", "#c9184a"],
   ["theophane", "Théophane", "#4361ee"], ["alix", "Alix", "#f72585"], ["ranto", "Ranto", "#06d6a0"],
-  ["dorian", "Dorian", "#bc6c25"], ["guillaumep", "Guillaume P.", "#588157"], ["malcolm", "Malcolm", "#e9c46a"]
+  ["dorian", "Dorian", "#bc6c25"], ["guillaumep", "Guillaume P.", "#588157"], ["malcolm", "Malcolm", "#e9c46a"], ["calvin", "Calvin", "#b6e000"]
 ].map(([id, name, color]) => ({ id, name, color, img: "persos/" + id + ".webp" }));
 const PBY = Object.fromEntries(PEOPLE.map((p) => [p.id, p]));
 // garage (esthétique) : carrosserie, roues, aile de vol
-const BODIES = ["classique", "bolide", "buggy", "savon"], WHEELS = ["standard", "monstre", "fines", "ballon", "bois"], GLIDERS = ["delta", "parapente", "parasol", "planeur"];
+const BODIES = ["classique", "bolide", "buggy", "savon", "eve", "atalante"], MOUNTS = new Set(["eve", "atalante"]), WHEELS = ["standard", "monstre", "fines", "ballon", "bois"], GLIDERS = ["delta", "parapente", "parasol", "planeur"];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const cfgOk = (c) => ({ b: BODIES.includes(c && c.b) ? c.b : "classique", w: WHEELS.includes(c && c.w) ? c.w : "standard", g: GLIDERS.includes(c && c.g) ? c.g : "delta" });
 const SLOTC = ["#e63946", "#3a86ff", "#2bb24c", "#ff9f1c"];
@@ -127,7 +128,7 @@ function menu(a, v, key) {
 
 /* ================= accueil ================= */
 const ctrlURL = () => location.href.replace(/[^/]*([?#].*)?$/, "") + "manette.html?r=" + room;
-const CFGNAME = { b: { classique: "Classique", bolide: "Bolide", buggy: "Buggy", savon: "Caisse à savon" }, w: { standard: "Standard", monstre: "Monstre", fines: "Fines", ballon: "Ballon", bois: "Bois" }, g: { delta: "Aile delta", parapente: "Parapente", parasol: "Parasol", planeur: "Planeur" } };
+const CFGNAME = { b: { classique: "Classique", bolide: "Bolide", buggy: "Buggy", savon: "Caisse à savon", eve: "Eve (monture)", atalante: "Atalante (monture)" }, w: { standard: "Standard", monstre: "Monstre", fines: "Fines", ballon: "Ballon", bois: "Bois" }, g: { delta: "Aile delta", parapente: "Parapente", parasol: "Parasol", planeur: "Planeur" } };
 const STEPTXT = ["Choisit son kart (1/3)", "Choisit ses roues (2/3)", "Choisit son aile (3/3)", "Prêt ✓"];
 function slotText(s) { return !s ? "En attente…" : !s.char ? "Choisit son pilote…" : s.kb ? "Prêt ✓ (clavier)" : s.step == null ? "Valide son pilote…" : STEPTXT[s.step]; }
 function updSlotText(i) { const e = document.querySelector('.slot[data-i="' + i + '"] .st'); const s = G.slots[i]; if (e) e.textContent = slotText(s); const c = document.querySelector('.slot[data-i="' + i + '"] .cfg'); if (c && s && s.cfg) c.textContent = CFGNAME.b[s.cfg.b] + " · " + CFGNAME.w[s.cfg.w] + " · " + CFGNAME.g[s.cfg.g]; }
@@ -204,8 +205,9 @@ function previewTick(t) {
     let K = PV.karts[i];
     if (!K || K.key !== key) { if (K) PV.scene.remove(K.g); const g = makeKart(PBY[s.char], -1, s.cfg); g.userData.shadow = null; if (s.step === 2) { g.userData.glider.visible = true; g.userData.glider.scale.setScalar(0.8); } K = PV.karts[i] = { key, g }; PV.scene.add(g); }
     Object.values(PV.karts).forEach((o) => (o.g.visible = o === K));
-    const far = s.step === 2; PV.cam.position.set(0, far ? 5.4 : 3.4, far ? 12.5 : 7.6); PV.cam.lookAt(0, far ? 3.0 : 1.55, 0);
+    const far = s.step === 2, tall = MOUNTS.has(cfgOk(s.cfg).b); PV.cam.position.set(0, far || tall ? 6.0 : 3.4, far ? 12.5 : tall ? 15.5 : 7.6); PV.cam.lookAt(0, far ? 3.0 : tall ? 2.6 : 1.55, 0);
     K.g.rotation.y = t * 0.7 + i; K.g.userData.wheels.forEach((w) => (w.children[0].rotation.z -= 0.03));
+    if (K.g.userData.rig) K.g.userData.rig.drive({ v: 6, air: false }, 1 / 60); if (K.g.userData.cal && !K.g.userData.rig) K.g.userData.cal.pose("wave", t, { seated: true });
     PV.r.render(PV.scene, PV.cam);
     const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); x.drawImage(PV.r.domElement, 0, 0);
   });
@@ -333,8 +335,11 @@ function makeKart(p, slot, cfg) {
   const tube = (a, b2, r, m) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b2), L = A.distanceTo(B); const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), m); t.position.copy(A).add(B).multiplyScalar(0.5); t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); body.add(t); return t; };
   const exhaust = (x, y) => [-0.35, 0.35].forEach((z) => { const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.7, 10), metal); ex.rotation.z = Math.PI / 2 + 0.25; ex.position.set(x, y, z); body.add(ex); });
   const wheelSt = (x, y) => { const sw = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 6, 14), black); sw.position.set(x, y, 0); sw.rotation.y = Math.PI / 2; sw.rotation.x = 0.5; body.add(sw); };
-  let seatX = -0.45, seatY = 0.95;
-  if (cfg.b === "bolide") {
+  let seatX = -0.45, seatY = 0.95, rig = null;
+  if (MOUNTS.has(cfg.b)) { // monture robotique Wandercraft : la structure d'exosquelette et ses jambes remplacent châssis et roues
+    rig = mountRig(cfg.b, 2.0); body.add(rig.root); seatX = rig.seatPos.x + 0.06; seatY = rig.seatPos.y;
+    const accent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.5), paint); accent.position.set(0.28, 2.18, 0); body.add(accent); // repère couleur du joueur sur la ceinture
+  } else if (cfg.b === "bolide") {
     box(4.2, 0.2, 2.0, black, 0.1, 0.4, 0);
     mesh(new THREE.CapsuleGeometry(0.42, 2.9, 6, 14), paint, 0.3, 0.62, 0, 1, 0.8, 1.7, 0, 0, Math.PI / 2);
     mesh(new THREE.ConeGeometry(0.55, 1.6, 14), paint, 2.55, 0.55, 0, 1.2, 1, 0.55, 0, 0, -Math.PI / 2);
@@ -373,26 +378,33 @@ function makeKart(p, slot, cfg) {
     wheelSt(0.55, 1.25);
   }
   // roues
-  const W = WHEELDEF[cfg.w], lift = W.lift;
+  const W = WHEELDEF[cfg.w], lift = rig ? 0 : W.lift;
   body.position.y = lift;
   const wheels = [];
-  [[1.55, 1.08, 0], [1.55, -1.08, 0], [-1.25, 1.12, 1], [-1.25, -1.12, 1]].forEach(([x, z, b]) => {
+  if (!rig) [[1.55, 1.08, 0], [1.55, -1.08, 0], [-1.25, 1.12, 1], [-1.25, -1.12, 1]].forEach(([x, z, b]) => {
     const r = b ? W.rb : W.rf, w = new THREE.Group(); w.add(wheelMesh(b, cfg.w, col)); w.userData.r = r;
     w.position.set(x, r - lift, z * (1 + (W.wb - 0.6) * (b ? 0.55 : 0.45))); body.add(w); wheels.push(w);
   });
   // aile de vol (repliée tant qu'on ne vole pas)
-  const glider = makeGlider(cfg.g, col, dark); glider.visible = false; glider.position.set(-0.5, 3.7 + lift, 0); g.add(glider);
-  const sm = new THREE.SpriteMaterial({ map: TEX[p.id], transparent: true, alphaTest: 0.08 });
-  const sp = new THREE.Sprite(sm); sp.center.set(0.5, 0.08);
-  const im = TEX[p.id].image, asp = im && im.width ? im.width / im.height : 1.27; let sw = 2.65, sh = 2.65 / asp; if (sh > 2.75) { sh = 2.75; sw = sh * asp; }
-  sp.scale.set(sw, sh, 1); sp.position.set(seatX, seatY + lift, 0); g.add(sp);
+  const glider = makeGlider(cfg.g, col, dark); glider.visible = false; glider.position.set(rig ? -0.3 : -0.5, (rig ? 5.0 : 3.7) + lift, 0); g.add(glider);
+  let sp, cal = null;
+  if (p.id === "calvin") { // Calvin est un vrai robot 3D, pas un buste : assis au volant, ou debout dans la monture
+    cal = buildCalvin(); sp = cal.root;
+    if (rig) { cal.root.scale.setScalar(2.0); rig.body.add(cal.root); rig.rider = cal; }
+    else { cal.root.scale.setScalar(2.6); cal.pose("drive", 0, { snap: true }); cal.root.position.set(seatX + 0.78, seatY + lift - 0.93 * 2.6 + 0.12, 0); body.add(cal.root); }
+  } else {
+    const sm = new THREE.SpriteMaterial({ map: TEX[p.id], transparent: true, alphaTest: 0.08 });
+    sp = new THREE.Sprite(sm); sp.center.set(0.5, 0.08);
+    const im = TEX[p.id].image, asp = im && im.width ? im.width / im.height : 1.27, base = rig ? 2.1 : 2.65; let sw = base, sh = base / asp; if (sh > base * 1.04) { sh = base * 1.04; sw = sh * asp; }
+    sp.scale.set(sw, sh, 1); sp.position.set(seatX, seatY + lift, 0); g.add(sp);
+  }
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(2.1, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.rotation.order = "YXZ";
   let tag = null;
-  if (slot >= 0) { tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex("J" + (slot + 1), SLOTC[slot]), depthTest: false })); tag.scale.set(2.4, 1.2, 1); tag.position.y = 4.6; tag.renderOrder = 5; g.add(tag); }
+  if (slot >= 0 || cal) { const txt = slot >= 0 ? "J" + (slot + 1) + (cal ? " Calvin" : "") : "Calvin"; tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(txt, slot >= 0 ? SLOTC[slot] : "#4a5a10"), depthTest: false })); tag.scale.set(cal ? 3.6 : 2.4, cal ? 1.2 : 1.2, 1); tag.position.y = rig ? 5.4 : 4.6; tag.renderOrder = 5; g.add(tag); }
   const flame = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.2, 10), new THREE.MeshBasicMaterial({ color: "#ffb703", transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending }));
-  flame.rotation.z = Math.PI / 2; flame.position.set(-3.0, 1.0, 0); flame.visible = false; body.add(flame);
-  g.userData = { body, wheels, sprite: sp, shadow, tag, flame, paint, glider };
+  flame.rotation.z = Math.PI / 2; flame.position.set(rig ? -1.0 : -3.0, rig ? 2.4 : 1.0, 0); flame.visible = false; body.add(flame);
+  g.userData = { body, wheels, sprite: sp, shadow, tag, flame, paint, glider, rig, cal };
   return g;
 }
 function makeGlider(type, col, dark) {
@@ -710,6 +722,7 @@ const bigK = (k) => k.star > 0 || k.rocket > 0 || k.giant > 0;
 
 /* ---------- pilotage ---------- */
 function controlFor(k, dt) {
+  if (k.human >= 0 && !k.finished && window.VK_autopilot) return botControl(k, dt); // tests automatiques : pilote auto sans finir la course
   if (k.human >= 0 && !k.finished) {
     const s = G.slots[k.human];
     if (s && !s.gone) {
@@ -1077,6 +1090,9 @@ function visual(k, dt) {
   // roues : rotation selon la vitesse réelle (immobiles à l'arrêt), roues avant braquées selon la direction
   u.wheels.forEach((w, i) => { w.children[0].rotation.z -= (k.air ? k.v * 0.6 : k.v) * dt / (w.userData.r || 0.7);
     if (i < 2) { const want = -0.45 * Math.max(-1, Math.min(1, k.driftDir ? k.driftDir * 0.8 : (k.steerS || 0))); w.rotation.y += (want - w.rotation.y) * Math.min(1, dt * 12); } });
+  // robots : les jambes de la monture suivent la vitesse ; Calvin conduit, et salue avec sa pince au départ et à l'arrivée
+  if (u.rig) u.rig.drive(k, dt);
+  if (u.cal && !u.rig) { const hello = G.phase === "count" || G.phase === "intro" || k.finished; u.cal.pose(hello ? "wave" : "drive", G.t, { steer: k.steerS || 0, seated: true }); }
   if (k.star > 0) { tmpC.setHSL((G.t * 2) % 1, 1, 0.55); u.paint.emissive.copy(tmpC); } else u.paint.emissive.setRGB(0, 0, 0);
   u.flame.visible = k.boost > 0 || k.rocket > 0; if (u.flame.visible) u.flame.scale.set(1, 0.8 + Math.random() * 0.6, 1);
   if (k.spin <= 0 && k.spinRot) k.spinRot = 0;
@@ -1141,7 +1157,8 @@ function cameraFor(v, dt) {
     const w2 = k.fp.clone().addScaledVector(fh, -12); w2.y = Math.max(w2.y, k.fp.y) + 9; v.cp.lerp(w2, 1 - Math.exp(-dt * 4)); v.cu.set(0, 1, 0);
     cam.position.copy(v.cp); cam.up.set(0, 1, 0); cam.lookAt(k.fp); return; }
   const b = kartBasis(k, k.driftDir * 0.15);
-  const back = (k.boost > 0 || k.rocket > 0 ? 10.8 : 9.4) * (k.giant > 0 ? 1.4 : 1), upH = 3.7 * (k.giant > 0 ? 1.4 : 1);
+  const tallK = k.mesh && k.mesh.userData.rig ? 1 : 0; // montures robotiques (4 m) : caméra un peu plus haute et plus reculée pour voir la route par-dessus le dossier
+  const back = (k.boost > 0 || k.rocket > 0 ? 10.8 : 9.4) * (k.giant > 0 ? 1.4 : 1) + tallK * 1.6, upH = 3.7 * (k.giant > 0 ? 1.4 : 1) + tallK * 2.2;
   // cap de caméra lissé : on suit la direction du kart sans tourbillonner (dérapage, tête-à-queue)
   const tgtPsi = k.spin > 0 ? (v.psi || 0) : k.psi * 0.85; v.psi = (v.psi == null ? tgtPsi : v.psi + (tgtPsi - v.psi) * Math.min(1, dt * 4));
   const T0 = G.T, sC = k.s - back * Math.cos(v.psi), lim = T0.BARAt(T0.wrapS(sC)) - 0.8;

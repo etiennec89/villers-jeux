@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Villers Kart — vitrine Wandercraft</title>
+<style>html,body{margin:0;background:#f3e6d8;overflow:hidden;font-family:Arial,sans-serif}#t{position:fixed;top:10px;width:100%;text-align:center;color:#13235a;font:bold 34px Arial}</style></head>
+<body><div id="t"></div>
+<script type="module">
+import * as THREE from "./vendor/three.module.min.js";
+import { buildEve, buildAtalante, buildCalvin, optimise } from "./robots.js";
+const q = new URLSearchParams(location.search), which = q.get("m") || "eve", W = innerWidth, H = innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: q.has("alpha") }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace;  document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); if (!q.has("alpha")) scene.background = new THREE.Color("#f3e6d8"); else document.documentElement.style.background = document.body.style.background = "transparent";
+scene.add(new THREE.HemisphereLight("#fff4e6", "#b49a84", 1.9)); const sun = new THREE.DirectionalLight("#fff0d8", 2.2); sun.position.set(3, 5, 4); scene.add(sun); const rim = new THREE.DirectionalLight("#cfe0ff", 0.9); rim.position.set(-4, 3, -3); scene.add(rim);
+const raw = which === "atalante" ? buildAtalante() : which === "calvin" ? buildCalvin() : buildEve(); let before = 0; raw.root.traverse((o) => { if (o.isMesh) before++; }); const rig = q.has("raw") ? raw : optimise(raw); window.meshes = [before, rig.meshes]; scene.add(rig.root);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1.2, 40), new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.12 })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.001; scene.add(floor);
+const cam = new THREE.PerspectiveCamera(q.has("alpha") ? 24 : 28, W / H, 0.05, 50);
+document.getElementById("t").textContent = q.has("notitle") ? "" : rig.name;
+window.view = (deg, pose, t = 0, ph = 0, amp = 0, air = false, h = 0.95, dist = 4.6) => {
+  const a = deg * Math.PI / 180; cam.position.set(Math.cos(a) * dist, h + 0.25, Math.sin(a) * dist); cam.lookAt(0, h, 0);
+  if (rig.pose) rig.pose(pose || "idle", t, { snap: true }); if (rig.update) rig.update(ph, amp, air); for (let i = 0; i < 8; i++) { if (rig.update) rig.update(ph, amp, air); if (rig.pose) rig.pose(pose || "idle", t, { snap: true }); }
+  r.render(scene, cam); return true; };
+window.ready = true;
+</script></body></html>

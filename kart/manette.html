@@ -119,7 +119,7 @@ html, body { position:fixed; inset:0; overflow:hidden; }
 <script src="net.js"></script>
 <script>
 "use strict";
-const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"]];
+const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"],["calvin","Calvin"]];
 const NAME = Object.fromEntries(PEOPLE);
 const EMO = { banane:"🍌", banane3:"🍌", vert:"🟢", vert3:"🟢", rouge:"🔴", rouge3:"🔴", bleu:"🔵", turbo:"🔥", turbo3:"🔥", etoile:"⭐", eclair:"⚡", bombe:"💣", encre:"🦑", fusee:"🚀", turboOr:"✨", boomerang:"🪃", feu:"☄️", klaxon:"📯", fausse:"🎁", geant:"💪", "?":"❔" };
 const $ = (s) => document.querySelector(s);
@@ -132,7 +132,7 @@ const inp = { t: "in", s: 0, y: 0, a: 0, b: 0, d: 0, i: 0, ih: 0, tk: 0, auto: S
 addEventListener("keydown", (e) => { const k = e.key || e.code; if (/^(AudioVolume(Up|Down)|VolumeUp|VolumeDown|MediaPlayPause|MediaTrackNext)$/.test(k)) { e.preventDefault(); if (e.repeat) return; inp.i++; inp.ih = 1; if (typeof send === "function") send(true); } });
 addEventListener("keyup", (e) => { const k = e.key || e.code; if (/^(AudioVolume(Up|Down)|VolumeUp|VolumeDown|MediaPlayPause|MediaTrackNext)$/.test(k)) { e.preventDefault(); inp.ih = 0; if (typeof send === "function") send(true); } });
 /* garage : carrosserie, roues, aile (esthétique) */
-const GARAGE = [["b", "Kart", [["classique", "🏎️ Classique"], ["bolide", "🚀 Bolide"], ["buggy", "🛻 Buggy"], ["savon", "📦 Caisse à savon"]]],
+const GARAGE = [["b", "Véhicule", [["classique", "🏎️ Classique"], ["bolide", "🚀 Bolide"], ["buggy", "🛻 Buggy"], ["savon", "📦 Caisse à savon"], ["eve", "🦿 Eve · monture"], ["atalante", "🦾 Atalante · monture"]]],
   ["w", "Roues", [["standard", "⚫ Standard"], ["monstre", "🛞 Monstre"], ["fines", "➖ Fines"], ["ballon", "🎈 Ballon"], ["bois", "🪵 Bois"]]],
   ["g", "Aile", [["delta", "🔺 Delta"], ["parapente", "🪂 Parapente"], ["parasol", "⛱️ Parasol"], ["planeur", "✈️ Planeur"]]]];
 S.cfg = Object.assign({ b: "classique", w: "standard", g: "delta" }, JSON.parse(localStorage.getItem("vk_cfg") || "{}"));
