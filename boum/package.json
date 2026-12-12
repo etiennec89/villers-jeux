@@ -1,0 +1,9 @@
+{
+  "name": "villers-boum",
+  "private": true,
+  "type": "module",
+  "description": "Villers Boum ! Ce fichier sert seulement aux tests dans Node (npm test) ; le jeu n'a ni dépendance ni build.",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

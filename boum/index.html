@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Villers Boum !</title>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root { --bleu:#1d3557; --jaune:#ffcc00; --rouge:#e63946; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html,body { margin:0; height:100%; overflow:hidden; background:#000; font-family:"Nunito",system-ui,sans-serif; color:#fff; user-select:none; }
+#gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
+.F { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; letter-spacing:1px; }
+.ombre { -webkit-text-stroke:2px #102040; paint-order:stroke fill; text-shadow:0 4px 0 #102040, 0 6px 12px #0007; }
+button { font:inherit; cursor:pointer; border:0; border-radius:14px; padding:10px 18px; background:var(--jaune); color:var(--bleu); font-weight:900; font-size:20px; box-shadow:0 5px 0 #b38f00; }
+button:disabled { opacity:.4; cursor:default; }
+button.sec { background:#fff; box-shadow:0 5px 0 #aab; }
+
+/* salle d'attente */
+#salle { position:fixed; inset:0; background:linear-gradient(160deg,#2bb3ff,#1d3557); display:grid; grid-template-columns:minmax(300px,30%) 1fr; gap:24px; padding:3vh 3vw; }
+#salle h1 { font-size:clamp(40px,6vw,86px); margin:0 0 8px; color:var(--jaune); }
+.panneau { background:#0003; border-radius:22px; padding:18px; }
+#qr { width:min(32vh,300px); height:min(32vh,300px); border-radius:14px; background:#fff; border:6px solid var(--bleu); display:block; margin:8px auto; }
+#code { font-size:56px; color:var(--jaune); display:block; text-align:center; }
+#url { font-size:13px; opacity:.7; text-align:center; word-break:break-all; }
+.outils { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; align-items:center; }
+#joueurs { display:flex; flex-wrap:wrap; gap:12px; align-content:flex-start; overflow:auto; max-height:72vh; }
+#go { font-size:34px; padding:14px 34px; margin-top:16px; }
+.aide { opacity:.85; font-size:15px; margin-top:10px; line-height:1.4; }
+
+/* cartes joueurs (salle et colonnes de jeu) */
+.carte { position:relative; width:118px; background:#fff; color:#111; border-radius:16px; padding:8px 6px 6px; text-align:center; border:5px solid var(--c); box-shadow:0 4px 0 #0004; }
+.carte img, .carte .init { width:78px; height:78px; border-radius:50%; object-fit:cover; display:block; margin:0 auto; background:#eee; font-size:44px; line-height:78px; font-weight:900; border:4px solid var(--c); }
+.carte .nom { font-weight:900; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.carte .num { position:absolute; top:-10px; left:-10px; width:34px; height:34px; line-height:34px; background:var(--c); color:#111; font-weight:900; border:3px solid #111; font-size:18px; }
+.forme-rond { border-radius:50%; } .forme-carre { border-radius:4px; }
+.forme-triangle { clip-path:polygon(50% 0,100% 100%,0 100%); border:0; line-height:42px; height:38px; }
+.forme-etoile { clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); border:0; }
+.carte .lien { position:absolute; top:-8px; right:-6px; font-size:18px; }
+.carte .x { position:absolute; top:-10px; right:-10px; padding:0 8px; font-size:14px; background:var(--rouge); color:#fff; box-shadow:none; }
+.carte.off { opacity:.45; }
+
+/* en jeu */
+#hud { position:fixed; inset:0; pointer-events:none; }
+.col { position:absolute; top:12px; bottom:12px; width:11vw; display:flex; flex-direction:column; gap:8px; align-items:center; overflow:hidden; }
+#colG { left:1vw; } #colD { right:1vw; }
+.col .carte { width:min(10vw,118px); transform:scale(.9); }
+.col .carte.mort { filter:grayscale(1); opacity:.45; }
+.col .carte::after { content:attr(data-tues); position:absolute; bottom:-6px; right:-6px; background:#111; color:#fff; border-radius:10px; padding:0 6px; font-size:14px; }
+#chrono { position:absolute; top:10px; left:50%; transform:translateX(-50%); font-size:44px; }
+#decompte { position:absolute; top:40%; left:50%; transform:translate(-50%,-50%); font-size:min(22vw,220px); color:var(--jaune); }
+#fil { position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column-reverse; gap:6px; align-items:center; }
+.info { background:#000b; padding:6px 16px; border-radius:12px; font-weight:900; font-size:22px; }
+#fin { position:fixed; inset:0; background:#0009; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; }
+#finTitre { font-size:clamp(36px,6vw,80px); color:var(--jaune); margin:0; text-align:center; }
+#finPhoto .carte { transform:scale(1.4); margin:30px; }
+#classement { display:grid; grid-template-columns:repeat(2, minmax(220px, 1fr)); gap:6px 24px; font-size:22px; }
+.ligne { display:flex; gap:10px; background:#fff1; border-left:8px solid var(--c); padding:4px 10px; border-radius:8px; }
+.ligne span { flex:1; }
+#f3 { position:fixed; top:10px; left:50%; transform:translateX(-50%); background:#000d; padding:12px 16px; border-radius:12px; font-size:15px; z-index:10; }
+#f3 td, #f3 th { padding:2px 10px; text-align:left; }
+#statut { position:fixed; bottom:6px; right:12px; font-size:12px; opacity:.6; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="salle">
+  <div class="panneau">
+    <h1 class="F ombre">Villers Boum !</h1>
+    <div class="F">Scannez pour jouer</div>
+    <img id="qr" alt="QR code de la manette">
+    <span class="note">ou code de salle</span> <span id="code" class="F"></span>
+    <div id="url"></div>
+    <div class="aide">Ordinateur branché à la télé, en plein écran (F11). Le premier téléphone connecté peut lancer la partie.</div>
+  </div>
+  <div class="panneau" style="display:flex;flex-direction:column">
+    <div class="F" style="font-size:28px"><span id="nb">0 joueur</span></div>
+    <div id="joueurs"></div>
+    <div class="outils">
+      <button class="sec" id="plusBot">+ 1 bot</button>
+      <button class="sec" id="plus5">+ 5 bots</button>
+      <label>Niveau des bots
+        <select id="niveau"><option value="0">facile</option><option value="1" selected>moyen</option><option value="2">fort</option></select></label>
+      <button class="sec" id="clav">+ joueur clavier</button>
+    </div>
+    <div class="aide">Clavier 1 : flèches + Espace. Clavier 2 : Z Q S D + E. Entrée lance la manche, Échap revient ici, F3 affiche la latence.</div>
+    <div><button id="go" class="F">C'EST PARTI !</button></div>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <div class="col" id="colG"></div><div class="col" id="colD"></div>
+  <div id="chrono" class="F ombre"></div>
+  <div id="decompte" class="F ombre" hidden></div>
+  <div id="fil"></div>
+</div>
+<div id="fin" hidden>
+  <h2 id="finTitre" class="F ombre"></h2>
+  <div id="finPhoto"></div>
+  <div id="classement"></div>
+  <div class="aide">Entrée (ou le premier téléphone) : manche suivante · Échap : salle d'attente</div>
+</div>
+<div id="f3" hidden></div>
+<div id="statut"></div>
+
+<script src="../kart/config.js"></script>
+<script src="../kart/vendor/supabase.js"></script>
+<script src="../commun/net2.js"></script>
+<script src="../kart/music.js"></script>
+<script type="module" src="jeu.js"></script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d3557">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Manette · Villers Boum !</title>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+[hidden] { display:none !important; }
+html,body { margin:0; height:100%; overflow:hidden; background:#1d3557; color:#fff; font-family:"Nunito",system-ui,sans-serif; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+.F { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; letter-spacing:1px; }
+.ecran { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; padding:16px; gap:12px; overflow:auto; }
+h1 { color:#ffcc00; margin:6px 0; font-size:34px; text-align:center; }
+button { font:inherit; font-weight:900; border:0; border-radius:14px; padding:12px 18px; background:#ffcc00; color:#1d3557; font-size:20px; box-shadow:0 5px 0 #b38f00; }
+input { font:inherit; font-size:24px; padding:10px; border-radius:12px; border:0; width:220px; text-align:center; text-transform:uppercase; }
+.grille { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:10px; width:100%; max-width:720px; }
+.perso { background:#fff; color:#111; border-radius:14px; padding:6px; text-align:center; font-weight:900; font-size:14px; border:0; box-shadow:0 4px 0 #0004; }
+.perso img { width:64px; height:64px; border-radius:50%; object-fit:cover; display:block; margin:0 auto 4px; }
+.perso.pris { opacity:.3; }
+.moi { display:flex; align-items:center; gap:14px; background:#fff; color:#111; padding:10px 18px; border-radius:18px; border:6px solid var(--c); }
+.moi img { width:72px; height:72px; border-radius:50%; object-fit:cover; }
+.moi .n { font-size:40px; }
+
+/* la manette (paysage) */
+#pad { position:fixed; inset:0; background:var(--c); touch-action:none; overflow:hidden; }
+#pad::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#0000 0,#0000 50%,#0002 50%); }
+#gauche, #droite { position:absolute; top:0; bottom:0; width:50%; }
+#gauche { left:0; } #droite { right:0; }
+#base { position:absolute; width:150px; height:150px; margin:-75px 0 0 -75px; border-radius:50%; background:#0003; border:4px solid #fff8; display:none; }
+#bout { position:absolute; width:70px; height:70px; margin:-35px 0 0 -35px; border-radius:50%; background:#fffd; display:none; }
+.fleches { position:absolute; inset:0; display:grid; place-items:center; font-size:30px; color:#fff8; pointer-events:none; }
+#bombe { position:absolute; right:7vw; top:50%; transform:translateY(-50%); width:min(42vh,190px); height:min(42vh,190px); border-radius:50%; background:#1b1b1b; border:8px solid #fff; display:grid; place-items:center; font-size:30px; color:#fff; pointer-events:none; transition:transform .05s; }
+#bombe.appui { transform:translateY(-50%) scale(.9); background:#000; }
+#haut { position:absolute; top:8px; left:0; right:0; display:flex; justify-content:center; gap:10px; align-items:center; pointer-events:none; }
+#haut > * { pointer-events:auto; }
+.badge { background:#fff; color:#111; border-radius:14px; padding:4px 12px; font-weight:900; display:flex; gap:8px; align-items:center; font-size:18px; }
+.badge img { width:34px; height:34px; border-radius:50%; object-fit:cover; }
+#ou { padding:6px 12px; font-size:16px; }
+#lat { font-size:13px; background:#0006; color:#fff; }
+#voile { position:absolute; inset:0; background:#000a; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; font-size:26px; padding:20px; }
+#flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .25s; }
+#tourner { position:fixed; inset:0; background:#1d3557; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; z-index:9; padding:20px; }
+@media (orientation:portrait) { body.enJeu #tourner { display:flex; } }
+#toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#000c; padding:10px 18px; border-radius:12px; display:none; z-index:20; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="pad" hidden>
+  <div id="gauche"><div class="fleches">⇦ ⇧ ⇩ ⇨</div></div>
+  <div id="droite"></div>
+  <div id="base"></div><div id="bout"></div>
+  <div id="bombe" class="F">BOUM</div>
+  <div id="haut"><div class="badge" id="badge"></div><button id="ou">Où suis-je ?</button><div class="badge" id="lat">…</div></div>
+  <div id="voile"></div>
+  <div id="flash"></div>
+</div>
+<div id="tourner"><div style="font-size:60px">📱↻</div><h1 class="F">Tournez le téléphone</h1><p>La manette se tient à l'horizontale.</p></div>
+<div id="toast"></div>
+
+<script src="../kart/config.js"></script>
+<script src="../kart/vendor/supabase.js"></script>
+<script src="../commun/net2.js"></script>
+<script type="module">
+import { AMIS, AMI } from "./amis.js";
+const $ = (s) => document.querySelector(s);
+const h = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const k in attrs || {}) { if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] != null) e.setAttribute(k, attrs[k]); } kids.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
+const toast = (t) => { const e = $("#toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = "none"), 2000); };
+const vibre = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* */ } };
+
+const salle = (new URLSearchParams(location.search).get("r") || "").toUpperCase();
+let pid = localStorage.getItem("vb_pid"); if (!pid) { pid = "p" + Math.random().toString(36).slice(2, 9); localStorage.setItem("vb_pid", pid); }
+const S = { moi: null, pris: [], lien: "…", choix: localStorage.getItem("vb_char_" + salle) };
+let link = null;
+
+/* ---------- écrans hors jeu ---------- */
+function afficher() {
+  const app = $("#app"); app.innerHTML = "";
+  const enJeu = S.moi && S.moi.phase === "jeu" && S.moi.enJeu;
+  document.body.classList.toggle("enJeu", !!enJeu);
+  $("#pad").hidden = !enJeu;
+  if (enJeu) { majPad(); return; }
+  if (!salle) {
+    const inp = h("input", { maxlength: 4, placeholder: "CODE" });
+    app.append(h("div", { class: "ecran" }, h("h1", { class: "F" }, "Villers Boum !"), h("p", null, "Code de salle affiché sur la télé :"), inp,
+      h("button", { onclick: () => { if (inp.value.length === 4) location.search = "?r=" + inp.value.toUpperCase(); } }, "Rejoindre")));
+    return;
+  }
+  if (!S.moi || !S.moi.nom || S.choisir) {
+    const nom = h("input", { maxlength: 14, placeholder: "PRÉNOM", value: localStorage.getItem("vb_nom") || "" });
+    app.append(h("div", { class: "ecran" }, h("h1", { class: "F" }, "Qui es-tu ?"),
+      h("div", { class: "grille" }, AMIS.map((a) => { const pris = S.pris.includes(a.id) && !(S.moi && S.moi.char === a.id);
+        return h("button", { class: "perso" + (pris ? " pris" : ""), onclick: () => { if (pris) return toast("Déjà pris !"); rejoindre(a.id); } }, h("img", { src: a.img }), a.nom); })),
+      h("p", null, "ou en invité :"), nom,
+      h("button", { onclick: () => { if (!nom.value.trim()) return toast("Écris ton prénom"); localStorage.setItem("vb_nom", nom.value.trim()); rejoindre(null, nom.value.trim()); } }, "Jouer en invité"),
+      h("p", { style: "opacity:.6;font-size:13px" }, "Salle " + salle + " · " + S.lien)));
+    return;
+  }
+  const m = S.moi;
+  const carte = h("div", { class: "moi", style: "--c:" + m.couleur }, m.char ? h("img", { src: AMI[m.char].img }) : null, h("div", null, h("div", { class: "F n" }, "N° " + m.numero), h("div", null, m.nom)));
+  const msg = m.phase === "jeu" ? (m.enJeu ? "" : "Une manche est en cours : tu joues à la suivante !") : m.phase === "finManche" ? "Fin de la manche ! Score : " + m.score + " pts" : "En attente du lancement…";
+  app.append(h("div", { class: "ecran", style: "background:linear-gradient(160deg," + m.couleur + "55,#1d3557)" }, h("h1", { class: "F" }, "Villers Boum !"), carte, h("p", { class: "F", style: "font-size:22px;text-align:center" }, msg),
+    m.chef && m.phase !== "jeu" ? h("button", { class: "F", style: "font-size:30px", onclick: () => { pleinEcran(); link.send({ t: "go" }, true); } }, m.phase === "finManche" ? "MANCHE SUIVANTE" : "C'EST PARTI !") : (m.phase !== "jeu" ? h("p", null, "Le premier joueur connecté lance la partie.") : null),
+    m.phase !== "jeu" ? h("button", { style: "background:#fff", onclick: () => { S.choisir = true; link.send({ t: "quitter" }, true); afficher(); } }, "Changer de personnage") : null,
+    h("p", { style: "opacity:.6;font-size:13px" }, "Salle " + salle + " · " + S.lien)));
+}
+function rejoindre(char, nom) {
+  S.choisir = false; S.choix = char; localStorage.setItem("vb_char_" + salle, char || "");
+  pleinEcran();
+  link.send({ t: "join", char, nom }, true);
+}
+
+/* ---------- réseau ---------- */
+function connecter() {
+  link = window.Net2Link(salle, pid, {
+    onStatus: (st) => { if (st === "SUBSCRIBED") setTimeout(reprendre, 1500); afficher(); },
+    onLink: (l) => { S.lien = l === "direct" ? "⚡ connexion directe" : "📶 relais"; if (l === "direct" && (S.choix !== null || localStorage.getItem("vb_nom"))) reprendre(); if (!document.body.classList.contains("enJeu")) afficher(); },
+    onRtt: (ms) => { $("#lat").textContent = (link.direct() ? "⚡ " : "📶 ") + ms + " ms"; },
+    onMsg: (m) => {
+      if (m.t === "moi") { const avant = S.moi && S.moi.phase; const etaitVivant = S.moi && S.moi.vivant; S.moi = m; S.pris = m.pris || [];
+        if (avant === "jeu" && m.phase === "jeu" && etaitVivant && m.vivant === false) { voile("💥 Éliminé !<br><small>Prochaine manche bientôt</small>"); return; }
+        if (!(avant === "jeu" && m.phase === "jeu")) afficher(); else majPad(); }
+      else if (m.t === "pris") { S.pris = m.pris || []; S.choisir = true; toast("Ce personnage vient d'être pris !"); afficher(); }
+      else if (m.t === "buzz") { vibre(m.p); flash(); }
+    }
+  }, { prefix: "villersboum-" });
+}
+let repris = false;
+function reprendre() { // après un rechargement, on reprend sa place sans repasser par le choix
+  if (repris) return; repris = true;
+  const c = localStorage.getItem("vb_char_" + salle);
+  if (c) link.send({ t: "join", char: c }, true);
+  else if (c === "" && localStorage.getItem("vb_nom")) link.send({ t: "join", char: null, nom: localStorage.getItem("vb_nom") }, true);
+}
+
+/* ---------- manette ---------- */
+const inp = { q: 0, h: 0, b: 0, x: 0 };
+let dernierEnvoi = 0;
+function envoyer() { if (!link) return; inp.q = (inp.q + 1) & 255; link.send({ t: "in", q: inp.q, h: inp.h, b: inp.b, x: inp.x }, false); dernierEnvoi = performance.now(); }
+setInterval(() => { if (document.body.classList.contains("enJeu") && (inp.h || performance.now() - dernierEnvoi > 250)) envoyer(); }, 50);
+
+function majPad() {
+  const m = S.moi; if (!m) return;
+  $("#pad").style.setProperty("--c", m.couleur);
+  const b = $("#badge"); b.innerHTML = ""; if (m.char) b.append(h("img", { src: AMI[m.char].img })); b.append(h("span", { class: "F" }, "N° " + m.numero));
+  if (m.vivant === false) voile("💥 Éliminé !<br><small>Prochaine manche bientôt</small>"); else $("#voile").style.display = "none";
+}
+function voile(html) { const v = $("#voile"); v.innerHTML = html; v.style.display = "flex"; vibre([80, 60, 200]); }
+function flash() { const f = $("#flash"); f.style.transition = "none"; f.style.opacity = 0.35; requestAnimationFrame(() => { f.style.transition = "opacity .25s"; f.style.opacity = 0; }); }
+
+/* stick flottant à 4 directions : apparaît sous le pouce, axe dominant avec hystérésis, suit le pouce */
+const ZM = 12, RAYON = 60;
+let stick = null; // { id, ax, ay }
+function dirDepuis(dx, dy, cur) {
+  if (Math.hypot(dx, dy) < ZM) return 0;
+  const H = Math.abs(dx), V = Math.abs(dy);
+  const horiz = cur === 3 || cur === 4 ? !(V > H * 1.3) : cur === 1 || cur === 2 ? H > V * 1.3 : H >= V;
+  return horiz ? (dx < 0 ? 3 : 4) : (dy < 0 ? 1 : 2);
+}
+function placerStick(x, y, bx, by) {
+  const B = $("#base"), T = $("#bout");
+  B.style.display = T.style.display = "block";
+  B.style.left = bx + "px"; B.style.top = by + "px"; T.style.left = x + "px"; T.style.top = y + "px";
+}
+const G = $("#gauche"), D = $("#droite");
+G.addEventListener("pointerdown", (e) => { e.preventDefault(); if (stick) return; G.setPointerCapture(e.pointerId); stick = { id: e.pointerId, ax: e.clientX, ay: e.clientY }; placerStick(e.clientX, e.clientY, e.clientX, e.clientY); });
+G.addEventListener("pointermove", (e) => {
+  if (!stick || e.pointerId !== stick.id) return;
+  let dx = e.clientX - stick.ax, dy = e.clientY - stick.ay; const d = Math.hypot(dx, dy);
+  if (d > RAYON) { stick.ax = e.clientX - dx / d * RAYON; stick.ay = e.clientY - dy / d * RAYON; dx = e.clientX - stick.ax; dy = e.clientY - stick.ay; }
+  placerStick(e.clientX, e.clientY, stick.ax, stick.ay);
+  const nd = dirDepuis(dx, dy, inp.h);
+  if (nd !== inp.h) { inp.h = nd; envoyer(); }
+});
+const lacher = (e) => { if (!stick || e.pointerId !== stick.id) return; stick = null; $("#base").style.display = $("#bout").style.display = "none"; if (inp.h) { inp.h = 0; envoyer(); } };
+G.addEventListener("pointerup", lacher); G.addEventListener("pointercancel", lacher);
+D.addEventListener("pointerdown", (e) => { e.preventDefault(); inp.b = (inp.b + 1) & 255; envoyer(); vibre(12); $("#bombe").classList.add("appui"); });
+const relache = () => $("#bombe").classList.remove("appui");
+D.addEventListener("pointerup", relache); D.addEventListener("pointercancel", relache);
+$("#ou").addEventListener("pointerdown", (e) => { e.stopPropagation(); link.send({ t: "ou" }, true); vibre(20); });
+
+/* ---------- confort : plein écran, écran allumé, pas de zoom ---------- */
+let verrou = null;
+function pleinEcran() {
+  try { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {})).catch(() => {}); } catch (e) { /* */ }
+  try { if ("wakeLock" in navigator && !verrou) navigator.wakeLock.request("screen").then((w) => { verrou = w; w.addEventListener("release", () => (verrou = null)); }).catch(() => {}); } catch (e) { /* */ }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { verrou = null; pleinEcran(); } });
+document.addEventListener("gesturestart", (e) => e.preventDefault());
+document.addEventListener("dblclick", (e) => e.preventDefault());
+
+afficher();
+if (salle) connecter();
+</script>
+</body>
+</html>
