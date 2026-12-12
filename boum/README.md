@@ -13,6 +13,7 @@ python -m http.server 8765
 - Manette : `http://<ip-du-pc>:8765/boum/manette.html?r=CODE`. Le plus simple est de scanner le QR code affiché sur la télé.
 - **Mode démo** : `boum/?demo=12&niveau=2` lance directement une manche avec 12 bots (niveaux 0 à 2).
 - `boum/?salle=ABCD` impose le code de salle, ce qui est pratique pour les tests.
+- Son : tout est synthétisé (aucun fichier audio). Sur la télé, **M** coupe le son, **+** et **-** règlent le volume. Si la manche est lancée depuis un téléphone, un clic sur la télé est nécessaire une fois (message « Cliquez pour activer le son »). `VB.sons.cpt` (console) compte les sons joués et refusés.
 - Au clavier : flèches + Espace, et Z Q S D + E pour un second joueur. Entrée lance la manche, Échap revient à la salle d'attente, F3 affiche la latence de chaque joueur.
 
 ## Tester
@@ -36,7 +37,8 @@ Les deux derniers outils pilotent un Chrome sans interface. Ils cherchent Chrome
 | `sim.js` | Simulation : `step(etat, entrees, dt)` renvoie les événements | **Aucun DOM ni Three.js**, déterministe, testé |
 | `bots.js` | Joueurs automatiques | Lit l'état, renvoie une entrée comme un joueur |
 | `rendu.js` | Affichage Three.js | **Lit** l'état, ne l'écrit jamais |
-| `jeu.js` | Écran télé : salle d'attente, boucle à 60 Hz, manettes, clavier, interface, sons | Passe les entrées à `sim.js` et affiche |
+| `jeu.js` | Écran télé : salle d'attente, boucle à 60 Hz, manettes, clavier, interface | Passe les entrées à `sim.js` et affiche ; appelle `sons.evenements()` à chaque pas |
+| `sons.js` | Bruitages synthétisés (Web Audio), mèche partagée, spatialisation stéréo, limitation des voix, musique adaptative, déverrouillage du son | **Lit** les événements, n'écrit jamais l'état ; s'appuie sur `window.Sound` sans le modifier ; testé avec un faux contexte audio |
 | `manette.html` | Téléphone : choix du personnage, stick à 4 directions, bouton bombe | |
 | `amis.js` | Liste des personnages | |
 | `../commun/net2.js` | Réseau v2 : canal rapide + canal fiable, ping, reconnexion | Partagé, à proposer au kart et à l'atelier |

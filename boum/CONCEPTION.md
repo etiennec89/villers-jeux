@@ -206,11 +206,41 @@ Télé en **mode jeu**, PC relié en **Ethernet**, routeur **Wi-Fi 5 GHz** près
   - confettis ;
   - son qui monte d'un ton à chaque maillon d'une réaction en chaîne.
 
-### Son
-- On réutilise `kart/music.js` (`Sound.sfx` : `boom`, `drop`, `ouch`, `get`, `count`, `go`, `tick`, `cheer`, `yay`…) et `kart/orchestre.js` pour la musique, avec ses styles `plage`, `falaises`, `port` et `haras`.
-- **À créer, par synthèse** : la pose de bombe (un « thunk »), la mèche qui grésille et monte, les bips de fin de mèche, un bloc qui se casse, la marée, la montée de tension du dernier survivant.
-- **Musique adaptative** : le tempo s'accélère jusqu'à ×1,25 et la batterie s'ajoute pendant la mort subite.
-- Aucun son sous licence non libre. Les instruments sont déjà crédités dans `kart/sons/CREDITS.txt`.
+### Son [V1, fait]
+Tout le son vient de `sons.js` : **synthèse Web Audio uniquement**, aucun fichier audio, aucun jingle ni mélodie repris d'un autre jeu. Le module réutilise le contexte audio et les thèmes de `kart/music.js` (`window.Sound`, jamais modifié) et reçoit les événements de la simulation par `sons.evenements(evts, { W, etat })`, appelé à chaque pas depuis `traiter()`.
+
+**Bruitages** (un son par type d'événement, tous ajustés à la main) :
+
+| Événement | Son |
+|---|---|
+| `pose` | « thunk » grave (sinus qui chute + clic filtré) |
+| mèche | **une seule boucle partagée** : crépitement d'étincelles et sifflement qui montent avec le nombre de bombes et la plus courte mèche, placés à gauche ou à droite selon la bombe la plus proche de l'explosion |
+| fin de mèche | bips de plus en plus aigus à 0,9 / 0,6 / 0,4 / 0,25 / 0,12 s, une cadence minimale évite la bouillie |
+| `explosion` | grondement filtré + coup grave + claquement ; **la hauteur monte d'un cran et demi (en demi-tons) à chaque explosion qui suit la précédente de moins de 150 ms**, jusqu'à une octave |
+| `bloc` | craquement de bois et petits éclats ; si un bonus est révélé, tintement en plus |
+| `bonus` | un son par sorte : portée (arpège qui monte), bombe (deux « bloops »), vitesse (balayage rapide), pied (« boing »), gant, bouclier, crâne, télécommande |
+| `bonusDetruit`, `bonusLache` | grésillement qui s'éteint ; petit « plop » |
+| `mort` | cri de dessin animé (dent de scie à deux formants, vibrato), puis petites étoiles |
+| compte à rebours | 3, 2, 1 de plus en plus aigus ; `partez` : « BOUM ! » grave et accord de cuivres |
+| dernier survivant | montée de tension : souffle qui monte et battements de cœur, une fois par manche |
+| `fin` | fanfare courte (vainqueur) ou notes qui retombent (manche nulle) ; le podium (applaudissements et arpège) arrive avec le classement |
+| à venir | `pousse` (frottement), `arret`, `mortSubite` (sirène + bascule musicale), `alerteChute` (sifflement descendant, cadencé), `chute` (impact sourd), `crabe` (cliquetis), `lancer` (sifflement), `atterrissage`. Les événements encore inconnus sont comptés, jamais bloquants |
+
+**Spatialisation** : chaque son passe par un `StereoPannerNode` réglé selon la position x de l'événement dans l'arène (largeur `W` de l'état) ; les sons sans position (compte à rebours, victoire) restent au centre.
+
+**Limitation**, pour rester propre à 20 joueurs et 30 bombes :
+- un même son du même côté de l'arène à moins de 30 ms d'écart est ignoré ;
+- plafond par type sur 100 ms (par exemple 4 poses, 6 explosions) et cadence minimale pour les sons d'ambiance (`alerteChute`, `pousse`, bips) ;
+- 24 voix simultanées pour les sons courants ; les explosions disposent de 12 voix de réserve et les morts et jingles de manche de 24 : ils sont toujours joués ;
+- priorité 4 : morts et jingles de manche ; 3 : explosions ; 2 : événements importants ; 1 : ambiance, sacrifiée la première ;
+- volume maître réglable (`sons.volume(v)`, mémorisé ; touches **+**, **-** et **M** (muet) sur la télé).
+
+**Musique adaptative** : thème par manche (plage, falaises, haras, port) ; `menu` dans la salle d'attente. À la mort subite : sirène, bascule vers le thème `volcan` et accélération progressive du tempo de ×1 à **×1,25** en 22 s (`Sound._A().tempoMul`) ; retour à ×1 à la fin de la manche et à chaque nouvelle manche.
+
+**Déverrouillage** : le navigateur interdit le son tant qu'il n'y a pas eu de geste sur la page de la télé. `sons.js` écoute le premier clic, toucher ou touche ; tant que le son est bloqué (par exemple si la manche est lancée depuis un téléphone), un petit message « ♪ Cliquez pour activer le son » apparaît en bas de l'écran télé et les sons ne sont pas mis en file (sinon ils partiraient tous d'un coup au déblocage). La musique, elle, est déjà en attente et démarre au premier clic.
+
+**Vérification** : `tests/sons.test.js` (faux contexte audio, dans Node) couvre le dédoublonnage, la chaîne, la saturation à 30 bombes, la mèche partagée, le tempo de la mort subite et le déverrouillage ; `window.VB.sons.cpt` donne en direct le nombre de sons joués, refusés et pourquoi.
+- Aucun son sous licence non libre. Les instruments de la musique sont déjà crédités dans `kart/sons/CREDITS.txt`.
 
 ---
 
@@ -225,7 +255,7 @@ boum/
   arenes.js       génération des arènes (grille, points de départ, blocs, bonus cachés)
   rendu.js        Three.js : lit l'état, n'écrit JAMAIS dedans
   effets.js       particules, tremblement d'écran, arrêts sur image, interface (abonné aux événements de sim)
-  sons.js         bruitages et musique (abonné aux événements de sim)
+  sons.js         bruitages synthétisés et musique adaptative (abonné aux événements de sim)
   persos.js       adaptation des pilotes en personnages debout (marche, mort…)
   tests/          tests de sim.js (Node, sans navigateur)
 commun/
