@@ -45,14 +45,14 @@ export async function loadPilot(id, opt = {}) {
   const side = (s) => ({ sh: N("epaule_" + s), el: N("coude_" + s), wr: N("poignet_" + s), fing: N("doigts_" + s), th: N("pouce_" + s), sd: s === "R" ? 1 : -1 });
   const arms = [side("L"), side("R")]; arms.forEach((a) => { a.sh.rotation.order = "YXZ"; });
   const legs = ["L", "R"].map((s) => ({ hip: N("hanche_" + s), knee: N("genou_" + s), ankle: N("cheville_" + s) }));
-  const pelvis = N("bassin"), torso = N("torse"), head = N("tete"), stars = N("etoiles");
+  const pelvis = N("bassin"), torso = N("torse"), head = N("tete"), stars = N("etoiles"), lids = [N("paupiere_L"), N("paupiere_R")].filter(Boolean);
   if (opt.legs) legs.forEach((L) => { // monture : jambes allongées pour suivre l'exosquelette
     const f1 = opt.legs[0] / -L.knee.position.y, f2 = opt.legs[1] / -L.ankle.position.y;
     L.hip.children.forEach((c) => { if (c !== L.knee) { c.scale.y *= f1; c.position.y *= f1; } }); L.knee.position.y *= f1;
     L.knee.children.forEach((c) => { if (c !== L.ankle) { c.scale.y *= f2; c.position.y *= f2; } }); L.ankle.position.y *= f2; });
   if (opt.hipY != null) pelvis.position.y = opt.hipY;
   const shY = pelvis.position.y + torso.position.y + arms[0].sh.position.y, L1 = -arms[0].el.position.y, L2 = -arms[0].wr.position.y + 0.06;
-  const rig = { root, pelvis, torso, head, arms, legs, stars, id, mode: opt.mode || "kart", wheel: opt.wheel || { x: 0.33, y: shY - 0.2, r: 0.14 }, t: 0, shY, L1, L2, torsoY: torso.position.y, pelvisY: pelvis.position.y };
+  const rig = { root, pelvis, torso, head, arms, legs, stars, lids, nextBlink: 1 + Math.random() * 3, id, mode: opt.mode || "kart", wheel: opt.wheel || { x: 0.33, y: shY - 0.2, r: 0.14 }, t: 0, shY, L1, L2, torsoY: torso.position.y, pelvisY: pelvis.position.y };
   if (stars) stars.visible = false;
   rig.pose = (s, dt) => posePilot(rig, s || {}, dt == null ? 1 / 60 : dt);
   rig.pose({ snap: true }, 1 / 60); return rig;
@@ -113,4 +113,7 @@ function posePilot(r, s, dt) {
   for (const key in T) { const [o, x, y, z] = T[key]; o.rotation.x += (x - o.rotation.x) * k; o.rotation.y += (y - o.rotation.y) * k; o.rotation.z += (z - o.rotation.z) * k; }
   r.torso.position.y = r.torsoY + bounce + Math.sin(t * 2.2) * 0.003;
   if (r.stars) { r.stars.visible = starsOn; if (starsOn) r.stars.rotation.y = t * 6; }
+  // clignement des yeux (et yeux plissés quand on se fait toucher)
+  if (r.lids && r.lids.length) { if (t > r.nextBlink + 0.14) r.nextBlink = t + 2 + Math.random() * 3.5; const bl = t > r.nextBlink ? 1 : 0, sq = starsOn ? 0.75 : 0;
+    r.lids.forEach((l) => { l.scale.y = 0.08 + 0.92 * Math.max(bl, sq); }); }
 }

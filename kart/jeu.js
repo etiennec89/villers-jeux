@@ -752,11 +752,12 @@ function botControl(k, dt) {
   const hh = T.halfAt(k.s), safe = T.def.fall ? 0.45 : 0.8; let lane = b.lane * hh * (T.def.fall ? 0.5 : 1);
   // courbure maximale devant : sert à ralentir et à décider de déraper
   let kmax = 0, ksg = 0; for (let x = 8; x < 16 + Math.max(0, k.v) * 1.3; x += 4) { const ky = T.kyAt(k.s + x); if (Math.abs(ky) > kmax) { kmax = Math.abs(ky); ksg = Math.sign(ky); } }
-  if (!k.item && !k.roulette) { const bx = T.boxes.find((x) => x.alive && relS(x.s, k.s) > 10 && relS(x.s, k.s) < 80); if (bx) lane = bx.d; }
+  if (window.VK_lanes) lane = window.VK_lanes[k.n % window.VK_lanes.length] * hh; // pilotes-testeurs : chacun longe un couloir fixe (bords, milieu)
+  else if (!k.item && !k.roulette) { const bx = T.boxes.find((x) => x.alive && relS(x.s, k.s) > 10 && relS(x.s, k.s) < 80); if (bx) lane = bx.d; }
   const dangers = T.obstacles.map((o) => ({ s: o.s, d: o.d })).concat((T.lavaPits || []).map((o) => ({ s: o.s, d: o.d })), G.objs.filter((o) => o.type === "banane" || o.type === "pomme" || (o.type === "bombe" && !o.fly)).map((o) => ({ s: o.s, d: o.d })));
   dangers.forEach((q) => { const ah = relS(q.s, k.s); if (ah > 3 && ah < 50 && Math.abs(q.d - lane) < 4.5) lane = q.d + (q.d > 0 ? -6 : 6); });
-  lane *= 1 - Math.min(0.7, kmax * 18); // virage serré : on reste près du centre
-  lane = Math.max(-hh * safe, Math.min(hh * safe, lane));
+  if (!window.VK_lanes) lane *= 1 - Math.min(0.7, kmax * 18); // virage serré : on reste près du centre
+  lane = Math.max(-hh * (window.VK_lanes ? 0.92 : safe), Math.min(hh * (window.VK_lanes ? 0.92 : safe), lane));
   // cible : point de la piste devant, exprimé dans le repère local du kart
   const tp = T.posAt(k.s + look, lane, 0), here = T.frame(k.s);
   const v = tp.sub(here.p.addScaledVector(here.R, k.d));
@@ -825,7 +826,8 @@ function stepKart(k, dt) {
   let max = MAXV * k.stat * cck * (1 + 0.007 * (k.coins || 0));
   // pas d'élastique : chaque bot roule à son niveau (si on conduit mal, les bots passent devant)
   const slope = (k.T ? k.T.y : 0) * Math.cos(k.psi); k.slope = slope;
-  if (!k.air) { if (slope > 0) max *= 1 - Math.min(0.3, slope * 0.6); else max *= 1 + Math.min(0.2, -slope * 0.7); }
+  // anti-gravité : la pente ne change plus la vitesse (looping, mur, spirale : on garde toujours la même allure)
+  k.ag = !!(T.agAt && T.agAt(k.s));
   if (off && k.boost <= 0 && k.star <= 0 && !k.air) max *= 0.5;
   if (k.shrink > 0) max *= 0.72;
   if (k.giant > 0) max *= 1.06;
@@ -842,7 +844,6 @@ function stepKart(k, dt) {
     else k.v -= Math.sign(k.v) * Math.min(Math.abs(k.v), 10 * dt);
     if (c.b && k.v < -10) k.v = -10;
     if (k.v > max && !k.air) k.v = Math.max(max, k.v - 28 * dt);
-    if (!k.air) k.v -= slope * 7 * dt;
     k.steerS = (k.steerS || 0) + (c.s - (k.steerS || 0)) * Math.min(1, dt * 9);
     const st = k.steerS, sp = Math.min(1, Math.abs(k.v) / 7);
     // figure en l'air : R (bouton saut) ou téléphone secoué, sur un tremplin ou un dos-d'âne
@@ -882,7 +883,9 @@ function stepKart(k, dt) {
   if (!T.closed && k.dist < -T.START + 2) { k.dist = -T.START + 2; k.v = Math.max(0, k.v); }
   k.s = sOf(k.dist);
   // bords : rambarde, ou chute dans le vide
-  if (T.def.fall) {
+  if (T.def.fall && k.ag && Math.abs(k.d) > kE + 0.2) { // en anti-gravité, des barrières lumineuses retiennent le kart (pas de chute)
+    const sg = Math.sign(k.d); k.d = (kE + 0.2) * sg; if (k.v > 10) { k.v *= 0.8; k.wallN = (k.wallN || 0) + 1; if (k.human >= 0) Sound.sfx("bump"); } if (Math.sign(k.psi) === sg) k.psi *= 0.5;
+  } else if (T.def.fall) {
     if (Math.abs(k.d) > kE + 0.9 && k.rocket <= 0 && !k.air) {
       k.fallN = (k.fallN || 0) + 1; worldOf(k); k.fall = 1.6; k.fp = new V3(k.x, k.y, k.z); k.fv = k.T.clone().multiplyScalar(k.v * Math.cos(k.psi)).addScaledVector(k.R, k.v * Math.sin(k.psi) + Math.sign(k.d) * 4);
       k.driftDir = 0; if (k.roulette > 0) k.item = null; if (k.human >= 0) { Sound.sfx("fall"); buzz(k, [300]); }
@@ -1107,7 +1110,10 @@ function visual(k, dt) {
   u.shadow.visible = k.fall <= 0;
   if (u.shadow.visible) { const f = G.T.frame(k.s); u.shadow.position.copy(f.p.addScaledVector(f.R, k.d).addScaledVector(f.U, 0.09)); u.shadow.quaternion.copy(m.quaternion); const ssc = m.scale.x * Math.max(0.4, 1 - k.h / 12); u.shadow.scale.set(1.5 * ssc, 1, ssc); }
   // roues : rotation selon la vitesse réelle (immobiles à l'arrêt), roues avant braquées selon la direction
+  const agT = k.ag && !k.air ? 1 : 0; u.agK = (u.agK || 0) + (agT - (u.agK || 0)) * Math.min(1, dt * 7);
   u.wheels.forEach((w, i) => { w.children[0].rotation.z -= (k.air ? k.v * 0.6 : k.v) * dt / (w.userData.r || 0.7);
+    if (u.agK > 0.01 && !w.userData.glow) { const gl = new THREE.Mesh(new THREE.TorusGeometry((w.userData.r || 0.7) * 0.95, 0.12, 6, 20), new THREE.MeshBasicMaterial({ color: "#3fe6ff", transparent: true, opacity: 0.9 })); w.add(gl); w.userData.glow = gl; }
+    w.rotation.x = (w.position.z > 0 ? 1 : -1) * u.agK * Math.PI / 2; if (w.userData.glow) { w.userData.glow.visible = u.agK > 0.05; w.userData.glow.material.opacity = 0.5 + 0.4 * Math.sin(G.t * 12 + i); }
     if (i < 2) { const want = -0.45 * Math.max(-1, Math.min(1, k.driftDir ? k.driftDir * 0.8 : (k.steerS || 0))); w.rotation.y += (want - w.rotation.y) * Math.min(1, dt * 12); } });
   // robots : les jambes de la monture suivent la vitesse ; Calvin conduit, et salue avec sa pince au départ et à l'arrivée
   if (u.rig) u.rig.drive(k, dt);

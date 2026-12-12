@@ -1,4 +1,5 @@
 /* Villers Kart : les 8 circuits en 3D (loopings, tire-bouchons, ponts, virages relevés, sections). */
+import { galeries } from "./galeries.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { portWaters, portArt, bigShip } from "./portart.js";
 
@@ -60,6 +61,10 @@ export const TRACKS = [
     path: [[200, 0, 0, "bump"], [80, 60, 0.04], [420, 540, 0.14, "helix"], [120, -60, 0.0, "ramp"], [200, -120, -0.18], [150, 0, -0.12, "bump"], [100, -60, -0.04], [160, 0, 0]],
     lenK: 1.0, bank: 1.2, loops: [], corks: [], ramps: [], fixed: "rocherfixe", hills: 0, obst: "mouton", deco: "mont", sea: true }
 ];
+
+// Version « tout élaboré » : chaque piste a sa galerie souterraine, son bâtiment traversé et/ou ses grandes montées en anti-gravité
+const UPGRADES = {"falaises": {"lenK": 1.1, "tunnel": ["roche"], "path": [[150, 0, 0.04], [120, 120, 0.12], [150, 0, 0.12, "tunnel"], [100, -80, 0.12], [80, 0, 0.04, "ramp"], [120, 200, -0.05], [60, 0, 1.1, "mur"], [40, 0, 0, "mur"], [60, 0, -1.1, "mur"], [110, 120, -0.12], [120, 0, -0.05], [60, 0, 0]]}, "foret": {"lenK": 1.12, "tunnel": ["racines"], "salle": ["serre"], "path": [[120, 0, 0.05], [80, 90, 0.1], [85, -120, 0.1], [85, 120, 0.07], [90, 0, -0.05, "ramp"], [90, 60, -0.08], [110, 0, 0, "pont"], [40, 0, 0.04], [300, -360, 0.11, "helix"], [90, 0, -0.06, "tunnel"], [70, -90, -0.1], [70, 90, -0.12], [80, 120, -0.1], [120, 0, 0, "salle"], [90, 90, -0.02], [60, -60, 0], [60, 60, 0], [50, 0, 1.0, "mur"], [40, 0, 0, "mur"], [50, 0, -1.0, "mur"], [100, 0, 0]]}, "neige": {"tunnel": ["glace"], "salle": ["chalet"], "path": [[60, 0, -0.04], [90, 0, -0.12], [120, 70, -0.18], [100, -95, -0.2], [70, 0, -0.24, "ramp"], [120, 120, -0.15], [80, -40, -0.2], [70, 0, -0.18, "sec"], [50, 0, -0.12], [50, 0, -2.2, "mur"], [50, 0, -0.1, "mur"], [440, 560, -0.13], [70, 0, -0.2, "ramp"], [90, -70, -0.15], [40, 0, -0.15, "sec"], [70, 50, -0.18], [70, -100, -0.2], [70, 100, -0.2], [70, -100, -0.2], [60, 50, -0.18], [80, 0, -0.28, "ramp"], [120, 35, -0.1, "tunnel"], [80, 0, -0.02, "salle"], [60, 0, 0]]}, "desert": {"lenK": 1.0, "tunnel": ["tombeau"], "salle": ["souk"], "path": [[300, 0, 0, "loop"], [50, 0, 1.2, "mur"], [40, 0, 0, "mur"], [50, 0, -1.2, "mur"], [160, 180, 0.06], [100, 0, -0.06, "ramp"], [80, -90, 0], [80, 90, 0, "salle"], [120, 0, 0, "tunnel"], [140, 180, -0.1], [100, 0, 0, "ramp"]]}, "ville": {"tunnel": ["metro"], "salle": ["galerie"], "zonesFr": [["tunnel", 0.3, 0.37], ["salle", 0.71, 0.76]]}, "volcan": {"p2pLen": 4800, "tunnel": ["lave"], "salle": ["forge"], "path": [[80, 0, 0.0], [110, -60, 0.05], [100, 80, 0.06], [70, 0, 0.1, "ramp"], [60, 0, 0, "salle"], [100, -75, 0.06], [80, 0, 0.04, "sec"], [50, 30, 0.06], [440, 540, 0.12, "helix"], [70, 0, 0.0, "sec"], [90, -70, -0.1, "tunnel"], [90, 60, -0.12], [80, -40, -0.08], [100, 150, -0.04], [70, 0, 0]]}, "haras": {"lenK": 1.05, "tunnel": ["cave"], "salle": ["grange"], "path": [[160, 0, 0], [80, 180, 0.08], [130, 0, 0.06, "tunnel"], [80, -180, 0.04], [130, 0, -0.06, "ramp"], [80, 180, -0.04], [160, 0, 0, "salle"], [50, 0, 1.1, "mur"], [40, 0, 0, "mur"], [50, 0, -1.1, "mur"], [110, 90, 0.05], [240, 0, -0.06, "pont"], [110, 90, 0]]}, "chateau": {"lenK": 1.08, "tunnel": ["souterrain"], "path": [[180, 0, 0], [100, 90, 0.04], [80, -70, 0.06], [80, 140, 0.03, "ramp"], [60, -70, 0], [150, 0, -0.04, "tunnel"], [110, 90, -0.02], [90, 135, 0, "cork"], [90, -45, 0.04], [50, 0, 1.0, "mur"], [40, 0, 0, "mur"], [50, 0, -1.0, "mur"], [70, 0, 0.02, "pont"], [150, 0, 0, "chateau"], [110, 90, -0.05], [90, 0, 0]]}, "mont": {"lenK": 1.05, "tunnel": ["souterrain"], "salle": ["abbaye"], "path": [[200, 0, 0, "bump"], [80, 60, 0.04], [420, 540, 0.14, "helix"], [120, -60, 0.0, "ramp"], [200, -120, -0.18], [150, 0, -0.12, "tunnel"], [100, -60, -0.04], [80, 0, 0, "salle"], [80, 0, 0]]}, "celeste": {"lenK": 0.75, "tunnel": ["cristal"], "salle": ["station"], "path": [[140, 0, 0.1, "tunnel"], [280, 360, 0.18, "helix"], [170, 0, -0.02, "loop"], [120, -180, -0.15], [100, 0, 0, "cork"], [120, 180, -0.1], [60, 0, 1.5, "mur"], [40, 0, 0, "mur"], [60, 0, -1.5, "mur"], [90, 0, 0, "salle"], [210, 0, 0.02, "loop"], [70, 0, 0, "ramp"]]}, "plage": {"lenK": 1.02, "tunnel": ["grotte"], "salle": ["casino"], "path": [[180, 0, 0], [70, 0, 0, "salle"], [100, 180, 0.12], [60, 0, 1.3, "mur"], [45, 0, 0, "mur"], [60, 0, -1.3, "mur"], [90, -60, 0.0], [80, 60, 0.0], [120, 0, -0.1, "ramp"], [100, 90, -0.04], [110, 0, -0.1, "tunnel"], [60, 45, 0.1], [50, -90, 0.03], [50, 45, 0.0], [150, 0, 0, "loop"], [110, 90, -0.04], [140, 0, 0]]}};
+TRACKS.forEach((t) => Object.assign(t, UPGRADES[t.id] || {}));
 
 const TARGET_LEN = 1800, SPACING = 2, SL = 0.55;
 function profH(prof, u) {
@@ -133,7 +138,7 @@ function turtlePoints(def, closed) {
     if (flag === "cork") marks.corks.push(iM);
     if (flag === "bump") marks.bumps.push(iM);
     // zones spéciales (pont, château, bateau…) : des segments consécutifs de même type sont réunis
-    if (["pont", "chateau", "bateau", "vide", "plongee", "raccourci"].includes(flag)) { const z = marks.zones[marks.zones.length - 1]; if (z && z[0] === flag && z[2] === i0) z[2] = iE; else marks.zones.push([flag, i0, iE]); }
+    if (["pont", "chateau", "bateau", "vide", "plongee", "raccourci", "tunnel", "salle", "mur"].includes(flag)) { const z = marks.zones[marks.zones.length - 1]; if (z && z[0] === flag && z[2] === i0) z[2] = iE; else marks.zones.push([flag, i0, iE]); }
   });
   marks.bumps.forEach((c) => { for (let o = -9; o <= 9; o++) { const q = pts[c + o]; if (q) q.y += 1.6 * (1 + Math.cos(Math.PI * o / 9)) / 2; } });
   if (closed) { // referme la boucle : l'écart est réparti tout le long
@@ -196,6 +201,7 @@ export function buildTrack(def, scene) {
   const sp = cv.getSpacedPoints(closed ? N : N - 1); if (closed) sp.pop();
   marks.zones = marks.zones || []; const scaleIdx = sp.length / pts.length; marks.loops = []; loopZones = loopZones.map(([a, b]) => [Math.round(a * scaleIdx), Math.round(b * scaleIdx)]); marks.bumps = (marks.bumps || []).map((i) => Math.round(i * scaleIdx)); marks.ramps = marks.ramps.map((i) => Math.round(i * scaleIdx)); marks.secs = marks.secs.map((i) => Math.round(i * scaleIdx)); marks.helix = marks.helix.map(([a, b]) => [Math.round(a * scaleIdx), Math.round(b * scaleIdx)]); marks.zones = marks.zones.map(([f, a, b]) => [f, Math.round(a * scaleIdx), Math.round(b * scaleIdx)]);
   const n = sp.length;
+  (def.zonesFr || []).forEach(([f, a2, b2]) => marks.zones.push([f, Math.round(a2 * n), Math.round(b2 * n)]));
   const P = sp, Tg = [], Up = [];
   for (let i = 0; i < n; i++) { const a = P[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = P[closed ? (i + 1) % n : Math.min(n - 1, i + 1)]; Tg.push(b.clone().sub(a).normalize()); }
   // repère par transport parallèle (suit naturellement loopings et pentes)
@@ -205,6 +211,23 @@ export function buildTrack(def, scene) {
     const q = new THREE.Quaternion().setFromUnitVectors(Tg[n - 1], Tg[0]); const uE = Up[n - 1].clone().applyQuaternion(q);
     const rr = new V3().crossVectors(Tg[0], Up[0]); const ang = Math.atan2(uE.dot(rr), uE.dot(Up[0]));
     for (let i = 0; i < n; i++) Up[i].applyAxisAngle(Tg[i], -ang * i / n);
+  }
+  // la normale reste alignée sur la verticale (sinon les virages en montée la font dériver) ;
+  // dans les loopings, on la transporte depuis l'entrée et on recolle en douceur à la sortie
+  { const wv = new Uint8Array(n).fill(1);
+    for (let i = 0; i < n; i++) if (Math.abs(Tg[i].y) > 0.86) for (let o = -70; o <= 70; o++) wv[closed ? ((i + o) % n + n) % n : Math.max(0, Math.min(n - 1, i + o))] = 0;
+    for (let i = 0; i < n; i++) if (wv[i]) { const T0 = Tg[i]; Up[i].set(0, 1, 0).addScaledVector(T0, -T0.y).normalize(); }
+    const J2 = (i) => closed ? ((i % n) + n) % n : i;
+    let i0 = 0; if (closed) { while (i0 < n && !wv[i0]) i0++; } // départ hors looping
+    for (let k = 0; k < n; k++) { const i = J2(i0 + k); if (wv[i] || (!closed && i === 0)) continue;
+      // début d'un tronçon looping : i ; on cherche sa fin
+      let len = 0; while (len < n && !wv[J2(i + len)]) len++; const prev = J2(i - 1), nxt = J2(i + len);
+      let u = Up[prev].clone(); const seg = [];
+      for (let m = 0; m < len; m++) { const a2 = J2(i + m - 1), b2 = J2(i + m), q = new THREE.Quaternion().setFromUnitVectors(Tg[a2], Tg[b2]); u = u.clone().applyQuaternion(q); u.addScaledVector(Tg[b2], -u.dot(Tg[b2])).normalize(); seg.push(u); }
+      const qe = new THREE.Quaternion().setFromUnitVectors(Tg[J2(i + len - 1)], Tg[nxt]), ue = seg.length ? seg[seg.length - 1].clone().applyQuaternion(qe) : Up[prev].clone();
+      const rr = new V3().crossVectors(Tg[nxt], Up[nxt]), err = Math.atan2(ue.dot(rr), ue.dot(Up[nxt]));
+      for (let m = 0; m < len; m++) { const b2 = J2(i + m); Up[b2] = seg[m].applyAxisAngle(Tg[b2], -err * (m + 1) / (len + 1)); }
+      k += len; }
   }
   // courbure de lacet (autour de la normale) pour le virage relevé et la conduite
   const kyRaw = new Float32Array(n);
@@ -224,6 +247,7 @@ export function buildTrack(def, scene) {
   }
   const ky = new Float32Array(n);
   for (let i = 0; i < n; i++) { const j = closed ? (i + 1) % n : Math.min(n - 1, i + 1); const a = new V3(tx[i], ty[i], tz[i]), b = new V3(tx[j], ty[j], tz[j]); const c = new V3().crossVectors(a, b); ky[i] = Math.atan2(c.dot(new V3(ux[i], uy[i], uz[i])), a.dot(b)) / SPACING; }
+  { const sm = smoothArr(ky, 2, closed); ky.set(sm); } // pas de coup de volant brutal aux raccords des loopings
   const LL = n * SPACING;
   let minY = Infinity, maxY = -Infinity, maxR = 0, minR = Infinity, cx = 0, cz = 0;
   for (let i = 0; i < n; i++) { cx += px[i] / n; cz += pz[i] / n; }
@@ -240,6 +264,11 @@ export function buildTrack(def, scene) {
   if (def.id === "port") marks.helix.forEach(([a, b]) => { for (let i = a - 6; i <= b + 6; i++) { const j = closed ? (i % n + n) % n : i; if (j >= 0 && j < n) HW[j] = Math.min(HW[j], W0 / 2 * 0.68); } });
   HW = smoothArr(HW, 18, closed);
   loopZones.forEach(([a, b]) => { for (let i = a + 20; i <= b - 20; i++) { const j = closed ? (i % n + n) % n : i; if (j >= 0 && j < n) HW[j] = Math.min(HW[j], W0 / 2); } });
+  const AGF = new Uint8Array(n); { const inH = (i) => marks.helix.some(([a2, b2]) => i >= a2 - 6 && i <= b2 + 6);
+    for (let i = 0; i < n; i++) if (uy[i] < 0.86 || Math.abs(ty[i]) > 0.24 || inH(i)) AGF[i] = 1;
+    loopZones.forEach(([a2, b2]) => { for (let i = a2 + 30; i <= b2 - 30; i++) AGF[closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))] = 1; });
+    (marks.zones || []).forEach(([f, a2, b2]) => { if (f === "mur") for (let i = a2 - 8; i <= b2 + 8; i++) AGF[closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))] = 1; });
+    const sm = smoothArr(Array.from(AGF), 6, closed); for (let i = 0; i < n; i++) AGF[i] = sm[i] > 0.3 ? 1 : 0; }
   const HE = HW.map((h) => h + CURB), HB0 = HW.map((h) => h + CURB + BAND), HBP = HB0.slice(), HBN = HB0.slice();
   const ZONES = marks.zones || [];
   const zoneOf = (i) => { for (const z of ZONES) if (i >= z[1] && i <= z[2]) return z[0]; return null; };
@@ -314,6 +343,10 @@ export function buildTrack(def, scene) {
   // dessous de la piste (visible dans les loopings et sous les ponts)
   const underMat = new THREE.MeshLambertMaterial({ color: def.id === "celeste" ? "#12052b" : "#5c5650", side: THREE.DoubleSide });
   if (def.fall) {
+    { // barrières néon dans les sections anti-gravité (on ne tombe pas d'un mur ou d'une spirale)
+      const bm = new THREE.MeshBasicMaterial({ color: "#00f5ff", side: THREE.DoubleSide, transparent: true, opacity: 0.55 }), save = GAP.slice(); for (let j = 0; j < n; j++) GAP[j] = AGF[j] ? 0 : 1;
+      group.add(new THREE.Mesh(strip((j) => at(j, HE[j] + 0.3, 0), (j) => at(j, HE[j] + 0.3, 1.4), null, 8), bm)); group.add(new THREE.Mesh(strip((j) => at(j, -HE[j] - 0.3, 1.4), (j) => at(j, -HE[j] - 0.3, 0), null, 8), bm));
+      GAP.set(save); anim.push((t) => { bm.opacity = 0.45 + 0.2 * Math.sin(t * 4); }); }
     const glow = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
     group.add(new THREE.Mesh(strip((j) => at(j, HE[j], -0.8), (j) => at(j, HE[j], 0.06), curbCol), glow));
     group.add(new THREE.Mesh(strip((j) => at(j, -HE[j], 0.06), (j) => at(j, -HE[j], -0.8), curbCol), glow));
@@ -337,7 +370,7 @@ export function buildTrack(def, scene) {
       group.add(new THREE.Mesh(strip((j) => at(j, HBN[j] > HB0[j] + 1 ? -HBN[j] : 0, 0.05), (j) => at(j, HBN[j] > HB0[j] + 1 ? -HE[j] - 0.3 : 0, 0.05), null, 8), sand));
       GAP.set(save); }
     // anti-gravité : bords lumineux bleus là où la route se met de travers (virages relevés, tire-bouchons, loopings)
-    { const AG = (j) => uy[j] < 0.82 && !GAP[j]; const agMat = new THREE.MeshBasicMaterial({ color: "#3fe6ff", side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+    { const AG = (j) => AGF[j] && !GAP[j]; const agMat = new THREE.MeshBasicMaterial({ color: "#3fe6ff", side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
       const save = GAP.slice(); for (let j = 0; j < n; j++) GAP[j] = AG(j) ? 0 : 1;
       group.add(new THREE.Mesh(strip((j) => at(j, HE[j] - 0.2, 0.07), (j) => at(j, HE[j] + 0.5, 0.07), null), agMat));
       group.add(new THREE.Mesh(strip((j) => at(j, -HE[j] - 0.5, 0.07), (j) => at(j, -HE[j] + 0.2, 0.07), null), agMat));
@@ -360,7 +393,7 @@ export function buildTrack(def, scene) {
       for (let i = a; i <= b; i++) { const dv = (px[i] - px[a]) * -az + (pz[i] - pz[a]) * ax; dlo = Math.min(dlo, dv); dhi = Math.max(dhi, dv); hb = Math.max(hb, HB[i]); }
       for (let i = a - 25; i <= b + 25; i++) { const j = closed ? (i + n) % n : Math.max(0, Math.min(n - 1, i)); ymin = Math.min(ymin, py[j]); } // la coque déborde : elle reste sous la route
       const cx = (px[a] + px[b]) / 2, cz = (pz[a] + pz[b]) / 2, off = (dlo + dhi) / 2, dev = dhi - dlo, bed = Math.max(groundY - 1.5, ymin - 11);
-      WATERS.push({ kind: "basin", a, b, x: cx + -az * off, z: cz + ax * off, ax, az, hl: L / 2 + 30, hw: dev / 2 + hb + 22, ship: { L: L + 34, W: dev + 2 * hb + 8, deck: ymin - 1.0 }, bed, wy: bed + 3 }); }
+      WATERS.push({ kind: "basin", a, b, x: cx + -az * off, z: cz + ax * off, ax, az, hl: L / 2 + 30, hw: dev / 2 + hb + 22, ship: { L: L + 34, W: dev + 2 * hb + 8, deck: ymin - 2.4 }, bed, wy: bed + 3 }); }
   });
   marks.zones.forEach(([f, a, b]) => {
     if (f !== "vide" && f !== "plongee") return;
@@ -381,6 +414,8 @@ export function buildTrack(def, scene) {
     mark(DOCK.A - 6, DOCK.B + 104); if (V && PL) { mark(V[2] - 2, PL[1] + 10); mark(PL[2] - 4, Math.min(PL[2] + 60, (C[1] || 1e9) - 4)); }
     // fondu doux aux extrémités (pas de marche dans le terrain)
     const f = new Float32Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let k = -16; k <= 16; k++) m += FLAT[((i + k) % n + n) % n]; f[i] = m / 33; } FLAT.f = f; }
+  // tunnels : la colline recouvre la route (montée douce depuis chaque portail)
+  const TUN = new Float32Array(n); ZONES.filter((z) => z[0] === "tunnel").forEach(([, a2, b2]) => { for (let i = a2 - 2; i <= b2 + 2; i++) { const j = closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)); const e = Math.min(i - (a2 + 3), b2 - 3 - i); TUN[j] = Math.max(TUN[j], Math.max(0, Math.min(1, e / 8))); } });
   function carve(x, z, h) {
     for (const r of WATERS) {
       const al = (x - r.x) * r.ax + (z - r.z) * r.az, ac = (x - r.x) * -r.az + (z - r.z) * r.ax;
@@ -433,7 +468,7 @@ export function buildTrack(def, scene) {
       cols.set([tmp.r, tmp.g, tmp.b], v * 3);
     }
     geo.setAttribute("color", new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
-    group.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: noiseTex("#ffffff", "#d0d0d0", [90, 90], 3000), vertexColors: true })));
+    { const tm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: noiseTex("#ffffff", "#d0d0d0", [90, 90], 3000), vertexColors: true })); tm.userData.terrain = true; group.add(tm); }
     if (!def.sea && !def.lava) { const under = new THREE.Mesh(new THREE.CircleGeometry(ext * 6, 48), new THREE.MeshLambertMaterial({ map: noiseTex(def.ground[0], def.ground[1], [80, 80], 3000) })); under.rotation.x = -Math.PI / 2; under.position.set(ccx, groundY - 30.5, ccz); group.add(under); }
   }
   // piliers sous les parties suspendues
@@ -713,7 +748,7 @@ export function buildTrack(def, scene) {
       const name = add(new THREE.PlaneGeometry(14, 3), new THREE.MeshLambertMaterial({ map: textTex("LA BELLE ASTRID", "#1d3557", "#ffd60a"), side: THREE.DoubleSide }), S.L / 2 - 6, S.deck - hullH * 0.45, S.W / 2 + 0.35);
       const name2 = name.clone(); name2.position.z = -S.W / 2 - 0.35; name2.rotation.y = Math.PI; g.add(name2);
       // passerelles d'embarquement
-      [-1, 1].forEach((e) => { const pl = add(new THREE.BoxGeometry(6, 0.5, S.W * 0.9), lambert("#8b5a2b"), e * (S.L / 2 + 1), S.deck - 0.3, 0); pl.rotation.z = e * 0.06; });
+      // (passerelles retirées : la route fait déjà la jonction quai-pont, elles dépassaient sur la chaussée)
       // quais
       const quay = []; [-1, 1].forEach((e) => { const qx = r.x + r.ax * e * (r.hl + 12), qz = r.z + r.az * e * (r.hl + 12); });
     }
@@ -810,8 +845,9 @@ export function buildTrack(def, scene) {
     const ap = []; trees.forEach((q) => { for (let k = 0; k < 6; k++) { const a2 = k * 1.05; ap.push({ x: q.x + Math.cos(a2) * 4.6, y: q.y + 8 + (k % 3), z: q.z + Math.sin(a2) * 4.6 }); } });
     const apm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.6, 8, 6), lambert("#d62828"), ap.length); ap.forEach((q, k) => { M4.compose(V1.set(q.x, q.y, q.z), Q.identity(), V2.set(1, 1, 1)); apm.setMatrixAt(k, M4); }); group.add(apm);
   }
-  return { camCols: PA ? PA.camCols : [], placed: PA ? PA.placed : null, lod: PA ? PA.lod : null, portShow: PA ? PA.show : null, def, group, closed, N: n, L: LL, LL, W, half, BAR, CURB, E, START, RL, secLen, px, py, pz, tx, ty, tz, ux, uy, uz, rx, ry, rz, nx, nz, ky,
-    frame, posAt, kyAt, halfAt, EAt, BARAt, HW, HB, dS, wrapS, ramps, bumps, boxes, coins, pads, ice, obstacles, stands, groundY, terrainH, lavaPits, appleSpots, zones: marks.zones, marks, gapAt, waters: WATERS,
+  const GAL = galeries({ n, closed, px, py, pz, tx, tz, at, HB, group, anim, zones: ZONES, def, noiseTex });
+  return { galeries: GAL, camCols: (PA ? PA.camCols : []).concat(GAL.camCols), placed: PA ? PA.placed : null, lod: PA ? PA.lod : null, portShow: PA ? PA.show : null, def, group, closed, N: n, L: LL, LL, W, half, BAR, CURB, E, START, RL, secLen, px, py, pz, tx, ty, tz, ux, uy, uz, rx, ry, rz, nx, nz, ky,
+    frame, posAt, kyAt, halfAt, EAt, BARAt, agAt: (s) => AGF[ix(s)] === 1, AGF, HW, HB, dS, wrapS, ramps, bumps, boxes, coins, pads, ice, obstacles, stands, groundY, terrainH, lavaPits, appleSpots, zones: marks.zones, marks, gapAt, waters: WATERS,
     update(t) { updateObstacles(t); anim.forEach((f) => f(t)); },
     dispose() { scene.remove(group); const seen = new Set(); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach((m) => { if (seen.has(m)) return; seen.add(m); for (const k of ["map", "alphaMap", "emissiveMap", "normalMap"]) if (m[k]) m[k].dispose(); m.dispose(); }); }); } };
 }
