@@ -57,6 +57,25 @@ export function areneDepuisTexte(lignes) {
   return { W, H, cases, cache, departs };
 }
 
+/* Ordre de chute de la mort subite : toutes les cases intérieures sauf le carré central de reste × reste,
+   anneau par anneau de l'extérieur vers le centre (l'anneau d est à d cases du carré central), et dans chaque
+   anneau dans le sens des aiguilles d'une montre en partant du coin haut-gauche : l'arène se referme en spirale.
+   Sur une arène allongée, les bouts tombent d'abord, puis les anneaux complets. Calcul entier, sans trigonométrie. */
+export function ordreChute(W, H, reste = R.CENTRE_RESTANT) {
+  const cx = Math.floor((W - 1) / 2), cy = Math.floor((H - 1) / 2), r0 = Math.floor((reste - 1) / 2);
+  const bx0 = cx - r0, bx1 = bx0 + reste - 1, by0 = cy - r0, by1 = by0 + reste - 1; // carré central
+  const cases = [];
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const d = Math.max(bx0 - x, x - bx1, by0 - y, y - by1);
+    if (d <= 0) continue;
+    const x0 = bx0 - d, x1 = bx1 + d, y0 = by0 - d, y1 = by1 + d, lx = x1 - x0, ly = y1 - y0;
+    const u = y === y0 ? x - x0 : x === x1 ? lx + (y - y0) : y === y1 ? lx + ly + (x1 - x) : 2 * lx + ly + (y1 - y);
+    cases.push([d, u, y * W + x]);
+  }
+  cases.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  return cases.map((c) => c[2]);
+}
+
 /* genererArene(n, graine) → { W, H, cases, cache, departs }
    cases : Uint8Array W*H ; cache : Int8Array W*H (bonus caché sous un bloc, -1 sinon). */
 export function genererArene(n, graine = 1, opts = {}) {
