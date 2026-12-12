@@ -102,6 +102,13 @@ button.sec { background:#fff; box-shadow:0 5px 0 #aab; }
   <div id="classement"></div>
   <div class="aide">Entrée (ou le premier téléphone) : manche suivante · Échap : salle d'attente</div>
 </div>
+<!-- podium final de la partie (rempli par jeu.js : afficherPodium) ; style minimal, à habiller -->
+<div id="podium" hidden style="position:fixed; inset:0; background:#000c; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px">
+  <h2 id="podiumTitre" class="F ombre" style="color:var(--jaune); margin:0; font-size:clamp(36px,6vw,80px)">Fin de la partie !</h2>
+  <div id="podiumMarches" style="display:flex; gap:40px; align-items:flex-end; text-align:center; font-size:28px"></div>
+  <div id="podiumListe" style="display:grid; grid-template-columns:repeat(2, minmax(220px, 1fr)); gap:6px 24px; font-size:22px"></div>
+  <div class="aide">Entrée (ou le premier téléphone) : retour à la salle d'attente</div>
+</div>
 <div id="f3" hidden></div>
 <div id="statut"></div>
 
