@@ -1,0 +1,251 @@
+# Villers Boum ! — document de conception
+
+Jeu de soirée **original** de bombes en arène : la télé affiche l'arène, chaque joueur joue avec son téléphone, de 2 à 32 joueurs. Les personnages sont les amis de Villers, déjà modélisés en 3D pour Villers Kart.
+
+> Le genre existe, mais on n'en reprend ni nom, ni personnage, ni graphisme, ni son, ni niveau. Les arènes, les règles détaillées et les idées propres (marée, fossiles, mouette…) sont les nôtres.
+
+Le statut de chaque élément est indiqué entre crochets : **[V1]** pour la première version jouable, **[V2]** pour la suite, **[Idée]** pour ce qui reste à tester.
+
+Les valeurs numériques sont des réglages de départ, à ajuster en jouant. Elles sont toutes regroupées dans `regles.js` (voir plus bas).
+
+---
+
+## 1. Les trois piliers
+
+1. **Réactivité.** Le contrôle doit paraître instantané et juste. On ne meurt jamais à cause du réseau ou d'un coin de mur.
+2. **Lisible à 20 joueurs.** Chacun se retrouve en moins d'une seconde sur la télé.
+3. **Personne ne s'ennuie.** Les éliminés continuent de jouer, et une partie dure 10 à 15 minutes.
+
+---
+
+## 2. Règles de base
+
+### Déplacement [V1]
+- Déplacement libre, calé sur les allées de la grille. Vitesse de base 3,5 cases/s, maximum 7.
+- Hitbox de 70 % d'une case.
+- **Aide aux virages** : quand un virage est demandé et que le joueur est à moins de 0,4 case du centre de l'intersection, il est recentré sur l'axe et tourne.
+- **Mémoire de direction** : une direction demandée reste en attente 150 ms, jusqu'à ce qu'elle devienne possible.
+- Pousser contre un mur fait glisser le joueur le long du mur s'il y a une ouverture proche ; sinon il reste immobile, sans à-coups.
+- Les collisions sont testées axe par axe. Pas de diagonale : le stick n'a que 4 directions.
+
+### Bombes et flammes [V1]
+- Départ avec **1 bombe** et une **portée de 2**.
+- **Mèche : 2,5 s.** La bombe pulse de plus en plus vite et flashe pendant les 0,5 dernière seconde.
+- Explosion en croix, flammes visibles 0,5 s. Chaque bras s'arrête au premier bloc et le détruit.
+- **Réaction en chaîne** : une bombe touchée par une flamme explose 0,1 s plus tard.
+- On peut traverser **sa propre bombe** tant qu'on n'en est pas sorti. Ensuite, elle bloque tout le monde.
+- Une seule bombe par case. La bombe est posée sur la case où se trouvait le joueur environ 70 ms plus tôt, pour compenser le retard de l'affichage.
+- Les cases sur le point d'exploser sont légèrement surlignées.
+- Les flammes détruisent les bonus visibles, sauf pendant la seconde qui suit leur apparition.
+
+### Départ [V1]
+- Invincibilité de 2 s (le personnage clignote), avec un compte à rebours 3-2-1 sur la télé et les téléphones.
+- Le point de départ et les 2 cases dans chaque direction sont dégagés.
+
+---
+
+## 3. Bonus
+
+Un bloc destructible sur trois cache un bonus. Quand un joueur meurt, il lâche jusqu'à 3 de ses bonus au hasard.
+
+| Bonus | Effet | Max | Fréquence | Statut |
+|---|---|---|---|---|
+| Portée | +1 case | 8 | 25 % | V1 |
+| Bombe | +1 bombe simultanée | 6 | 25 % | V1 |
+| Vitesse | +0,5 case/s | 7 | 20 % | V1 |
+| Pied | Pousser une bombe : elle glisse jusqu'à un obstacle | — | 10 % | V1 |
+| Gant | Ramasser et lancer une bombe à 3 cases | — | 5 % | V2 |
+| Bouclier | Absorbe une explosion, dure 8 s au maximum | 1 | 5 % | V2 |
+| Crâne | Malédiction de 10 s, transmise par contact | — | 5 % | V2 |
+| Télécommande | Faire exploser ses bombes à volonté (sinon elles partent après 6 s) | — | 1 par arène | V2 |
+
+- **Malédictions** : commandes inversées, pose de bombes automatique, impossible de poser, mèche de 1 s, vitesse extrême, portée minimale. Le téléphone affiche la malédiction et le temps restant. Aucune malédiction pendant l'invincibilité.
+- **À éviter** : la bombe qui traverse les blocs (on ne la met pas), et le cumul portée max + télécommande sans limite.
+
+---
+
+## 4. Arène et nombre de joueurs
+
+### Taille [V1]
+Surface visée : `A = 143 + 23·(N−4)` cases (environ 99 à 120 pour N ≤ 3). Nombre de lignes : l'impair le plus proche de `√(A/1,9)`. Colonnes : l'impair le plus proche de `A/lignes`.
+
+Des piliers indestructibles occupent les cases (x impair, y impair). Une case mesure au moins 44 px à l'écran, ce qui fixe le maximum à 32 joueurs par arène.
+
+| Joueurs | Grille | Case (1080p) | Durée de manche |
+|---|---|---|---|
+| 2 | 11×9 | 96 px | 100 s |
+| 4 | 13×11 | 84 px | 115 s |
+| 8 | 21×11 | 84 px | 140 s |
+| 12 | 25×13 | 71 px | 160 s |
+| 16 | 27×15 | 62 px | 185 s |
+| 20 | 31×17 | 54 px | 210 s |
+| 30 | 39×19 | 47 px | 240 s |
+
+- Environ 65 % des cases libres sont des blocs destructibles.
+- **Points de départ** : chacun est placé le plus loin possible des autres (distance mesurée par le chemin réel), avec au moins 6 cases entre deux voisins. Une symétrie miroir est utilisée quand c'est possible, et les places sont tirées au hasard.
+- **Plus de 32 joueurs** [V2] : manches de qualification de 16 joueurs au maximum, puis une finale. Pas de caméra qui dézoome.
+
+### Manche et partie [V1]
+- Durée d'une manche : `T = min(240, 90 + 6N)` secondes.
+- **Mort subite à T/2** : l'arène rétrécit en spirale, un anneau toutes les 10 à 12 s, chaque case étant annoncée 2 s à l'avance. Il reste 3×3 cases à la fin.
+- Si plusieurs joueurs survivent à la fin, le départage se fait au nombre d'éliminations, puis au nombre de bonus. Si tout le monde meurt en même temps, la manche est nulle.
+- Une partie compte 3 à 5 manches. Points : 1er 5, 2e 3, 3e 2, plus 1 par élimination.
+
+---
+
+## 5. Les éliminés restent dans le jeu
+
+- **Revanche depuis le bord** [V1] : l'éliminé devient un **crabe** qui se déplace sur le pourtour de l'arène. Toutes les 8 s, il lance une bombe à 6 cases au maximum ; elle atterrit 2 s plus tard. Ces bombes ne déclenchent pas de chaîne.
+- **Retour en jeu** [V2] : le crabe qui élimine un survivant revient dans l'arène, au plus une fois par manche.
+- **Paris** [V2] : depuis le téléphone, on parie sur le vainqueur. Un pari gagnant donne un bonus au départ de la manche suivante.
+- **Vote des éliminés** [Idée] : la météo de la manche suivante. La pluie allonge la mèche de 50 %, le vent pousse les bombes.
+- **Arrivée en cours de partie** : pendant les premiers 40 % de la manche, sur un point de départ libre ; après, comme crabe.
+- **Déconnexion** : le personnage s'endort (« zzz ») pendant 10 s, puis devient crabe. Un joueur qui revient dans les 2 minutes reprend sa place.
+
+---
+
+## 6. Modes
+
+- **Chacun pour soi** [V1].
+- **Équipes** [V2] : 2 à 4 équipes réparties automatiquement et équilibrées. Pas de tir allié au-delà de 8 joueurs ; en dessous, une flamme alliée fige 2 s au lieu de tuer.
+- **Roi de la colline**, **Chasse aux fossiles** [V2].
+- **Réglages soirée** : durée, fréquence des bonus, mort subite oui/non.
+
+---
+
+## 7. Arènes (thèmes de Villers et de la région)
+
+Chaque arène est construite par code, sur le modèle de `kart/tracks.js` et `kart/portart.js`, et n'a qu'un seul type de piège.
+
+| Arène | Blocs indestructibles | Blocs destructibles | Piège | Statut |
+|---|---|---|---|---|
+| **Plage et cabines** | Cabines rayées | Châteaux de sable, parasols | **La marée monte** et sert de mort subite. L'eau éteint les flammes et fait dériver les bombes | V1 |
+| **Falaises des Vaches Noires** | Rochers noirs | Argile qui cache des **fossiles** (ammonites, dents de dinosaure) | Éboulements annoncés par une ombre | V2 |
+| **Port d'Honfleur** | Maisons à colombages | Casiers, tonneaux | Pont-levis qui coupe l'arène | V2 |
+| **Haras** | Barrières, abreuvoirs | Bottes de foin | Chevaux au galop, annoncés par le bruit des sabots | V2 |
+| **Fête foraine** | Stands | Caisses de ballons | Tapis roulants | V2 |
+| **Cidrerie** | Pressoirs, pommiers | Tonneaux | Tonneaux explosifs, qui déclenchent des chaînes | V2 |
+
+Idée propre à notre jeu : **la mouette voleuse** [Idée]. Elle suit le joueur en tête et lui vole un bonus s'il reste immobile.
+
+---
+
+## 8. Lisibilité sur la télé
+
+- **8 couleurs** sûres pour les daltoniens (palette Okabe-Ito) : orange #E69F00, bleu ciel #56B4E9, vert #009E73, jaune #F0E442, bleu #0072B2, vermillon #D55E00, violet #CC79A7, blanc.
+- **Au-delà de 8 joueurs**, on combine couleur × forme du badge (rond, carré, triangle, étoile) × numéro. Deux joueurs aux couleurs proches ne partent jamais côte à côte (orange/vermillon, vert/jaune, bleu/bleu ciel).
+- Chaque joueur a un **anneau de couleur au sol** et une **pastille portrait** au-dessus de la tête. Les noms complets n'apparaissent que lorsqu'il reste 8 joueurs ou moins.
+- Les bombes prennent la couleur de leur propriétaire. Le danger (mèche, flammes) n'utilise jamais une couleur de joueur.
+- **« C'est moi »** : au début de chaque manche, pendant 3 s, l'arène s'assombrit sauf les personnages, qui sont entourés d'un anneau pulsant, et les téléphones clignotent. Le bouton « Où suis-je ? » du téléphone relance l'effet.
+- **Interface** : deux colonnes de portraits sur les côtés (grisés quand le joueur est éliminé, avec ses éliminations et ses bonus). Le texte fait au moins 28 px en 1080p et tout reste à 5 % des bords de l'écran.
+
+---
+
+## 9. Réactivité et réseau
+
+### Constat (audit de `kart/net.js` et `kart/manette.html`)
+- Entre le doigt sur le téléphone et l'image sur la télé, il faut compter environ 70 à 130 ms avec la télé en mode jeu, 150 à 250 ms sinon. **La télé et l'affichage pèsent plus lourd que le réseau.**
+- Le PC de la télé est déjà le serveur. Un serveur local à part n'apporterait rien à la latence, et un serveur local en HTTP ferait même perdre des fonctions du téléphone (l'écran qui reste allumé, par exemple).
+
+### Protocole de la manette [V1]
+- **Canal rapide** (non ordonné, sans renvoi automatique) : à chaque changement, puis toutes les 50 ms tant qu'une direction est tenue, et 4 fois par seconde au repos. On envoie à chaque fois l'**état complet** :
+  `{t:"in", q:seq, h:direction(0-4), b:compteurBombes, x:compteurAction, ts}`
+  - `q` permet d'ignorer les paquets arrivés en retard (comparaison signée modulo 256).
+  - Les compteurs permettent de **ne jamais perdre un appui**, même si un paquet est perdu. Côté télé : `nouveaux = (cnt - dernier) & 255`, pris en compte s'il est entre 1 et 127.
+- **Canal fiable** (ordonné) : lobby, choix du personnage, menus.
+- **Ping** chaque seconde. La télé répond immédiatement, et un tableau de latence par joueur s'affiche avec la touche F3 (latence médiane, pires cas, pertes, lien direct ou relais).
+- Le **relais Supabase** reste un mode de secours et doit être signalé clairement à l'écran.
+
+### Manette tactile [V1]
+- En paysage. Un **stick à 4 directions** apparaît là où le pouce se pose, sur la moitié gauche de l'écran. Il a une petite zone morte, une hystérésis entre les axes, et suit le pouce quand celui-ci s'éloigne.
+- **Toute la moitié droite = BOMBE**, déclenchée au contact du doigt (`pointerdown`). Un petit bouton « action » (pied, gant…) est placé en haut à droite.
+- Le fond du téléphone prend la couleur du joueur, avec son portrait et son numéro. Vibrations sur Android uniquement (l'iPhone ne vibre pas depuis une page web) : on prévoit donc aussi un flash à l'écran.
+- On reprend ce qui marche déjà dans `kart/manette.html` : `touch-action:none`, le suivi de chaque doigt, le maintien de l'écran allumé et le plein écran.
+
+### Boucle de jeu sur la télé [V1]
+- Simulation à **pas fixe de 60 Hz**, déterministe, pilotée uniquement par les entrées. L'affichage, par `requestAnimationFrame`, **interpole** entre les deux derniers états, ce qui reste fluide sur une télé 120 Hz.
+
+### Conseils pour le jour J
+Télé en **mode jeu**, PC relié en **Ethernet**, routeur **Wi-Fi 5 GHz** près de la télé (sans isolation des clients), navigateur au premier plan, GPU dédié activé.
+
+### Bugs repérés dans le réseau actuel, à proposer à Etienne
+- `kart/jeu.js:94` : `m.i !== s.lastI`. Un paquet arrivé dans le désordre déclenche un faux appui sur « objet ».
+- `kart/net.js:97-121` : `tries` n'est jamais remis à zéro, donc au bout d'environ 4 connexions le téléphone ne se reconnecte plus.
+- Les messages de menu passent par le canal non fiable et peuvent être perdus.
+→ Ce sera corrigé dans un module réseau commun, puis proposé au kart et à l'atelier.
+
+---
+
+## 10. Graphismes et sons
+
+### Rendu [V1]
+- **Three.js**, caméra en perspective resserrée (champ de vision de 25 à 30°) inclinée à environ 60°.
+- Une instance par type de bloc (`InstancedMesh`) ; bombes, flammes et débris réutilisés depuis des réserves ; un seul objet `THREE.Points` pour toutes les particules ; pas d'ombres calculées (simples taches sous les personnages) ; une lumière d'ambiance et une lumière directionnelle.
+- Objectif : moins de 300 appels de dessin par image. Ce sont les personnages qui coûtent le plus.
+
+### Personnages
+- On réutilise `kart/pilotes/*.glb` et les animations codées de `kart/pilots.js` : `win`, `spin` (touché), `throw` (pose d'une bombe), `cheer`, `wave`.
+- **À créer** : un mode debout (`stand`) avec marche, attente, chute et mort façon dessin animé, en animation codée comme le reste.
+- Trois niveaux de détail selon le nombre de joueurs : modèle complet jusqu'à 8, allégé de 9 à 20 (environ 15 appels de dessin), portrait `persos/*.webp` en secours. Le jeu baisse le niveau tout seul si l'image met plus de 20 ms à se calculer.
+- Les modèles sont préchargés dès le lobby (environ 12 Mo).
+
+### Effets qui rendent le jeu jouissif
+- **[V1]** :
+  - bombe qui pulse ;
+  - explosion en croix qui se propage case par case (environ 40 ms par case) ;
+  - flash à l'écran ;
+  - **arrêt sur image de 60 ms** à chaque mort ;
+  - tremblement d'écran dosé (0,15 case au maximum) ;
+  - mort façon dessin animé (étoiles, éjection, « pouf ») ;
+  - bandeau « X a soufflé Y » avec les portraits.
+- **[V2]** :
+  - débris des blocs ;
+  - bonus qui apparaissent avec un rebond ;
+  - bombe qui s'écrase et rebondit quand on la pose ;
+  - **ralenti et zoom sur le dernier survivant** ;
+  - confettis ;
+  - son qui monte d'un ton à chaque maillon d'une réaction en chaîne.
+
+### Son
+- On réutilise `kart/music.js` (`Sound.sfx` : `boom`, `drop`, `ouch`, `get`, `count`, `go`, `tick`, `cheer`, `yay`…) et `kart/orchestre.js` pour la musique, avec ses styles `plage`, `falaises`, `port` et `haras`.
+- **À créer, par synthèse** : la pose de bombe (un « thunk »), la mèche qui grésille et monte, les bips de fin de mèche, un bloc qui se casse, la marée, la montée de tension du dernier survivant.
+- **Musique adaptative** : le tempo s'accélère jusqu'à ×1,25 et la batterie s'ajoute pendant la mort subite.
+- Aucun son sous licence non libre. Les instruments sont déjà crédités dans `kart/sons/CREDITS.txt`.
+
+---
+
+## 11. Architecture du code
+
+```
+boum/
+  index.html      écran télé : lobby, partie, scores
+  manette.html    téléphone
+  regles.js       TOUTES les constantes réglables (vitesses, mèche, bonus, tailles…)
+  sim.js          simulation pure : état + entrées → état suivant. Aucun DOM, aucun Three.js
+  arenes.js       génération des arènes (grille, points de départ, blocs, bonus cachés)
+  rendu.js        Three.js : lit l'état, n'écrit JAMAIS dedans
+  effets.js       particules, tremblement d'écran, arrêts sur image, interface (abonné aux événements de sim)
+  sons.js         bruitages et musique (abonné aux événements de sim)
+  persos.js       adaptation des pilotes en personnages debout (marche, mort…)
+  tests/          tests de sim.js (Node, sans navigateur)
+commun/
+  net2.js         réseau corrigé (deux canaux, numéros de séquence, ping), partagé à terme par les jeux
+```
+
+**Contrat entre les modules** (pour que plusieurs agents puissent travailler en parallèle sans se gêner) :
+- `sim.step(etat, entrees, dt)` renvoie `evenements[]` (par exemple `{type:"explosion", cases, par}`, `{type:"mort", qui, par}`, `{type:"bonus", qui, sorte}`).
+- `rendu`, `effets` et `sons` ne font que **lire l'état** et **réagir aux événements**. Aucun d'eux ne modifie l'état du jeu.
+- `sim.js` est déterministe (générateur aléatoire avec graine), et testable en Node sans navigateur.
+
+---
+
+## 12. Plan de fabrication
+
+1. **Socle (V0)** : `regles.js`, `sim.js` avec ses tests, `arenes.js` (arène simple), un rendu Three.js minimal en cubes, la manette et `net2.js`. On peut déjà jouer, y compris au clavier.
+2. **En parallèle, chaque agent sur sa propre branche** :
+   - **Jeu** : tous les bonus V1, mort subite, crabes, points, lobby et enchaînement des manches.
+   - **Graphismes** : personnages debout à partir des pilotes, arène Plage et cabines, effets V1, interface et lisibilité à 20 joueurs.
+   - **Son** : bruitages et musique adaptative.
+   - **Manette et réseau** : stick flottant, ping et tableau F3, reconnexion.
+3. **Intégration et tests** : bots pour simuler 20 joueurs, mesure de la fluidité, puis vraie partie entre amis.
+4. **V2** : arènes supplémentaires, équipes, paris, gant, bouclier, crâne, ralenti final.

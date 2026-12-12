@@ -1,0 +1,114 @@
+# Les jeux de Villers
+
+Des jeux de soirée à jouer à plusieurs : le jeu tourne sur un **grand écran** (ordinateur branché à une télé ou à un vidéoprojecteur) et chaque joueur se sert de **son téléphone comme manette**, en scannant un QR code. Il n'y a rien à installer.
+
+| Jeu | Dossier | En deux mots |
+|---|---|---|
+| 🏎️ **Villers Kart** | [`kart/`](kart/) | Course de karts en 3D, de 1 à 4 joueurs plus des bots (8 karts), 12 circuits, objets, dérapages et turbos. Les pilotes sont les amis, modélisés en 3D. |
+| 🎨 **L'Atelier de Villers** | [`atelier/`](atelier/) | Jeu de dessin jusqu'à 20 joueurs : un joueur tiré au sort choisit un mot, tout le monde le dessine sur son téléphone, puis chacun note les dessins des autres de façon anonyme. |
+
+La page d'accueil ([`index.html`](index.html)) renvoie vers les deux jeux.
+
+Les règles détaillées, les commandes et les solutions en cas de problème se trouvent dans le mode d'emploi de chaque jeu : [`kart/LISEZ-MOI.txt`](kart/LISEZ-MOI.txt) et [`atelier/LISEZ-MOI.txt`](atelier/LISEZ-MOI.txt).
+
+---
+
+## Jouer
+
+1. Ouvrez le site sur l'ordinateur branché à l'écran, passez en plein écran (F11) et cliquez une fois dans la page pour activer le son.
+2. Choisissez un jeu. Chaque joueur scanne le QR code affiché avec son téléphone, ou saisit le code de la salle.
+3. Suivez les instructions à l'écran.
+
+Villers Kart se joue aussi au clavier, sans téléphone : les flèches pour conduire, Espace pour déraper, X pour utiliser l'objet.
+
+## Lancer le projet en local
+
+Le projet est un site **100 % statique** (HTML, CSS et JavaScript, sans étape de compilation). Les modules ES ne se chargent pas depuis `file://`, il faut donc passer par un petit serveur HTTP :
+
+```bash
+# à la racine du dépôt
+python -m http.server 8000
+# ou : npx serve .
+```
+
+Ouvrez ensuite <http://localhost:8000>.
+
+**Tester seul sur un ordinateur :** ouvrez l'écran de jeu dans un onglet et la manette dans un autre (`kart/manette.html` ou `atelier/joueur.html`), en saisissant le code de la salle. Les échanges passent alors par le Realtime de Supabase. Si `SUPABASE_URL` est vide dans `config.js`, ils passent par `BroadcastChannel`, entre onglets du même navigateur.
+
+**Tester avec un vrai téléphone :** le téléphone doit pouvoir joindre le serveur, donc être sur le même réseau Wi-Fi. Ouvrez l'adresse IP locale de l'ordinateur (par exemple `http://192.168.1.20:8000`).
+
+## Comment ça marche
+
+```
+ Téléphone (manette)                         Grand écran (jeu)
+ kart/manette.html     ──┐               ┌── kart/index.html  + jeu.js
+ atelier/joueur.html   ──┤               ├── atelier/index.html
+                         │               │
+                         ▼               ▼
+          1. Signalisation : Supabase Realtime (sans table)
+          2. Connexion directe WebRTC (DataChannel), faible latence
+             └─ si elle échoue : les messages passent par le canal Supabase
+```
+
+- **Réseau** : `net.js` établit la connexion. Les messages trop gros sont découpés puis réassemblés. Si une manette indique « relais » au lieu de « direct », c'est que la connexion directe a échoué et que les messages passent par Supabase : le jeu fonctionne quand même, avec un peu plus de latence.
+- **3D** : [Three.js](https://threejs.org/), livré dans `kart/vendor/` sans CDN ni npm. Les pilotes sont des fichiers `.glb` compressés avec meshopt.
+- **Audio** : `orchestre.js` et `music.js` jouent la musique à partir d'échantillons d'instruments (`sons/`, listés dans `sons/manifest.json`).
+- **Supabase** : seul le Realtime est utilisé. Le jeu ne crée aucune table et n'enregistre aucune donnée.
+
+## Arborescence
+
+```
+.
+├── index.html            Accueil (liens vers les deux jeux)
+├── .nojekyll             Le site est servi tel quel par GitHub Pages
+├── kart/                 Villers Kart
+│   ├── index.html        Écran principal (grand écran)
+│   ├── manette.html      Manette sur téléphone (à l'horizontale)
+│   ├── jeu.js            Boucle de jeu : course, écran partagé, bots, objets, caméra
+│   ├── tracks.js         Les circuits : tracés, loopings, ponts, décors
+│   ├── portart.js        Décors détaillés du Port d'Honfleur
+│   ├── pilots.js         Chargement et animation des pilotes 3D (pilotes/*.glb)
+│   ├── robots.js         Robots Wandercraft : montures Eve, Atalante et pilote Calvin
+│   ├── pilotes.html      Aperçu d'un pilote : pilotes.html?p=etienne
+│   ├── robots.html       Aperçu d'un robot : robots.html?m=eve|atalante|calvin
+│   ├── glb.html          Aperçu brut d'un fichier .glb : glb.html?p=etienne
+│   ├── persos/           Portraits (.webp)
+│   ├── pilotes/          Modèles 3D des pilotes (.glb)
+│   ├── vignettes/        Vignettes des circuits
+│   ├── sons/             Échantillons d'instruments
+│   └── vendor/           three.js, GLTFLoader, meshopt, supabase-js
+└── atelier/              L'Atelier de Villers
+    ├── index.html        Écran principal : salle d'attente, roue, galerie, podium
+    ├── joueur.html       Page joueur sur téléphone : choix du mot, dessin, vote
+    ├── mots.js           Liste d'idées de mots
+    ├── persos/  sons/  vendor/
+    └── config.js  net.js  orchestre.js  music.js
+```
+
+## Configuration
+
+Chaque jeu a son propre `config.js` (les deux fichiers sont identiques aujourd'hui) :
+
+```js
+window.CONFIG = {
+  SUPABASE_URL: "https://<projet>.supabase.co",
+  SUPABASE_KEY: "<clé publishable>",
+  ADMIN_PASS: "..."
+};
+```
+
+- La clé `publishable` de Supabase est faite pour être publique, ce n'est pas un secret.
+- Si le Realtime ne se connecte pas, vérifiez dans Supabase → *Project Settings* → *Realtime* que l'accès public aux canaux est autorisé.
+
+## Mise en ligne
+
+- **GitHub Pages** : le fichier `.nojekyll` indique que le dépôt est servi tel quel. Un push sur la branche publiée suffit à mettre le site à jour.
+- **Netlify** (autre option, décrite dans les `LISEZ-MOI.txt`) : glissez le dossier `kart/` ou `atelier/` sur Netlify (*Add new site* → *Deploy manually*). Chaque dossier est autonome et peut être déployé seul.
+
+## Contribuer
+
+- Travaillez sur une branche, jamais directement sur `main`, puis ouvrez une pull request.
+- **Fichiers en double** : chaque jeu est autonome, donc plusieurs fichiers existent dans les deux dossiers. `net.js`, `orchestre.js`, `config.js`, `vendor/supabase.js` et `sons/` sont identiques dans `kart/` et `atelier/`. Une correction faite dans l'un doit être reportée dans l'autre. `music.js`, lui, est propre à chaque jeu.
+- Pas de dépendances ni de build : on modifie les fichiers et on recharge la page. Pensez à vider le cache, ou faites Ctrl+F5, après avoir modifié un module.
+- Avant de proposer une modification de Villers Kart, testez-la au clavier sur au moins un circuit et avec une manette dans un second onglet.
+- Les textes du jeu et les messages de commit sont rédigés en français.
