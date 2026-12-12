@@ -1,14 +1,16 @@
 /* Villers Boum ! — écran télé : salle d'attente, boucle de jeu à pas fixe, manettes, bots, clavier, interface.
    La simulation (sim.js) fait autorité ; ce fichier ne fait que lui passer les entrées et afficher. */
 import { R } from "./regles.js";
-import { creerPartie, step } from "./sim.js";
+import { creerPartie, step, ajouterJoueur, pointsManche } from "./sim.js";
 import { creerBot, penserBot } from "./bots.js";
 import { creerRendu } from "./rendu.js";
 import { AMIS, AMI } from "./amis.js";
+import { sons } from "./sons.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const k in attrs || {}) { if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] != null) e.setAttribute(k, attrs[k]); } kids.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
-const SFX = (n, o) => { try { window.Sound && window.Sound.sfx(n, o); } catch (e) { /* */ } };
+/* sons d'interface (ui, count, finish…) : tout passe par sons.js, qui garde window.Sound en secours pour les autres noms */
+const SFX = (n, o) => { try { sons.ui(n, o); } catch (e) { /* */ } };
 
 /* ================= salle ================= */
 const salle = (new URLSearchParams(location.search).get("salle") || "").toUpperCase() || sessionStorage.getItem("vb_room") || Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
@@ -18,7 +20,9 @@ const urlManette = () => location.href.replace(/[^/]*([?#].*)?$/, "") + "manette
 /* J : tous les joueurs de la soirée. type "tel" (téléphone), "clavier" ou "bot" */
 const J = [];
 let numeroSuivant = 1;
-const S = { phase: "salle", etat: null, part: [], prec: [], manche: 0, bots: 0, niveauBots: 1, finT: 0, dernierChiffre: null };
+/* manche : compteur global (graine, musique) ; mancheDePartie : numéro dans la partie en cours (0 = pas de partie) ;
+   podium : la partie est finie, le podium final est (ou va être) affiché */
+const S = { phase: "salle", etat: null, part: [], prec: [], manche: 0, mancheDePartie: 0, podium: false, minuteur: null, bots: 0, niveauBots: 1, finT: 0, dernierChiffre: null };
 function identite(j) {
   j.numero = numeroSuivant++;
   const k = j.numero - 1;
@@ -128,46 +132,71 @@ function construireSalle() {
 /* ================= manches ================= */
 let rendu = null;
 function demarrerManche() {
-  try { window.Sound && window.Sound.init(); } catch (e) { /* */ }
+  try { sons.debloquer(); } catch (e) { /* */ }
+  if (S.podium) { // partie finie : « suivant » montre le podium, puis ramène à la salle d'attente
+    if ($("#podium").hidden) { clearTimeout(S.minuteur); afficherPodium(); } else retourSalle();
+    return;
+  }
   const part = J.filter((j) => j.connecte || j.type !== "tel").slice(0, R.MAX_JOUEURS);
   if (!part.length) return;
-  S.part = part; S.manche++;
+  if (S.mancheDePartie === 0) J.forEach((j) => { j.score = 0; j.tuesTotal = 0; }); // nouvelle partie
+  S.part = part; S.manche++; S.mancheDePartie++;
   S.etat = creerPartie(part.map((j) => ({ id: j.cle })), (Date.now() & 0xffffff) + S.manche);
   S.prec = S.etat.joueurs.map((p) => [p.x, p.y]);
   part.forEach((j) => { j.entree = { dir: 0, bombes: 0 }; if (j.type === "bot") j.mem = creerBot(S.niveauBots); });
   tenues[0] = []; tenues[1] = [];
   rendu.nouvelleManche(S.etat, part.map((j) => ({ nom: j.nom, couleur: j.couleur, forme: j.forme, numero: j.numero, char: j.char })));
   S.phase = "jeu"; S.dernierChiffre = null;
-  $("#salle").hidden = true; $("#fin").hidden = true; $("#hud").hidden = false;
+  $("#salle").hidden = true; $("#fin").hidden = true; $("#podium").hidden = true; $("#hud").hidden = false;
   construireHud(); diffuserSalle();
   // repérage : chacun voit où il est pendant le compte à rebours
   part.forEach((j, i) => rendu.ouSuisJe(i, R.COMPTE_A_REBOURS));
-  try { window.Sound && window.Sound.play(["plage", "falaises", "haras", "port"][S.manche % 4]); } catch (e) { /* */ }
+  try { sons.nouvelleManche(S.manche); } catch (e) { /* */ }
 }
-function retourSalle() { S.phase = "salle"; S.etat = null; $("#hud").hidden = true; $("#fin").hidden = true; $("#salle").hidden = false; try { window.Sound && window.Sound.play("menu"); } catch (e) { /* */ } majSalle(); diffuserSalle(); }
+function retourSalle() {
+  S.phase = "salle"; S.etat = null; S.mancheDePartie = 0; S.podium = false; clearTimeout(S.minuteur);
+  $("#hud").hidden = true; $("#fin").hidden = true; $("#podium").hidden = true; $("#salle").hidden = false;
+  try { sons.musiqueSalle(); } catch (e) { /* */ } majSalle(); diffuserSalle();
+}
 
+/* fin de manche : points (place + éliminations, voir pointsManche dans sim.js), puis podium après la dernière manche */
 function finManche(gagnant) {
-  const s = S.etat;
-  const avant = new Map(J.map((j) => [j, j.score])); // pour afficher les points gagnés (le calcul ci-dessous est inchangé)
-  s.joueurs.forEach((p, i) => { const j = S.part[i]; j.score += p.tues; j.tuesTotal += p.tues; });
-  if (gagnant >= 0) S.part[gagnant].score += 5;
+  const s = S.etat, pts = pointsManche(s);
+  s.joueurs.forEach((p, i) => { const j = S.part[i]; j.score += pts[i]; j.tuesTotal += p.tues; j.gain = pts[i]; });
   S.phase = "finManche"; S.finT = 0;
+  S.podium = S.mancheDePartie >= R.MANCHES_PAR_PARTIE;
   const g = gagnant >= 0 ? S.part[gagnant] : null;
-  // mise en page : vainqueur (et son gros plan 3D à gauche), podium du classement général, puis tous les autres
+  // mise en page : vainqueur (et son gros plan 3D à gauche), podium du classement de la partie, puis tous les autres
   $("#finTitre").textContent = g ? g.nom + " gagne la manche !" : "Manche nulle !";
   $("#finPhoto").innerHTML = ""; if (g) $("#finPhoto").append(el("div", { class: "couronne" }, "👑"), carte(g));
-  $("#finManche").textContent = "Manche " + S.manche;
-  const tri = [...J].sort((a, b) => b.score - a.score || a.numero - b.numero);
+  $("#finManche").textContent = `Manche ${S.mancheDePartie}/${R.MANCHES_PAR_PARTIE}`;
+  const tri = scoresPartie();
   const portraitDe = (j) => (j.char ? el("img", { src: AMI[j.char].img }) : el("span", { class: "init" }, (j.nom || "?")[0]));
-  const gain = (j) => { const d = j.score - (avant.get(j) ?? j.score); return d > 0 ? el("i", null, "+" + d) : null; };
-  const po = $("#podium"); po.innerHTML = "";
+  const gain = (j) => (S.part.includes(j) && j.gain > 0 ? el("i", null, "+" + j.gain) : null);
+  const po = $("#finPodium"); po.innerHTML = "";
   [1, 0, 2].forEach((r) => { const j = tri[r]; if (!j) return;
-    po.append(el("div", { class: "marche m" + (r + 1), style: "--c:" + j.couleur }, el("div", { class: "pp" }, portraitDe(j), el("div", { class: "num forme-" + j.forme }, String(j.numero))),
+    po.append(el("div", { class: "fm m" + (r + 1), style: "--c:" + j.couleur }, el("div", { class: "pp" }, portraitDe(j), el("div", { class: "num forme-" + j.forme }, String(j.numero))),
       el("div", { class: "pn" }, j.nom), el("div", { class: "pts" }, j.score + " pts ", gain(j)), el("div", { class: "socle F" }, String(r + 1)))); });
   const cl = $("#classement"); cl.innerHTML = ""; cl.classList.toggle("serre", tri.length > 15);
   tri.slice(3).forEach((j, k) => cl.append(el("div", { class: "ligne", style: "--c:" + j.couleur }, el("b", null, (k + 4) + "."), portraitDe(j), el("span", null, j.nom), el("b", null, j.score + " pts"), gain(j))));
   setTimeout(() => { if (S.phase === "finManche") $("#fin").hidden = false; }, 1200);
+  if (S.podium) S.minuteur = setTimeout(() => { if (S.phase === "finManche" && S.podium) afficherPodium(); }, 5000);
   SFX("finish"); diffuserSalle();
+}
+
+/* classement de la partie : points, puis éliminations */
+const scoresPartie = () => [...J].sort((a, b) => b.score - a.score || b.tuesTotal - a.tuesTotal);
+
+/* podium final de la partie, puis retour automatique à la salle d'attente */
+function afficherPodium() {
+  const tri = scoresPartie();
+  $("#fin").hidden = true; $("#podium").hidden = false;
+  const m = $("#podiumMarches"); m.innerHTML = "";
+  tri.slice(0, 3).forEach((j, k) => m.append(el("div", { class: "marche marche" + (k + 1), style: "order:" + [2, 1, 3][k] },el("div", { class: "rang F" }, ["1er", "2e", "3e"][k]), carte(j), el("div", { class: "pts F" }, j.score + " pts"))));
+  const l = $("#podiumListe"); l.innerHTML = "";
+  tri.slice(3, 15).forEach((j, k) => l.append(el("div", { class: "ligne", style: "--c:" + j.couleur }, el("b", null, (k + 4) + "."), el("span", null, j.nom), el("b", null, j.score + " pts"))));
+  S.minuteur = setTimeout(() => { if (S.podium) retourSalle(); }, R.DUREE_PODIUM * 1000);
+  SFX("cheer");
 }
 
 /* ================= interface en jeu ================= */
@@ -211,14 +240,14 @@ function majF3() {
 /* ================= événements de la simulation ================= */
 function traiter(evts) {
   rendu.evenements(evts);
+  try { sons.evenements(evts, { W: S.etat.W, etat: S.etat }); } catch (e) { /* un son raté ne doit jamais arrêter le jeu */ }
   for (const e of evts) {
     const j = (k) => S.part[k];
-    if (e.type === "partez") { SFX("go"); diffuserSalle(); }
-    else if (e.type === "pose") { SFX("drop"); buzz(j(e.par), 15); }
-    else if (e.type === "explosion") SFX("boom");
-    else if (e.type === "bonus") { SFX("get"); buzz(j(e.qui), [20, 40, 20]); }
+    if (e.type === "partez") diffuserSalle();
+    else if (e.type === "pose") buzz(j(e.par), 15);
+    else if (e.type === "bonus") buzz(j(e.qui), [20, 40, 20]);
     else if (e.type === "mort") {
-      SFX("ouch"); buzz(j(e.qui), [80, 60, 200]);
+      buzz(j(e.qui), [80, 60, 200]);
       const v = j(e.qui), t = e.par >= 0 ? j(e.par) : null;
       bandeau(t && t !== v ? `💥 ${t.nom} a soufflé ${v.nom}` : `💥 ${v.nom} s'est fait sauter`);
       envoyerMoi(v);
@@ -229,7 +258,26 @@ function traiter(evts) {
 
 /* ================= boucle : simulation à 60 Hz, affichage interpolé ================= */
 let acc = 0, dernier = performance.now(), fps = 60, simMs = 0, f3T = 0;
+/* arrivées et départs pendant une manche : un téléphone qui rejoint entre dans l'arène (ou en crabe, voir
+   ajouterJoueur) ; une manette déconnectée endort son personnage (p.absent), qui devient crabe au bout de 10 s */
+function synchroniserJoueurs() {
+  const s = S.etat;
+  if (!s || S.phase !== "jeu" || s.phase === "fin") return;
+  S.part.forEach((j, i) => { if (s.joueurs[i]) s.joueurs[i].absent = j.type === "tel" && !j.connecte; });
+  for (const j of J) if (!S.part.includes(j) && j.connecte && S.part.length < R.MAX_JOUEURS) arriveeEnManche(j);
+}
+function arriveeEnManche(j) {
+  const evts = ajouterJoueur(S.etat, { id: j.cle });
+  S.part.push(j);
+  j.entree = { dir: 0, bombes: 0 }; if (j.type === "bot") j.mem = creerBot(S.niveauBots);
+  const infos = S.part.map((x) => ({ nom: x.nom, couleur: x.couleur, forme: x.forme, numero: x.numero, char: x.char }));
+  if (rendu.ajouterJoueur) rendu.ajouterJoueur(S.part.length - 1, infos[infos.length - 1]);
+  else rendu.nouvelleManche(S.etat, infos); // le rendu de base n'a pas d'ajout : on reconstruit la scène
+  construireHud(); envoyerMoi(j); traiter(evts);
+}
+
 function entrees() {
+  synchroniserJoueurs();
   const e = {};
   S.part.forEach((j, i) => {
     if (j.type === "bot") e[j.cle] = penserBot(S.etat, S.etat.joueurs[i], j.mem);
@@ -261,7 +309,7 @@ function boucle(now) {
 /* ================= démarrage ================= */
 rendu = creerRendu($("#gl"));
 construireSalle();
-addEventListener("pointerdown", () => { try { window.Sound && window.Sound.init(); if (S.phase === "salle" && !S.musique) { S.musique = 1; window.Sound.play("menu"); } } catch (e) { /* */ } }, { once: true });
+try { sons.demarrer(); sons.musiqueSalle(); } catch (e) { /* */ } // écoute le premier geste ; la musique de salle démarre dès que le son est débloqué
 setInterval(() => { if (S.phase === "salle") majSalle(); }, 1000);
 requestAnimationFrame(boucle);
 /* mode démo / test : index.html?demo=12 lance directement une manche avec 12 bots (?niveau=0..2) */
@@ -271,4 +319,4 @@ if (Q.has("demo")) {
   for (let k = 0; k < Math.min(R.MAX_JOUEURS, +Q.get("demo") || 8); k++) $("#plusBot").onclick();
   setTimeout(demarrerManche, 300);
 }
-window.VB = { S, J, R, demarrer: () => demarrerManche() }; // accès console pour le débogage
+window.VB = { S, J, R, sons, demarrer: () => demarrerManche() }; // accès console pour le débogage

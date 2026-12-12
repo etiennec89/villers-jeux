@@ -4,6 +4,7 @@
          r.nouvelleManche(etat, infos)        infos[i] = { nom, couleur, forme, numero, char }
          r.dessiner(etat, prec, alpha, dt)    prec[i] = [x, y] avant le dernier pas (interpolation)
          r.evenements(evts)                   réagit aux événements de la simulation (effets, animations)
+         r.ajouterJoueur(i, info)             joueur arrivé en cours de manche (sans reconstruire la scène)
          r.ouSuisJe(i, duree)                 fait pulser l'anneau du joueur i
          r.ecran(x, y) → [px, py]             position à l'écran d'un point de l'arène (pour l'interface)
          r.gel(dt) → bool                     arrêt sur image en cours (jeu.js ne fait alors pas avancer la simulation)
@@ -560,10 +561,18 @@ export function creerRendu(canvas) {
     const el = document.getElementById("annonce"); if (!el) return;
     el.textContent = txt; el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
   }
+  /* joueur arrivé en cours de manche (dans l'arène ou directement en crabe) : on l'ajoute sans reconstruire la scène */
+  function ajouterJoueur(i, info) {
+    if (!monde) return;
+    infos[i] = info;
+    if (P[i]) { const old = P[i]; if (old.rig) libererModele(old.rig); monde.remove(old.g); }
+    P[i] = creerPerso(i, info || { couleur: "#fff", numero: i + 1, forme: "rond", nom: "?" });
+    ouSuisJe(i, 2);
+  }
   function ouSuisJe(i, duree = 1.2) { flashJ.set(i, duree); }
   function ecran(x, y) { v.set(x, 0, y).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height]; }
   function stats() { return { appels: renderer.info.render.calls, triangles: renderer.info.render.triangles, niveau, image: +dureeImage.toFixed(1), particules: fx.nbParticules }; }
-  const api = { nouvelleManche, dessiner, evenements, ouSuisJe, ecran, renderer, scene, camera, gel: (dt) => fx.gel(dt), precharger: (c) => precharger(c), stats, effets: fx };
+  const api = { nouvelleManche, ajouterJoueur, dessiner, evenements, ouSuisJe, ecran, renderer, scene, camera, gel: (dt) => fx.gel(dt), precharger: (c) => precharger(c), stats, effets: fx };
   if (typeof window !== "undefined") window.VBrendu = api; // accès console (mesures, tests)
   return api;
 }

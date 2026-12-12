@@ -89,17 +89,17 @@ button.sec { background:#fff; box-shadow:0 5px 0 #aab; }
 .couronne { position:absolute; top:-58px; left:50%; transform:translateX(-50%) rotate(-8deg); font-size:54px; z-index:2; animation:sautille 1s infinite; }
 @keyframes sautille { 50% { transform:translateX(-50%) translateY(-8px) rotate(6deg); } }
 .finD { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2.2vh; padding:3vh 3vw 3vh 1vw; min-height:0; }
-#podium { display:flex; align-items:flex-end; gap:1.4vw; }
-.marche { display:flex; flex-direction:column; align-items:center; width:min(12vw,200px); animation:monte .7s cubic-bezier(.2,1.4,.4,1) backwards; }
-.marche.m1 { animation-delay:.5s; } .marche.m2 { animation-delay:.25s; }
+#finPodium { display:flex; align-items:flex-end; gap:1.4vw; }
+.fm { display:flex; flex-direction:column; align-items:center; width:min(12vw,200px); animation:monte .7s cubic-bezier(.2,1.4,.4,1) backwards; }
+.fm.m1 { animation-delay:.5s; } .fm.m2 { animation-delay:.25s; }
 @keyframes monte { from { transform:translateY(60px); opacity:0; } }
-.marche .pp { position:relative; }
-.marche img, .marche .init { width:min(8vw,128px); height:min(8vw,128px); border-radius:50%; object-fit:cover; background:#fff; border:6px solid var(--c); display:block; color:#111; font-size:60px; line-height:min(8vw,128px); text-align:center; font-weight:900; }
-.marche.m1 img, .marche.m1 .init { width:min(10vw,160px); height:min(10vw,160px); }
-.marche .num { position:absolute; bottom:-4px; right:-4px; width:38px; height:38px; line-height:34px; background:var(--c); color:#111; font-weight:900; border:3px solid #111; font-size:20px; text-align:center; }
-.marche .pn { font-weight:900; font-size:clamp(16px,1.4vw,26px); margin-top:6px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
-.marche .pts { font-weight:900; font-size:clamp(15px,1.2vw,22px); opacity:.95; }
-.marche .pts i, .ligne i { font-style:normal; color:#7dffa0; margin-left:4px; }
+.fm .pp { position:relative; }
+.fm img, .fm .init { width:min(8vw,128px); height:min(8vw,128px); border-radius:50%; object-fit:cover; background:#fff; border:6px solid var(--c); display:block; color:#111; font-size:60px; line-height:min(8vw,128px); text-align:center; font-weight:900; }
+.fm.m1 img, .fm.m1 .init { width:min(10vw,160px); height:min(10vw,160px); }
+.fm .num { position:absolute; bottom:-4px; right:-4px; width:38px; height:38px; line-height:34px; background:var(--c); color:#111; font-weight:900; border:3px solid #111; font-size:20px; text-align:center; }
+.fm .pn { font-weight:900; font-size:clamp(16px,1.4vw,26px); margin-top:6px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.fm .pts { font-weight:900; font-size:clamp(15px,1.2vw,22px); opacity:.95; }
+.fm .pts i, .ligne i { font-style:normal; color:#7dffa0; margin-left:4px; }
 .socle { width:100%; margin-top:8px; background:linear-gradient(#ffe066,#f2b705); color:#7a4b00; border-radius:12px 12px 0 0; text-align:center; font-size:clamp(34px,3.4vw,64px); box-shadow:inset 0 -8px 0 #0002; }
 .m1 .socle { height:16vh; } .m2 .socle { height:11vh; background:linear-gradient(#f1f3f5,#adb5bd); color:#495057; } .m3 .socle { height:8vh; background:linear-gradient(#ffc078,#d9822b); color:#7a3d00; }
 #classement { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px 18px; width:100%; max-width:900px; font-size:clamp(16px,1.25vw,24px); }
@@ -154,10 +154,17 @@ button.sec { background:#fff; box-shadow:0 5px 0 #aab; }
   </div>
   <div class="finD">
     <div class="F ombre" style="font-size:clamp(22px,2vw,36px)">Classement général</div>
-    <div id="podium"></div>
+    <div id="finPodium"></div>
     <div id="classement"></div>
     <div class="aide">Entrée (ou le premier téléphone) : manche suivante · Échap : salle d'attente</div>
   </div>
+</div>
+<!-- podium final de la partie (rempli par jeu.js : afficherPodium) ; style minimal, à habiller -->
+<div id="podium" hidden style="position:fixed; inset:0; background:#000c; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px">
+  <h2 id="podiumTitre" class="F ombre" style="color:var(--jaune); margin:0; font-size:clamp(36px,6vw,80px)">Fin de la partie !</h2>
+  <div id="podiumMarches" style="display:flex; gap:40px; align-items:flex-end; text-align:center; font-size:28px"></div>
+  <div id="podiumListe" style="display:grid; grid-template-columns:repeat(2, minmax(220px, 1fr)); gap:6px 24px; font-size:22px"></div>
+  <div class="aide">Entrée (ou le premier téléphone) : retour à la salle d'attente</div>
 </div>
 <div id="flash"></div>
 <div id="annonce" class="F ombre"></div>
@@ -168,6 +175,8 @@ button.sec { background:#fff; box-shadow:0 5px 0 #aab; }
 <script src="../kart/vendor/supabase.js"></script>
 <script src="../commun/net2.js"></script>
 <script src="../kart/music.js"></script>
+<script src="../commun/menu.js" data-jeu="boum"></script>
+<script>window.VILLERS_ETAT = () => !window.VB || VB.S.phase === "salle" ? "salle" : VB.S.phase === "finManche" ? "menu" : "jeu";</script>
 <script type="module" src="jeu.js"></script>
 </body>
 </html>

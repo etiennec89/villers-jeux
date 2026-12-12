@@ -4,7 +4,7 @@ Jeu de soirée **original** de bombes en arène : la télé affiche l'arène, ch
 
 > Le genre existe, mais on n'en reprend ni nom, ni personnage, ni graphisme, ni son, ni niveau. Les arènes, les règles détaillées et les idées propres (marée, fossiles, mouette…) sont les nôtres.
 
-Le statut de chaque élément est indiqué entre crochets : **[V1]** pour la première version jouable, **[V2]** pour la suite, **[Idée]** pour ce qui reste à tester.
+Le statut de chaque élément est indiqué entre crochets : **[V1]** pour la première version jouable, **[V2]** pour la suite, **[Idée]** pour ce qui reste à tester. **[V1, fait]** : implémenté dans `sim.js` et couvert par les tests.
 
 Les valeurs numériques sont des réglages de départ, à ajuster en jouant. Elles sont toutes regroupées dans `regles.js` (voir plus bas).
 
@@ -53,7 +53,7 @@ Un bloc destructible sur trois cache un bonus. Quand un joueur meurt, il lâche 
 | Portée | +1 case | 8 | 25 % | V1 |
 | Bombe | +1 bombe simultanée | 6 | 25 % | V1 |
 | Vitesse | +0,5 case/s | 7 | 20 % | V1 |
-| Pied | Pousser une bombe : elle glisse jusqu'à un obstacle | — | 10 % | V1 |
+| Pied | Marcher contre une bombe la pousse : elle glisse à 8 cases/s jusqu'au premier obstacle (mur, bloc, bombe, joueur, bonus visible) et s'arrête au centre de sa case | — | 10 % | V1, fait |
 | Gant | Ramasser et lancer une bombe à 3 cases | — | 5 % | V2 |
 | Bouclier | Absorbe une explosion, dure 8 s au maximum | 1 | 5 % | V2 |
 | Crâne | Malédiction de 10 s, transmise par contact | — | 5 % | V2 |
@@ -85,22 +85,23 @@ Des piliers indestructibles occupent les cases (x impair, y impair). Une case me
 - **Points de départ** : chacun est placé le plus loin possible des autres (distance mesurée par le chemin réel), avec au moins 6 cases entre deux voisins. Une symétrie miroir est utilisée quand c'est possible, et les places sont tirées au hasard.
 - **Plus de 32 joueurs** [V2] : manches de qualification de 16 joueurs au maximum, puis une finale. Pas de caméra qui dézoome.
 
-### Manche et partie [V1]
+### Manche et partie [V1, fait]
 - Durée d'une manche : `T = min(240, 90 + 6N)` secondes.
-- **Mort subite à T/2** : l'arène rétrécit en spirale, un anneau toutes les 10 à 12 s, chaque case étant annoncée 2 s à l'avance. Il reste 3×3 cases à la fin.
-- Si plusieurs joueurs survivent à la fin, le départage se fait au nombre d'éliminations, puis au nombre de bonus. Si tout le monde meurt en même temps, la manche est nulle.
-- Une partie compte 3 à 5 manches. Points : 1er 5, 2e 3, 3e 2, plus 1 par élimination.
+- **Mort subite à T/2** : les cases deviennent des murs en spirale, de l'extérieur vers le centre (sur une arène allongée, les deux bouts d'abord, puis des anneaux complets), chaque case étant annoncée 2 s à l'avance. Le rythme est constant, case par case, réglé pour que la dernière tombe une demi-seconde avant la fin du chrono : il reste 3×3 cases au centre. Une case qui tombe tue le joueur qui s'y trouve (même invincible) et détruit bombe, bonus et bloc.
+- Si plusieurs joueurs survivent à la fin, le départage se fait au nombre d'éliminations, puis au nombre de bonus. Si tout le monde meurt en même temps (au même pas de simulation), la manche est nulle ; sinon le dernier éliminé gagne.
+- Classement d'une manche : les survivants (départagés comme ci-dessus), puis les éliminés du dernier au premier ; des ex æquo partagent la même place. Points : 1er 5, 2e 3, 3e 2, plus 1 par élimination (y compris celles faites en crabe).
+- Une partie compte `R.MANCHES_PAR_PARTIE` manches (5 par défaut), puis un podium final et le retour à la salle d'attente.
 
 ---
 
 ## 5. Les éliminés restent dans le jeu
 
-- **Revanche depuis le bord** [V1] : l'éliminé devient un **crabe** qui se déplace sur le pourtour de l'arène. Toutes les 8 s, il lance une bombe à 6 cases au maximum ; elle atterrit 2 s plus tard. Ces bombes ne déclenchent pas de chaîne.
+- **Revanche depuis le bord** [V1, fait] : l'éliminé devient un **crabe** qui se déplace sur l'anneau des murs extérieurs, avec la même manette (le stick fait avancer le long du côté ; il s'arrête dans les coins, où l'autre direction prend le relais). Toutes les 8 s (3 s pour le premier lancer), le bouton bombe lance une bombe vers l'intérieur, perpendiculairement à son côté, à 6 cases du mur. Elle atterrit 2 s plus tard sur la case visée, ou sur la case libre la plus proche (2 cases au plus), puis se comporte comme une bombe normale avec une mèche de 1 s et une portée de 2. Ces bombes ne déclenchent pas de chaîne. Les éliminations par un crabe lui sont créditées.
 - **Retour en jeu** [V2] : le crabe qui élimine un survivant revient dans l'arène, au plus une fois par manche.
 - **Paris** [V2] : depuis le téléphone, on parie sur le vainqueur. Un pari gagnant donne un bonus au départ de la manche suivante.
 - **Vote des éliminés** [Idée] : la météo de la manche suivante. La pluie allonge la mèche de 50 %, le vent pousse les bombes.
-- **Arrivée en cours de partie** : pendant les premiers 40 % de la manche, sur un point de départ libre ; après, comme crabe.
-- **Déconnexion** : le personnage s'endort (« zzz ») pendant 10 s, puis devient crabe. Un joueur qui revient dans les 2 minutes reprend sa place.
+- **Arrivée en cours de partie** [V1, fait] : pendant les premiers 40 % de la manche, sur la case libre et sûre la plus éloignée des autres (2 s d'invincibilité) ; après, comme crabe (il n'est alors pas classé dans la manche).
+- **Déconnexion** [V1, fait] : le personnage s'endort (« zzz ») pendant 10 s, puis devient crabe (compté comme éliminé). Un joueur qui revient dans les 2 minutes reprend sa place.
 
 ---
 
@@ -206,11 +207,41 @@ Télé en **mode jeu**, PC relié en **Ethernet**, routeur **Wi-Fi 5 GHz** près
   - confettis ;
   - son qui monte d'un ton à chaque maillon d'une réaction en chaîne.
 
-### Son
-- On réutilise `kart/music.js` (`Sound.sfx` : `boom`, `drop`, `ouch`, `get`, `count`, `go`, `tick`, `cheer`, `yay`…) et `kart/orchestre.js` pour la musique, avec ses styles `plage`, `falaises`, `port` et `haras`.
-- **À créer, par synthèse** : la pose de bombe (un « thunk »), la mèche qui grésille et monte, les bips de fin de mèche, un bloc qui se casse, la marée, la montée de tension du dernier survivant.
-- **Musique adaptative** : le tempo s'accélère jusqu'à ×1,25 et la batterie s'ajoute pendant la mort subite.
-- Aucun son sous licence non libre. Les instruments sont déjà crédités dans `kart/sons/CREDITS.txt`.
+### Son [V1, fait]
+Tout le son vient de `sons.js` : **synthèse Web Audio uniquement**, aucun fichier audio, aucun jingle ni mélodie repris d'un autre jeu. Le module réutilise le contexte audio et les thèmes de `kart/music.js` (`window.Sound`, jamais modifié) et reçoit les événements de la simulation par `sons.evenements(evts, { W, etat })`, appelé à chaque pas depuis `traiter()`.
+
+**Bruitages** (un son par type d'événement, tous ajustés à la main) :
+
+| Événement | Son |
+|---|---|
+| `pose` | « thunk » grave (sinus qui chute + clic filtré) |
+| mèche | **une seule boucle partagée** : crépitement d'étincelles et sifflement qui montent avec le nombre de bombes et la plus courte mèche, placés à gauche ou à droite selon la bombe la plus proche de l'explosion |
+| fin de mèche | bips de plus en plus aigus à 0,9 / 0,6 / 0,4 / 0,25 / 0,12 s, une cadence minimale évite la bouillie |
+| `explosion` | grondement filtré + coup grave + claquement ; **la hauteur monte d'un cran et demi (en demi-tons) à chaque explosion qui suit la précédente de moins de 150 ms**, jusqu'à une octave |
+| `bloc` | craquement de bois et petits éclats ; si un bonus est révélé, tintement en plus |
+| `bonus` | un son par sorte : portée (arpège qui monte), bombe (deux « bloops »), vitesse (balayage rapide), pied (« boing »), gant, bouclier, crâne, télécommande |
+| `bonusDetruit`, `bonusLache` | grésillement qui s'éteint ; petit « plop » |
+| `mort` | cri de dessin animé (dent de scie à deux formants, vibrato), puis petites étoiles |
+| compte à rebours | 3, 2, 1 de plus en plus aigus ; `partez` : « BOUM ! » grave et accord de cuivres |
+| dernier survivant | montée de tension : souffle qui monte et battements de cœur, une fois par manche |
+| `fin` | fanfare courte (vainqueur) ou notes qui retombent (manche nulle) ; le podium (applaudissements et arpège) arrive avec le classement |
+| à venir | `pousse` (frottement), `arret`, `mortSubite` (sirène + bascule musicale), `alerteChute` (sifflement descendant, cadencé), `chute` (impact sourd), `crabe` (cliquetis), `lancer` (sifflement), `atterrissage`. Les événements encore inconnus sont comptés, jamais bloquants |
+
+**Spatialisation** : chaque son passe par un `StereoPannerNode` réglé selon la position x de l'événement dans l'arène (largeur `W` de l'état) ; les sons sans position (compte à rebours, victoire) restent au centre.
+
+**Limitation**, pour rester propre à 20 joueurs et 30 bombes :
+- un même son du même côté de l'arène à moins de 30 ms d'écart est ignoré ;
+- plafond par type sur 100 ms (par exemple 4 poses, 6 explosions) et cadence minimale pour les sons d'ambiance (`alerteChute`, `pousse`, bips) ;
+- 24 voix simultanées pour les sons courants ; les explosions disposent de 12 voix de réserve et les morts et jingles de manche de 24 : ils sont toujours joués ;
+- priorité 4 : morts et jingles de manche ; 3 : explosions ; 2 : événements importants ; 1 : ambiance, sacrifiée la première ;
+- volume maître réglable (`sons.volume(v)`, mémorisé ; touches **+**, **-** et **M** (muet) sur la télé).
+
+**Musique adaptative** : thème par manche (plage, falaises, haras, port) ; `menu` dans la salle d'attente. À la mort subite : sirène, bascule vers le thème `volcan` et accélération progressive du tempo de ×1 à **×1,25** en 22 s (`Sound._A().tempoMul`) ; retour à ×1 à la fin de la manche et à chaque nouvelle manche.
+
+**Déverrouillage** : le navigateur interdit le son tant qu'il n'y a pas eu de geste sur la page de la télé. `sons.js` écoute le premier clic, toucher ou touche ; tant que le son est bloqué (par exemple si la manche est lancée depuis un téléphone), un petit message « ♪ Cliquez pour activer le son » apparaît en bas de l'écran télé et les sons ne sont pas mis en file (sinon ils partiraient tous d'un coup au déblocage). La musique, elle, est déjà en attente et démarre au premier clic.
+
+**Vérification** : `tests/sons.test.js` (faux contexte audio, dans Node) couvre le dédoublonnage, la chaîne, la saturation à 30 bombes, la mèche partagée, le tempo de la mort subite et le déverrouillage ; `window.VB.sons.cpt` donne en direct le nombre de sons joués, refusés et pourquoi.
+- Aucun son sous licence non libre. Les instruments de la musique sont déjà crédités dans `kart/sons/CREDITS.txt`.
 
 ---
 
@@ -225,7 +256,7 @@ boum/
   arenes.js       génération des arènes (grille, points de départ, blocs, bonus cachés)
   rendu.js        Three.js : lit l'état, n'écrit JAMAIS dedans
   effets.js       particules, tremblement d'écran, arrêts sur image, interface (abonné aux événements de sim)
-  sons.js         bruitages et musique (abonné aux événements de sim)
+  sons.js         bruitages synthétisés et musique adaptative (abonné aux événements de sim)
   persos.js       adaptation des pilotes en personnages debout (marche, mort…)
   tests/          tests de sim.js (Node, sans navigateur)
 commun/
@@ -237,13 +268,25 @@ commun/
 - `rendu`, `effets` et `sons` ne font que **lire l'état** et **réagir aux événements**. Aucun d'eux ne modifie l'état du jeu.
 - `sim.js` est déterministe (générateur aléatoire avec graine), et testable en Node sans navigateur.
 
+**État et événements des règles V1** (noms fixés : le rendu, les effets et les sons les lisent) :
+
+| Règle | État lu par l'affichage | Événements |
+|---|---|---|
+| Pied | bombe `b.x, b.y` = case courante (entiers) ; pendant la glissade, `b.px, b.py` = centre flottant (absents sinon) | `{type:"pousse", x, y, par}` au départ, `{type:"arret", x, y}` à l'arrêt |
+| Mort subite | `s.alertes = [{x, y, t}]` (t = secondes avant l'impact) ; à l'impact la case devient `MUR` dans `s.cases` | `{type:"mortSubite"}`, `{type:"alerteChute", x, y}`, `{type:"chute", x, y}`, puis `{type:"mort", qui, par:-1, chute:true}` pour un joueur écrasé |
+| Crabes | `p.crabe = {x, y, recharge}` (x, y flottants sur l'anneau de murs ; recharge = secondes avant le prochain lancer, 0 = prêt) ; `s.lances = [{x0, y0, x, y, t, duree, par}]` bombes en vol | `{type:"crabe", qui, absent?}`, `{type:"lancer", par, x, y}`, `{type:"atterrissage", x, y, par}` |
+| Arrivée, absence | `p.absent` (posé par `jeu.js` quand la manette est déconnectée), `p.absence` (secondes), `p.arriveTard` | `{type:"arrivee", qui, crabe}` |
+| Fin | `s.ordreMorts = [indices dans l'ordre d'élimination]` | `{type:"fin", gagnant}` |
+
+Fonctions exportées par `sim.js` en plus de `creerPartie`, `step` et `empreinte` : `ajouterJoueur(etat, {id})` (renvoie ses événements ; le nouveau joueur est le dernier de `etat.joueurs`), `classement(etat)` → `[{i, rang}]`, `pointsManche(etat)` → points par joueur, et pour les bots `arretGlisse`, `chutesAVenir`, `posAnneau`, `uAnneau`, `viseeCrabe`, `dirAnneau`, `longueurAnneau`. `arenes.js` exporte `ordreChute(W, H)`. Un rendu qui sait ajouter un joueur en cours de manche peut exposer `rendu.ajouterJoueur(i, info)` ; sinon `jeu.js` rappelle `rendu.nouvelleManche`.
+
 ---
 
 ## 12. Plan de fabrication
 
 1. **Socle (V0)** : `regles.js`, `sim.js` avec ses tests, `arenes.js` (arène simple), un rendu Three.js minimal en cubes, la manette et `net2.js`. On peut déjà jouer, y compris au clavier.
 2. **En parallèle, chaque agent sur sa propre branche** :
-   - **Jeu** : tous les bonus V1, mort subite, crabes, points, lobby et enchaînement des manches.
+   - **Jeu** : tous les bonus V1, mort subite, crabes, points, lobby et enchaînement des manches. *Fait : pied, mort subite, crabes, points et partie avec podium, arrivées et déconnexions en cours de manche, bots qui poussent, fuient les chutes et jouent en crabe.*
    - **Graphismes** : personnages debout à partir des pilotes, arène Plage et cabines, effets V1, interface et lisibilité à 20 joueurs.
    - **Son** : bruitages et musique adaptative.
    - **Manette et réseau** : stick flottant, ping et tableau F3, reconnexion.
