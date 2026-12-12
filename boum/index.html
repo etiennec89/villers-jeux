@@ -109,6 +109,8 @@ button.sec { background:#fff; box-shadow:0 5px 0 #aab; }
 <script src="../kart/vendor/supabase.js"></script>
 <script src="../commun/net2.js"></script>
 <script src="../kart/music.js"></script>
+<script src="../commun/menu.js" data-jeu="boum"></script>
+<script>window.VILLERS_ETAT = () => !window.VB || VB.S.phase === "salle" ? "salle" : VB.S.phase === "finManche" ? "menu" : "jeu";</script>
 <script type="module" src="jeu.js"></script>
 </body>
 </html>
