@@ -109,6 +109,7 @@ table.rk .em { font-size:4vh; }
 <script src="music.js"></script>
 <script src="orchestre.js"></script>
 <script src="mots.js"></script>
+<script src="../commun/menu.js" data-jeu="atelier"></script>
 <script>
 "use strict";
 const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"]];
@@ -123,6 +124,7 @@ const room = sessionStorage.getItem("at_room") || Array.from({ length: 4 }, () =
 sessionStorage.setItem("at_room", room);
 const G = { phase: "lobby", P: {}, order: [], rounds: Number(localStorage.getItem("at_rounds") || 3), drawTime: Number(localStorage.getItem("at_time") || 150),
   round: 0, chooser: null, word: "", drawings: {}, queue: [], vi: 0, votes: {}, endsAt: 0, results: null, muted: false, tick: null, revealStep: 0 };
+window.VILLERS_ETAT = () => G.phase === "lobby" ? "salle" : G.phase === "podium" ? "menu" : "jeu"; // bouton « Menu des jeux »
 
 /* ---------- réseau ---------- */
 const hub = window.KartHub(room, {

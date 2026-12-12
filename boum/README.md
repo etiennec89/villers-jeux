@@ -15,13 +15,15 @@ python -m http.server 8765
 - `boum/?salle=ABCD` impose le code de salle, ce qui est pratique pour les tests.
 - Son : tout est synthétisé (aucun fichier audio). Sur la télé, **M** coupe le son, **+** et **-** règlent le volume. Si la manche est lancée depuis un téléphone, un clic sur la télé est nécessaire une fois (message « Cliquez pour activer le son »). `VB.sons.cpt` (console) compte les sons joués et refusés.
 - Au clavier : flèches + Espace, et Z Q S D + E pour un second joueur. Entrée lance la manche, Échap revient à la salle d'attente, F3 affiche la latence de chaque joueur.
+- Pour essayer vite la fin de partie, dans la console : `VB.R.MANCHES_PAR_PARTIE = 1` (podium dès la fin de la manche) ou `VB.S.etat.chrono = VB.S.etat.duree / 2` (mort subite immédiate).
 
 ## Tester
 
 ```bash
 cd boum
-npm test                                   # tests de la simulation (Node, sans navigateur)
-node outils/partie-bots.mjs                # manches complètes entre bots : durée, morts, suicides, temps de calcul
+npm test                                   # tests de la simulation (Node, sans navigateur) : socle + règles V1 (tests/v1.test.js)
+node outils/partie-bots.mjs                # manches complètes entre bots : durée, mort subite, vainqueur, morts (suicides,
+                                           # chutes, victimes des crabes), poussées, lancers, points, temps de calcul par pas
 node outils/capture.mjs "http://127.0.0.1:8765/boum/index.html?demo=20" 12 demo.png "VB.S.etat.bombes.length"
 node outils/e2e.mjs http://127.0.0.1:8765/boum/ ./captures   # télé + téléphone reliés par le vrai réseau (stick, bombe, bonus, crabe, test de latence)
 node outils/e2e-reconnexion.mjs http://127.0.0.1:8765/boum/ ./captures   # coupures : pc.close(), lien muet, téléphone gelé, pages rechargées, relais seul
@@ -37,10 +39,10 @@ Les outils `e2e*.mjs` pilotent un Chrome sans interface. Ils cherchent Chrome à
 |---|---|---|
 | `regles.js` | Toutes les valeurs réglables | Aucune valeur de réglage en dur ailleurs |
 | `arenes.js` | Génération des arènes (aussi `areneDepuisTexte` pour les tests) | Pur, déterministe |
-| `sim.js` | Simulation : `step(etat, entrees, dt)` renvoie les événements | **Aucun DOM ni Three.js**, déterministe, testé |
+| `sim.js` | Simulation : `step(etat, entrees, dt)` renvoie les événements ; aussi `ajouterJoueur`, `classement`, `pointsManche` (contrat complet : CONCEPTION.md §11) | **Aucun DOM ni Three.js**, déterministe, testé |
 | `bots.js` | Joueurs automatiques | Lit l'état, renvoie une entrée comme un joueur |
 | `rendu.js` | Affichage Three.js | **Lit** l'état, ne l'écrit jamais |
-| `jeu.js` | Écran télé : salle d'attente, boucle à 60 Hz, manettes, clavier, interface | Passe les entrées à `sim.js` et affiche ; appelle `sons.evenements()` à chaque pas |
+| `jeu.js` | Écran télé : salle d'attente, boucle à 60 Hz, manettes, clavier, interface, sons, partie en `R.MANCHES_PAR_PARTIE` manches et podium final (`#podium`) ; fait entrer en cours de manche les téléphones qui rejoignent et endort (`p.absent`) ceux qui se déconnectent | Passe les entrées à `sim.js` et affiche ; appelle `sons.evenements()` à chaque pas |
 | `sons.js` | Bruitages synthétisés (Web Audio), mèche partagée, spatialisation stéréo, limitation des voix, musique adaptative, déverrouillage du son | **Lit** les événements, n'écrit jamais l'état ; s'appuie sur `window.Sound` sans le modifier ; testé avec un faux contexte audio |
 | `manette.html` | Téléphone : choix du personnage, stick à 4 directions, bouton bombe | |
 | `amis.js` | Liste des personnages | |
@@ -63,6 +65,8 @@ Toutes ces données passent par `Net2Hub` / `Net2Link`, sur le canal de salle `v
 | télé → tél | `{t:"pris", pris}` : personnage déjà choisi par quelqu'un d'autre | fiable |
 | télé → tél | `{t:"test", on}` : active / désactive l'écran du test de latence ; `{t:"tapack", n}` : accusé d'un `tap` | fiable / rapide |
 | les deux | `{t:"ping", id, t0, rtt, rk}` / `{t:"pong", id, t0}` : gérés dans `net2.js`. Le téléphone annonce son dernier aller-retour (`rtt`, mesure `rk`), la télé en garde 30 et calcule médiane, p95 et pertes (trous dans `id`) | rapide |
+
+Un joueur éliminé devient crabe et garde exactement les mêmes messages : `h` le fait tourner sur l'anneau de murs, `b` lance une bombe (l'état du crabe est dans `p.crabe`, voir CONCEPTION.md §11). Un téléphone qui rejoint pendant une manche entre dans l'arène pendant les premiers 40 % (sinon en crabe) ; s'il se déconnecte, son personnage s'endort, puis devient crabe au bout de 10 s.
 
 Côté télé, un paquet `in` dont le numéro de séquence est périmé est ignoré. Les appuis se comptent par différence des compteurs (`(cnt - dernier) & 255`) : un paquet perdu ne fait donc jamais perdre un appui.
 

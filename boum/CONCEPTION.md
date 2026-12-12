@@ -4,7 +4,7 @@ Jeu de soirée **original** de bombes en arène : la télé affiche l'arène, ch
 
 > Le genre existe, mais on n'en reprend ni nom, ni personnage, ni graphisme, ni son, ni niveau. Les arènes, les règles détaillées et les idées propres (marée, fossiles, mouette…) sont les nôtres.
 
-Le statut de chaque élément est indiqué entre crochets : **[V1]** pour la première version jouable, **[V2]** pour la suite, **[Idée]** pour ce qui reste à tester.
+Le statut de chaque élément est indiqué entre crochets : **[V1]** pour la première version jouable, **[V2]** pour la suite, **[Idée]** pour ce qui reste à tester. **[V1, fait]** : implémenté dans `sim.js` et couvert par les tests.
 
 Les valeurs numériques sont des réglages de départ, à ajuster en jouant. Elles sont toutes regroupées dans `regles.js` (voir plus bas).
 
@@ -53,7 +53,7 @@ Un bloc destructible sur trois cache un bonus. Quand un joueur meurt, il lâche 
 | Portée | +1 case | 8 | 25 % | V1 |
 | Bombe | +1 bombe simultanée | 6 | 25 % | V1 |
 | Vitesse | +0,5 case/s | 7 | 20 % | V1 |
-| Pied | Pousser une bombe : elle glisse jusqu'à un obstacle | — | 10 % | V1 |
+| Pied | Marcher contre une bombe la pousse : elle glisse à 8 cases/s jusqu'au premier obstacle (mur, bloc, bombe, joueur, bonus visible) et s'arrête au centre de sa case | — | 10 % | V1, fait |
 | Gant | Ramasser et lancer une bombe à 3 cases | — | 5 % | V2 |
 | Bouclier | Absorbe une explosion, dure 8 s au maximum | 1 | 5 % | V2 |
 | Crâne | Malédiction de 10 s, transmise par contact | — | 5 % | V2 |
@@ -85,22 +85,23 @@ Des piliers indestructibles occupent les cases (x impair, y impair). Une case me
 - **Points de départ** : chacun est placé le plus loin possible des autres (distance mesurée par le chemin réel), avec au moins 6 cases entre deux voisins. Une symétrie miroir est utilisée quand c'est possible, et les places sont tirées au hasard.
 - **Plus de 32 joueurs** [V2] : manches de qualification de 16 joueurs au maximum, puis une finale. Pas de caméra qui dézoome.
 
-### Manche et partie [V1]
+### Manche et partie [V1, fait]
 - Durée d'une manche : `T = min(240, 90 + 6N)` secondes.
-- **Mort subite à T/2** : l'arène rétrécit en spirale, un anneau toutes les 10 à 12 s, chaque case étant annoncée 2 s à l'avance. Il reste 3×3 cases à la fin.
-- Si plusieurs joueurs survivent à la fin, le départage se fait au nombre d'éliminations, puis au nombre de bonus. Si tout le monde meurt en même temps, la manche est nulle.
-- Une partie compte 3 à 5 manches. Points : 1er 5, 2e 3, 3e 2, plus 1 par élimination.
+- **Mort subite à T/2** : les cases deviennent des murs en spirale, de l'extérieur vers le centre (sur une arène allongée, les deux bouts d'abord, puis des anneaux complets), chaque case étant annoncée 2 s à l'avance. Le rythme est constant, case par case, réglé pour que la dernière tombe une demi-seconde avant la fin du chrono : il reste 3×3 cases au centre. Une case qui tombe tue le joueur qui s'y trouve (même invincible) et détruit bombe, bonus et bloc.
+- Si plusieurs joueurs survivent à la fin, le départage se fait au nombre d'éliminations, puis au nombre de bonus. Si tout le monde meurt en même temps (au même pas de simulation), la manche est nulle ; sinon le dernier éliminé gagne.
+- Classement d'une manche : les survivants (départagés comme ci-dessus), puis les éliminés du dernier au premier ; des ex æquo partagent la même place. Points : 1er 5, 2e 3, 3e 2, plus 1 par élimination (y compris celles faites en crabe).
+- Une partie compte `R.MANCHES_PAR_PARTIE` manches (5 par défaut), puis un podium final et le retour à la salle d'attente.
 
 ---
 
 ## 5. Les éliminés restent dans le jeu
 
-- **Revanche depuis le bord** [V1] : l'éliminé devient un **crabe** qui se déplace sur le pourtour de l'arène. Toutes les 8 s, il lance une bombe à 6 cases au maximum ; elle atterrit 2 s plus tard. Ces bombes ne déclenchent pas de chaîne.
+- **Revanche depuis le bord** [V1, fait] : l'éliminé devient un **crabe** qui se déplace sur l'anneau des murs extérieurs, avec la même manette (le stick fait avancer le long du côté ; il s'arrête dans les coins, où l'autre direction prend le relais). Toutes les 8 s (3 s pour le premier lancer), le bouton bombe lance une bombe vers l'intérieur, perpendiculairement à son côté, à 6 cases du mur. Elle atterrit 2 s plus tard sur la case visée, ou sur la case libre la plus proche (2 cases au plus), puis se comporte comme une bombe normale avec une mèche de 1 s et une portée de 2. Ces bombes ne déclenchent pas de chaîne. Les éliminations par un crabe lui sont créditées.
 - **Retour en jeu** [V2] : le crabe qui élimine un survivant revient dans l'arène, au plus une fois par manche.
 - **Paris** [V2] : depuis le téléphone, on parie sur le vainqueur. Un pari gagnant donne un bonus au départ de la manche suivante.
 - **Vote des éliminés** [Idée] : la météo de la manche suivante. La pluie allonge la mèche de 50 %, le vent pousse les bombes.
-- **Arrivée en cours de partie** : pendant les premiers 40 % de la manche, sur un point de départ libre ; après, comme crabe.
-- **Déconnexion** : le personnage s'endort (« zzz ») pendant 10 s, puis devient crabe. Un joueur qui revient dans les 2 minutes reprend sa place.
+- **Arrivée en cours de partie** [V1, fait] : pendant les premiers 40 % de la manche, sur la case libre et sûre la plus éloignée des autres (2 s d'invincibilité) ; après, comme crabe (il n'est alors pas classé dans la manche).
+- **Déconnexion** [V1, fait] : le personnage s'endort (« zzz ») pendant 10 s, puis devient crabe (compté comme éliminé). Un joueur qui revient dans les 2 minutes reprend sa place.
 
 ---
 
@@ -281,13 +282,25 @@ commun/
 - `rendu`, `effets` et `sons` ne font que **lire l'état** et **réagir aux événements**. Aucun d'eux ne modifie l'état du jeu.
 - `sim.js` est déterministe (générateur aléatoire avec graine), et testable en Node sans navigateur.
 
+**État et événements des règles V1** (noms fixés : le rendu, les effets et les sons les lisent) :
+
+| Règle | État lu par l'affichage | Événements |
+|---|---|---|
+| Pied | bombe `b.x, b.y` = case courante (entiers) ; pendant la glissade, `b.px, b.py` = centre flottant (absents sinon) | `{type:"pousse", x, y, par}` au départ, `{type:"arret", x, y}` à l'arrêt |
+| Mort subite | `s.alertes = [{x, y, t}]` (t = secondes avant l'impact) ; à l'impact la case devient `MUR` dans `s.cases` | `{type:"mortSubite"}`, `{type:"alerteChute", x, y}`, `{type:"chute", x, y}`, puis `{type:"mort", qui, par:-1, chute:true}` pour un joueur écrasé |
+| Crabes | `p.crabe = {x, y, recharge}` (x, y flottants sur l'anneau de murs ; recharge = secondes avant le prochain lancer, 0 = prêt) ; `s.lances = [{x0, y0, x, y, t, duree, par}]` bombes en vol | `{type:"crabe", qui, absent?}`, `{type:"lancer", par, x, y}`, `{type:"atterrissage", x, y, par}` |
+| Arrivée, absence | `p.absent` (posé par `jeu.js` quand la manette est déconnectée), `p.absence` (secondes), `p.arriveTard` | `{type:"arrivee", qui, crabe}` |
+| Fin | `s.ordreMorts = [indices dans l'ordre d'élimination]` | `{type:"fin", gagnant}` |
+
+Fonctions exportées par `sim.js` en plus de `creerPartie`, `step` et `empreinte` : `ajouterJoueur(etat, {id})` (renvoie ses événements ; le nouveau joueur est le dernier de `etat.joueurs`), `classement(etat)` → `[{i, rang}]`, `pointsManche(etat)` → points par joueur, et pour les bots `arretGlisse`, `chutesAVenir`, `posAnneau`, `uAnneau`, `viseeCrabe`, `dirAnneau`, `longueurAnneau`. `arenes.js` exporte `ordreChute(W, H)`. Un rendu qui sait ajouter un joueur en cours de manche peut exposer `rendu.ajouterJoueur(i, info)` ; sinon `jeu.js` rappelle `rendu.nouvelleManche`.
+
 ---
 
 ## 12. Plan de fabrication
 
 1. **Socle (V0)** : `regles.js`, `sim.js` avec ses tests, `arenes.js` (arène simple), un rendu Three.js minimal en cubes, la manette et `net2.js`. On peut déjà jouer, y compris au clavier.
 2. **En parallèle, chaque agent sur sa propre branche** :
-   - **Jeu** : tous les bonus V1, mort subite, crabes, points, lobby et enchaînement des manches.
+   - **Jeu** : tous les bonus V1, mort subite, crabes, points, lobby et enchaînement des manches. *Fait : pied, mort subite, crabes, points et partie avec podium, arrivées et déconnexions en cours de manche, bots qui poussent, fuient les chutes et jouent en crabe.*
    - **Graphismes** : personnages debout à partir des pilotes, arène Plage et cabines, effets V1, interface et lisibilité à 20 joueurs.
    - **Son** : bruitages et musique adaptative.
    - **Manette et réseau** : stick flottant, ping et tableau F3, reconnexion.

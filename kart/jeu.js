@@ -3,6 +3,7 @@ import * as THREE from "./vendor/three.module.min.js";
 import { TRACKS, buildTrack } from "./tracks.js";
 import { mountRig, calvinForGame as buildCalvin } from "./robots.js";
 import { loadPilot, hasPilot, preloadPilot } from "./pilots.js";
+import { mergeGeometries } from "./vendor/BufferGeometryUtils.js";
 
 /* ================= données ================= */
 const PEOPLE = [
@@ -31,7 +32,7 @@ const ITEMS = {
 };
 // poids : [en tête, milieu, dernier]
 const TABLE = [["banane", 30, 10, 2], ["banane3", 8, 8, 2], ["vert", 30, 14, 3], ["vert3", 6, 10, 4], ["rouge", 8, 18, 10], ["rouge3", 0, 8, 10],
-  ["turbo", 0, 14, 12], ["turbo3", 0, 6, 14], ["bombe", 6, 7, 3], ["encre", 4, 6, 4], ["etoile", 0, 3, 15], ["eclair", 0, 1, 6], ["bleu", 0, 3, 5], ["fusee", 0, 0, 12],
+  ["turbo", 0, 14, 12], ["turbo3", 0, 6, 14], ["bombe", 6, 7, 3], ["encre", 4, 6, 4], ["etoile", 0, 3, 15], ["eclair", 0, 1, 6], ["bleu", 0, 3, 5], ["fusee", 0, 0, 20],
   ["turboOr", 0, 4, 10], ["boomerang", 2, 6, 4], ["feu", 0, 5, 6], ["klaxon", 2, 4, 4], ["fausse", 7, 3, 0], ["geant", 0, 2, 8]];
 const KARTS = 8, LAPS = 3, POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
 const MAXV = 33, ACC = 21, BOOSTV = 47, STARV = 41, ROCKETV = 54;
@@ -246,7 +247,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
   const kb = G.slots.find((x) => x && x.kb); if (kb && (e.code === "KeyX" || e.code === "Enter" && G.phase === "race")) kb.itemPress = true;
   if (G.phase === "results" && e.code === "Enter") menu("next");
-  if (G.phase === "intro" && (e.code === "Enter" || e.code === "Space")) endIntro();
+  if (G.phase === "intro" && !G.loading && (e.code === "Enter" || e.code === "Space")) endIntro();
   if (G.phase === "lobby" && e.code === "Enter" && ready()) toSelect();
   else if (G.phase === "select" && e.code === "Enter") startRace(G.gpRace === 0);
   else if (G.phase === "select" && (e.code === "ArrowRight" || e.code === "ArrowLeft")) menu("track", G.track + (e.code === "ArrowRight" ? 1 : -1));
@@ -304,6 +305,24 @@ const WHEELDEF = {
   ballon: { rf: 0.68, rb: 0.8, wf: 0.8, wb: 0.95, lift: 0.08 },
   bois: { rf: 0.62, rb: 0.74, wf: 0.4, wb: 0.46, lift: 0 }
 };
+// fusionne les pièces fixes d'un même parent qui partagent le même matériau : même rendu, beaucoup moins d'appels de dessin
+// (un kart passait de ~85 à ~40 objets dessinés ; sur la grille de départ, les 8 karts sont tous à l'écran)
+function mergeStatic(parent, skip) {
+  const groups = new Map();
+  parent.children.forEach((m) => {
+    if (!m.isMesh || Array.isArray(m.material) || m.children.length || !m.visible || m.renderOrder || (skip && skip.has(m))) return;
+    const a = groups.get(m.material); if (a) a.push(m); else groups.set(m.material, [m]);
+  });
+  groups.forEach((list, mat) => {
+    if (list.length < 2) return;
+    const geos = list.map((m) => { m.updateMatrix(); const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(k)) g.deleteAttribute(k);
+      g.clearGroups(); return g.applyMatrix4(m.matrix); });
+    if (!geos.every((g) => g.attributes.position && g.attributes.normal && g.attributes.uv)) return;
+    const merged = mergeGeometries(geos, false); if (!merged) return;
+    const mm = new THREE.Mesh(merged, mat); list.forEach((m) => parent.remove(m)); parent.add(mm);
+  });
+}
 function wheelMesh(back, type, col) {
   type = type || "standard";
   const m = tireMats(), D = WHEELDEF[type], r = back ? D.rb : D.rf, w = back ? D.wb : D.wf;
@@ -383,7 +402,7 @@ function makeKart(p, slot, cfg) {
   body.position.y = lift;
   const wheels = [];
   if (!rig) [[1.55, 1.08, 0], [1.55, -1.08, 0], [-1.25, 1.12, 1], [-1.25, -1.12, 1]].forEach(([x, z, b]) => {
-    const r = b ? W.rb : W.rf, w = new THREE.Group(); w.add(wheelMesh(b, cfg.w, col)); w.userData.r = r;
+    const r = b ? W.rb : W.rf, w = new THREE.Group(), spin = wheelMesh(b, cfg.w, col); mergeStatic(spin); w.add(spin); w.userData.r = r;
     w.position.set(x, r - lift, z * (1 + (W.wb - 0.6) * (b ? 0.55 : 0.45))); body.add(w); wheels.push(w);
   });
   // aile de vol (repliée tant qu'on ne vole pas)
@@ -401,7 +420,7 @@ function makeKart(p, slot, cfg) {
   }
   if (hasPilot(p.id)) { // pilote en vrai 3D : assis au volant (bras qui suivent le volant) ou debout dans la monture ; le portrait sert le temps du chargement
     const S = 2.45, wheelAt = () => { if (!stW) wheelSt(0, 0); return stW; };
-    loadPilot(p.id, rig ? { mode: "mount", legs: [0.42, 0.42], hipY: 0.96 } : {}).then((pil) => { if (!pil) return; const u = g.userData;
+    g.userData.pilP = loadPilot(p.id, rig ? { mode: "mount", legs: [0.42, 0.42], hipY: 0.96 } : {}).then((pil) => { if (!pil) return; const u = g.userData;
       if (rig) rig.body.add(pil.root);
       else { pil.root.scale.setScalar(S); pil.root.position.set(seatX - 0.02, seatY - 0.1, 0); body.add(pil.root); const w = wheelAt(); w.position.set(seatX - 0.02 + pil.wheel.x * S, seatY - 0.1 + pil.wheel.y * S, 0); w.rotation.x = 0; pil.wheel.r = 0.32 / S; u.stW = w; }
       if (sp) { sp.visible = false; u.lod = sp; } u.sprite = pil.root; u.pil = pil; pil.pose({ snap: true, phase: "wave", legs: rig ? rig.legs : null }, 1 / 60); });
@@ -412,6 +431,7 @@ function makeKart(p, slot, cfg) {
   if (slot >= 0 || cal) { const txt = slot >= 0 ? "J" + (slot + 1) + (cal ? " Calvin" : "") : "Calvin"; tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(txt, slot >= 0 ? SLOTC[slot] : "#4a5a10"), depthTest: false })); tag.scale.set(cal ? 3.6 : 2.4, cal ? 1.2 : 1.2, 1); tag.position.y = rig ? 5.4 : hasPilot(p.id) ? 5.0 : 4.6; tag.renderOrder = 5; g.add(tag); }
   const flame = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.2, 10), new THREE.MeshBasicMaterial({ color: "#ffb703", transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending }));
   flame.rotation.z = Math.PI / 2; flame.position.set(rig ? -1.0 : -3.0, rig ? 2.4 : 1.0, 0); flame.visible = false; body.add(flame);
+  mergeStatic(body, new Set([stW, flame]));
   g.userData = Object.assign(g.userData || {}, { body, wheels, sprite: sp, shadow, tag, flame, paint, glider, rig, cal, pil: g.userData && g.userData.pil, stW: (g.userData && g.userData.stW) || null });
   return g;
 }
@@ -535,6 +555,7 @@ const V3 = THREE.Vector3;
 // libère la mémoire graphique (géométries, matières, textures) de ce qu'on retire de la scène
 function freeDeep(o) { if (!o) return; scene.remove(o); o.traverse((q) => { if (q.geometry) q.geometry.dispose(); [].concat(q.material || []).forEach((m) => { for (const k of ["map", "alphaMap", "emissiveMap"]) if (m[k] && !m[k].userData.keep) m[k].dispose(); m.dispose(); }); }); }
 function clearRace() {
+  G.loading = false;
   G.karts.forEach((k) => { freeDeep(k.mesh); freeDeep(k.mesh.userData.shadow); if (k.heldMesh) freeDeep(k.heldMesh); }); G.karts = [];
   G.objs.forEach((o) => freeDeep(o.mesh)); G.objs = [];
   G.parts.forEach((p) => freeDeep(p.s)); G.parts = [];
@@ -623,6 +644,34 @@ function startRace(fromLobby) {
   drawMiniBase();
   Sound.play(def.music);
   pushLobby();
+  prepareRace();
+}
+/* ---------- chargement : tout ce qui sera affiché pendant la course est préparé AVANT l'intro
+   (pilotes 3D, shaders, textures, géométries, objets, étincelles), sinon le premier affichage de chaque élément fige l'image ---------- */
+async function prepareRace() {
+  const id = (G.raceId = (G.raceId || 0) + 1);
+  G.loading = true; G.loadT0 = performance.now();
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  try {
+    await Promise.race([Promise.all(G.karts.map((k) => k.mesh.userData.pilP).filter(Boolean)), wait(5000)]);
+    if (id !== G.raceId || !G.loading) return;
+    // un exemplaire caché de chaque objet lançable et d'une étincelle, pour compiler leurs shaders maintenant
+    const tmp = ["banane", "vert", "bleu", "bombe", "fausse", "boomerang", "feu", "onde", "boom", "pomme"].map((t) => objMesh(t));
+    tmp.push(new THREE.Sprite(pmat("#ffe066")));
+    const far = G.T.posAt(G.karts[0].s, 0, 2);
+    tmp.forEach((m) => { m.position.copy(far); scene.add(m); });
+    // tout rendre visible le temps d'un dessin : envoie au GPU les géométries et textures de toute la piste
+    const saved = []; scene.traverse((o) => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    introCam(0);
+    if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cine), wait(6000)]);
+    if (id === G.raceId) { renderer.setScissorTest(true); renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, cine); }
+    saved.forEach(([o, v, f]) => { o.visible = v; o.frustumCulled = f; });
+    // on retire les exemplaires sans libérer leurs matériaux : les programmes compilés restent en cache pour la course
+    tmp.forEach((m) => { scene.remove(m); m.traverse((q) => q.geometry && q.geometry.dispose()); });
+  } catch (e) { console.warn("préchargement", e); }
+  if (id !== G.raceId || !G.loading) return;
+  G.loading = false; G.introT = 0;
+  window.VK_loadMs = Math.round(performance.now() - G.loadT0);
 }
 /* ---------- intro façon grand prix : survol, nom du circuit, plongée sur la grille ---------- */
 const cine = new THREE.PerspectiveCamera(60, 1, 0.5, 4000);
@@ -669,7 +718,7 @@ function pickItem(k) {
   // comme dans Mario Kart : la qualité de l'objet dépend surtout de l'ÉCART avec le premier (≈ 5 s de retard = meilleurs objets)
   const lead = G.karts.find((o) => o.place === 1), gap = lead && lead !== k ? Math.max(0, lead.dist - k.dist) : 0;
   const gapF = Math.max(0, Math.min(1, (gap - 15) / 150)), placeF = (k.place - 1) / (KARTS - 1);
-  const f = G.opt.items === "frenetique" ? 1 : k.place === 1 ? 0 : Math.max(gapF, placeF * 0.55);
+  const f = G.opt.items === "frenetique" ? 1 : k.place === 1 ? 0 : Math.max(gapF, placeF * 0.9); // plus on est loin derrière, meilleurs sont les objets (fusée, étoile, turbos)
   const w = TABLE.map(([id, a, b, c]) => {
     let x = f < 0.5 ? a + (b - a) * f * 2 : b + (c - b) * (f - 0.5) * 2;
     if (id === "bleu" && (G.raceT - G.lastBlue < 15 || G.objs.some((o) => o.type === "bleu"))) x = 0;
@@ -864,7 +913,7 @@ function stepKart(k, dt) {
     // en dérapage : on tourne dans le sens du dérapage, mais la direction permet de l'ouvrir ou de le refermer
     // dérapage façon MK : on entre progressivement (0,45 s) dans un arc large ; la direction le resserre ou l'ouvre
     if (k.driftDir) { const t = st * k.driftDir, c0 = k.charge; k.driftIn = Math.min(1, (k.driftIn || 0) + dt / 0.45);
-      const want = k.driftDir * (0.68 + 0.6 * t); turn = (k.turn0 || 0) + (want - (k.turn0 || 0)) * k.driftIn; k.charge += dt * (0.7 + Math.max(0, t) * 0.8);
+      const want = k.driftDir * (0.68 + (t < 0 ? 0.82 : 0.6) * t); // contre-braquer ouvre franchement le dérapage (jusqu'à aller presque droit) turn = (k.turn0 || 0) + (want - (k.turn0 || 0)) * k.driftIn; k.charge += dt * (0.7 + Math.max(0, t) * 0.8);
       if (k.human >= 0) { if (c0 < 1.0 && k.charge >= 1.0) Sound.sfx("charge1"); if (c0 < 2.3 && k.charge >= 2.3) Sound.sfx("charge2"); if (c0 < 3.6 && k.charge >= 3.6) Sound.sfx("charge3"); } }
     else turn = st * 1.75 * (1 - 0.3 * Math.min(1, k.v / MAXV));
     k.turnNow = turn;
@@ -1297,6 +1346,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   let dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (G.phase === "lobby" || G.phase === "select" || G.phase === "results" && !G.T) { renderer.setScissorTest(false); renderer.setClearColor(0x000000); renderer.clear(); if (G.phase === "lobby") previewTick(now / 1000); return; }
+  if (G.loading) { renderer.setScissorTest(false); renderer.setClearColor(0x000000); renderer.clear(); return; }
   G.t += dt;
   if (G.phase === "intro") {
     G.introT += dt;
@@ -1358,9 +1408,12 @@ lobbyRender();
 requestAnimationFrame(loop);
 document.addEventListener("pointerdown", function once() { Sound.play("menu"); document.removeEventListener("pointerdown", once); });
 window.VK = G; // pour les tests
+// bouton « Menu des jeux » (commun/menu.js) : salle d'attente, écrans de menu, ou course en cours
+window.VILLERS_ETAT = () => G.phase === "lobby" ? "salle" : G.phase === "select" || G.phase === "results" ? "menu" : "jeu";
 window.VK_start = startRace; window.VK_kb = addKeyboard; window.VK_want = setWant;
 /* simulation accélérée (tests) */
 window.VK_sim = (sec) => {
+  G.loading = false;
   if (G.phase === "intro" || G.phase === "count") { if (G.phase === "intro") endIntro(); G.phase = "race"; $("#count").textContent = ""; $("#lights").classList.remove("show"); }
   const n = Math.round(sec / STEP);
   for (let s = 0; s < n && G.phase !== "results"; s++) {

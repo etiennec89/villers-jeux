@@ -26,6 +26,34 @@ export const R = {
   DUREE_MANCHE: (n) => Math.min(240, 90 + 6 * n),
   FIN_APRES_DERNIER: 1.5,      // délai avant de déclarer le vainqueur (morts simultanées)
 
+  /* bonus pied : une bombe poussée glisse jusqu'au premier obstacle */
+  VITESSE_GLISSE: 8,           // cases / s
+
+  /* mort subite : à partir de cette part de la manche, les cases tombent en spirale de l'extérieur vers le centre */
+  MORT_SUBITE: 0.5,            // part de la durée de manche écoulée au début de la mort subite
+  ALERTE_CHUTE: 2,             // une case est annoncée ce temps avant de tomber
+  CENTRE_RESTANT: 3,           // il reste un carré de CENTRE_RESTANT × CENTRE_RESTANT cases à la fin du chrono
+
+  /* crabes : les éliminés tournent sur l'anneau des murs extérieurs et lancent des bombes vers l'intérieur */
+  CRABE_VITESSE: 5,            // cases / s le long de l'anneau
+  CRABE_RECHARGE: 8,           // temps entre deux lancers
+  CRABE_RECHARGE_DEPART: 3,    // délai avant le premier lancer d'un nouveau crabe
+  CRABE_PORTEE_LANCER: 6,      // distance du lancer (en cases, depuis le mur)
+  CRABE_VOL: 2,                // durée du vol de la bombe lancée
+  CRABE_MECHE: 1,              // mèche de la bombe une fois atterrie (courte : elle a été annoncée pendant le vol)
+  CRABE_PORTEE_BOMBE: 2,       // portée de la flamme d'une bombe de crabe
+  CRABE_RECHERCHE: 2,          // si la case visée est prise, on cherche une case libre jusqu'à cette distance
+
+  /* arrivées et départs en cours de manche */
+  ARRIVEE_MAX: 0.4,            // part de la manche pendant laquelle un nouveau joueur entre dans l'arène (sinon : crabe)
+  ABSENCE_CRABE: 10,           // un joueur déconnecté s'endort, puis devient crabe au bout de ce temps
+
+  /* points et partie */
+  POINTS_PLACE: [5, 3, 2],     // 1er, 2e, 3e de la manche
+  POINTS_ELIMINATION: 1,       // par adversaire éliminé
+  MANCHES_PAR_PARTIE: 5,
+  DUREE_PODIUM: 30,            // retour automatique à la salle d'attente après le podium final
+
   /* arène */
   DENSITE_BLOCS: 0.65,         // part des cases libres occupées par un bloc destructible
   ZONE_DEPART: 2,              // cases dégagées dans chaque direction autour d'un point de départ
@@ -37,8 +65,9 @@ export const R = {
   BONUS: {
     portee: 25,
     bombe: 25,
-    vitesse: 20
-    // pied, gant, bouclier, crane, telecommande : à ajouter (CONCEPTION.md §3)
+    vitesse: 20,
+    pied: 10
+    // gant, bouclier, crane, telecommande : V2 (CONCEPTION.md §3)
   },
 
   /* joueurs */
