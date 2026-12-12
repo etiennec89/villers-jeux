@@ -25,10 +25,13 @@ npm test                                   # tests de la simulation (Node, sans 
 node outils/partie-bots.mjs                # manches complètes entre bots : durée, mort subite, vainqueur, morts (suicides,
                                            # chutes, victimes des crabes), poussées, lancers, points, temps de calcul par pas
 node outils/capture.mjs "http://127.0.0.1:8765/boum/index.html?demo=20" 12 demo.png "VB.S.etat.bombes.length"
-node outils/e2e.mjs http://127.0.0.1:8765/boum/ ./captures   # télé + téléphone reliés par le vrai réseau
+node outils/e2e.mjs http://127.0.0.1:8765/boum/ ./captures   # télé + téléphone reliés par le vrai réseau (stick, bombe, bonus, crabe, test de latence)
+node outils/e2e-reconnexion.mjs http://127.0.0.1:8765/boum/ ./captures   # coupures : pc.close(), lien muet, téléphone gelé, pages rechargées, relais seul
+node outils/e2e-multi.mjs http://127.0.0.1:8765/boum/ ./captures 6       # 6 téléphones (6 Chrome) qui rejoignent en même temps
+node outils/serveur.mjs 8775                                  # serveur statique sans dépendance, à préférer à python pour les tests multi-téléphones
 ```
 
-Les deux derniers outils pilotent un Chrome sans interface. Ils cherchent Chrome à l'emplacement Windows standard ; ailleurs, donnez son chemin dans la variable `CHROME`. Le jeu n'a aucune dépendance ni étape de compilation : `package.json` ne sert qu'à `npm test`.
+Les outils `e2e*.mjs` pilotent un Chrome sans interface. Ils cherchent Chrome à l'emplacement Windows standard ; ailleurs, donnez son chemin dans la variable `CHROME` (le pilote commun est `outils/chrome.mjs`). Les tests réseau passent par le vrai Supabase de `kart/config.js` pour la signalisation, puis en WebRTC direct. Le serveur `python -m http.server` laisse tomber des fichiers quand 7 Chrome se connectent ensemble (file d'attente de 5 connexions) : avec 6 téléphones, utiliser `outils/serveur.mjs`. Le jeu n'a aucune dépendance ni étape de compilation : `package.json` ne sert qu'à `npm test`.
 
 ## Organisation du code
 
@@ -53,13 +56,24 @@ Toutes ces données passent par `Net2Hub` / `Net2Link`, sur le canal de salle `v
 
 | Sens | Message | Canal |
 |---|---|---|
-| tél → télé | `{t:"in", q, h, b, x}` : numéro de séquence, direction tenue (0 à 4), compteur d'appuis bombe, compteur d'appuis action. Envoyé à chaque changement, puis toutes les 50 ms tant qu'une direction est tenue, et toutes les 250 ms au repos | rapide |
+| tél → télé | `{t:"in", q, h, b, x}` : numéro de séquence, direction tenue (0 à 4), compteur d'appuis bombe (ou « lancer » du crabe), compteur d'appuis action. Envoyé à chaque changement, puis toutes les 50 ms tant qu'une direction est tenue, et toutes les 250 ms au repos. Un appui est renvoyé 2 fois (+30 ms, +90 ms) | rapide |
 | tél → télé | `{t:"join", char, nom}`, `{t:"quitter"}`, `{t:"ou"}` (où suis-je ?), `{t:"go"}` (lancer, chef seulement) | fiable |
-| télé → tél | `{t:"moi", numero, couleur, forme, nom, char, phase, enJeu, vivant, chef, score, pris}` | fiable |
-| télé → tél | `{t:"buzz", p}` : motif de vibration, accompagné d'un flash à l'écran | rapide |
+| tél → télé | `{t:"tap", n}` : appui du test de latence « toucher → télé » (la télé allume un carré blanc et répond `tapack`) | rapide |
+| télé → tél | `{t:"moi", numero, couleur, forme, nom, char, phase, enJeu, vivant, chef, score, pris, crabe, recharge, portee, bombesMax, vitesse, vitesseNiv, pouvoirs}`. `crabe` : le joueur éliminé est un crabe ; `recharge` : secondes avant le prochain lancer du crabe (0 = prêt), la manette décompte seule entre deux messages ; `pouvoirs` : `{pied:true…}`. Renvoyé à chaque changement (comparaison toutes les 250 ms, 4 par seconde au plus et par joueur) | fiable |
+| télé → tél | `{t:"moi", nouveau:true, phase, pris}` : la télé ne connaît pas ce téléphone (écran rechargé). La manette se réinscrit seule avec le choix gardé dans `localStorage` | fiable |
+| télé → tél | `{t:"buzz", p}` : motif de vibration, accompagné d'un flash à l'écran (blanc = pose, vert = bonus, rouge = mort) | rapide |
 | télé → tél | `{t:"pris", pris}` : personnage déjà choisi par quelqu'un d'autre | fiable |
-| les deux | `{t:"ping"}` / `{t:"pong"}` : gérés dans `net2.js` | rapide |
+| télé → tél | `{t:"test", on}` : active / désactive l'écran du test de latence ; `{t:"tapack", n}` : accusé d'un `tap` | fiable / rapide |
+| les deux | `{t:"ping", id, t0, rtt, rk}` / `{t:"pong", id, t0}` : gérés dans `net2.js`. Le téléphone annonce son dernier aller-retour (`rtt`, mesure `rk`), la télé en garde 30 et calcule médiane, p95 et pertes (trous dans `id`) | rapide |
 
 Un joueur éliminé devient crabe et garde exactement les mêmes messages : `h` le fait tourner sur l'anneau de murs, `b` lance une bombe (l'état du crabe est dans `p.crabe`, voir CONCEPTION.md §11). Un téléphone qui rejoint pendant une manche entre dans l'arène pendant les premiers 40 % (sinon en crabe) ; s'il se déconnecte, son personnage s'endort, puis devient crabe au bout de 10 s.
 
 Côté télé, un paquet `in` dont le numéro de séquence est périmé est ignoré. Les appuis se comptent par différence des compteurs (`(cnt - dernier) & 255`) : un paquet perdu ne fait donc jamais perdre un appui.
+
+### Réseau (`commun/net2.js`) : ce qui se passe quand ça coupe
+- Le téléphone surveille son lien toutes les 500 ms. Canal fermé, `pc.close()`, ou plus rien reçu en direct depuis 3,5 s : il passe en **relais** tout de suite (le jeu continue, plus lent) et relance une connexion directe (attente 300 ms, puis 1 s, 2 s… 6 s ; remise à zéro quand le lien a tenu 5 s). Il se reconnecte aussi au retour de veille, au retour du réseau et à la restauration de la page.
+- Chaque tentative a un numéro de génération `g` : la réponse ou les candidats ICE d'une tentative abandonnée sont ignorés. Chaque chargement de la manette a un identifiant de session `sid` : un `hello` de la même session (relais Supabase reconnecté) garde le lien direct ; une autre session (page rechargée) repart de zéro.
+- La télé retire un téléphone muet depuis 8 s (`onLeave`, `connecte = false`) mais **garde la place** : le même `pid` qui revient reprend son numéro, sa couleur et son score. `onJoin(pid, nouvelle)` : `nouvelle` = vrai si les compteurs de la manette ont redémarré (la télé remet `lastQ` et `lastB` à zéro).
+- En salle d'attente, un fantôme (téléphone parti) libère son personnage si un autre téléphone le choisit.
+- Test de latence : touche **F3** puis **T** (ou `?test=latence` sur la télé) ; la manette affiche un écran de test (aussi avec `manette.html?r=CODE&test=latence`).
+

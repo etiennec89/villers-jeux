@@ -11,7 +11,8 @@
 <style>
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 [hidden] { display:none !important; }
-html,body { margin:0; height:100%; overflow:hidden; background:#1d3557; color:#fff; font-family:"Nunito",system-ui,sans-serif; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+html,body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; background:#1d3557; color:#fff; font-family:"Nunito",system-ui,sans-serif; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+body { position:fixed; inset:0; width:100%; }
 .F { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; letter-spacing:1px; }
 .ecran { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; padding:16px; gap:12px; overflow:auto; }
 h1 { color:#ffcc00; margin:6px 0; font-size:34px; text-align:center; }
@@ -25,27 +26,50 @@ input { font:inherit; font-size:24px; padding:10px; border-radius:12px; border:0
 .moi img { width:72px; height:72px; border-radius:50%; object-fit:cover; }
 .moi .n { font-size:40px; }
 
-/* la manette (paysage) */
-#pad { position:fixed; inset:0; background:var(--c); touch-action:none; overflow:hidden; }
+/* la manette (paysage). --sg/--sd/--sh/--sb : zones sûres (encoche, coins arrondis, barre de geste) */
+#pad { --sg:env(safe-area-inset-left,0px); --sd:env(safe-area-inset-right,0px); --sh:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+  position:fixed; inset:0; background:var(--c); touch-action:none; overflow:hidden; overscroll-behavior:none; }
 #pad::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#0000 0,#0000 50%,#0002 50%); }
-#gauche, #droite { position:absolute; top:0; bottom:0; width:50%; }
+#gauche, #droite { position:absolute; top:0; bottom:0; width:50%; touch-action:none; }
 #gauche { left:0; } #droite { right:0; }
-#base { position:absolute; width:150px; height:150px; margin:-75px 0 0 -75px; border-radius:50%; background:#0003; border:4px solid #fff8; display:none; }
-#bout { position:absolute; width:70px; height:70px; margin:-35px 0 0 -35px; border-radius:50%; background:#fffd; display:none; }
-.fleches { position:absolute; inset:0; display:grid; place-items:center; font-size:30px; color:#fff8; pointer-events:none; }
-#bombe { position:absolute; right:7vw; top:50%; transform:translateY(-50%); width:min(42vh,190px); height:min(42vh,190px); border-radius:50%; background:#1b1b1b; border:8px solid #fff; display:grid; place-items:center; font-size:30px; color:#fff; pointer-events:none; transition:transform .05s; }
+#base { position:absolute; border-radius:50%; background:#0003; border:4px solid #fff8; display:none; transform:translate(-50%,-50%); pointer-events:none; }
+#base i { position:absolute; font-style:normal; font-size:15px; color:#fff; opacity:.35; line-height:1; }
+#base .f1 { top:5px; left:50%; transform:translateX(-50%); } #base .f2 { bottom:5px; left:50%; transform:translateX(-50%); }
+#base .f3 { left:6px; top:50%; transform:translateY(-50%); } #base .f4 { right:6px; top:50%; transform:translateY(-50%); }
+#base.d1 .f1, #base.d2 .f2, #base.d3 .f3, #base.d4 .f4 { opacity:1; }
+#bout { position:absolute; width:62px; height:62px; border-radius:50%; background:#fffd; display:none; transform:translate(-50%,-50%); pointer-events:none; box-shadow:0 3px 10px #0004; }
+.fleches { position:absolute; inset:0; padding-left:var(--sg); display:grid; place-items:center; font-size:30px; color:#fff8; pointer-events:none; }
+#bombe { position:absolute; right:calc(7vw + var(--sd)); top:50%; transform:translateY(-50%); width:min(42vh,190px); height:min(42vh,190px); border-radius:50%; background:#1b1b1b; border:8px solid #fff; display:grid; place-items:center; font-size:30px; color:#fff; pointer-events:none; transition:transform .05s; }
 #bombe.appui { transform:translateY(-50%) scale(.9); background:#000; }
-#haut { position:absolute; top:8px; left:0; right:0; display:flex; justify-content:center; gap:10px; align-items:center; pointer-events:none; }
+#bombe.appui::after { content:""; position:absolute; inset:-8px; border-radius:50%; border:6px solid #fff; animation:onde .3s ease-out forwards; }
+@keyframes onde { from { opacity:.9; transform:scale(1); } to { opacity:0; transform:scale(1.35); } }
+/* mode crabe : le gros bouton lance le crabe, avec sa jauge de recharge (anneau qui se remplit) */
+#bombe.crabe { background:conic-gradient(#ffcc00 calc(var(--p,100) * 1%), #4a4a4a 0); border-color:#fff; }
+#bombe.crabe #bombeTxt { width:78%; height:78%; border-radius:50%; background:#1b1b1b; display:grid; place-items:center; font-size:26px; text-align:center; line-height:1; }
+#bombe.crabe.recharge #bombeTxt { color:#999; }
+#bombe.crabe.pret { animation:pret .8s ease-in-out infinite alternate; }
+@keyframes pret { from { box-shadow:0 0 0 0 #ffcc0088; } to { box-shadow:0 0 0 14px #ffcc0000; } }
+#pad.crabe { background:color-mix(in srgb, var(--c) 60%, #b5382a); }
+#haut { position:absolute; top:calc(8px + var(--sh)); left:0; right:0; display:flex; justify-content:center; gap:10px; align-items:center; pointer-events:none; }
 #haut > * { pointer-events:auto; }
 .badge { background:#fff; color:#111; border-radius:14px; padding:4px 12px; font-weight:900; display:flex; gap:8px; align-items:center; font-size:18px; }
 .badge img { width:34px; height:34px; border-radius:50%; object-fit:cover; }
 #ou { padding:6px 12px; font-size:16px; }
-#lat { font-size:13px; background:#0006; color:#fff; }
-#voile { position:absolute; inset:0; background:#000a; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; font-size:26px; padding:20px; }
+#lat { font-size:13px; background:#0006; color:#fff; padding:4px 10px; }
+#lat.lent { background:#b36b00; } #lat.relais, #lat.perdu { background:#b3261e; }
+#action { position:absolute; top:calc(8px + var(--sh)); right:calc(10px + var(--sd)); width:64px; height:64px; border-radius:50%; padding:0; font-size:30px; background:#fff; box-shadow:0 4px 0 #0004; display:grid; place-items:center; }
+#action:active { transform:scale(.92); }
+#bonus { position:absolute; bottom:calc(8px + var(--sb)); left:50%; transform:translateX(-50%); display:flex; gap:8px; pointer-events:none; }
+#bonus span { background:#0007; border-radius:12px; padding:3px 10px; font-weight:900; font-size:17px; white-space:nowrap; }
+#voile { position:absolute; inset:0; background:#000a; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; font-size:26px; padding:20px; pointer-events:none; }
 #flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .25s; }
 #tourner { position:fixed; inset:0; background:#1d3557; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; z-index:9; padding:20px; }
 @media (orientation:portrait) { body.enJeu #tourner { display:flex; } }
+@media (orientation:landscape) and (max-height:480px) { h1 { font-size:26px; margin:0; } .ecran { gap:8px; padding:8px 16px; } .moi { padding:6px 14px; } .moi img { width:52px; height:52px; } .moi .n { font-size:30px; } .grille { grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); } button { padding:8px 16px; font-size:18px; } }
 #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#000c; padding:10px 18px; border-radius:12px; display:none; z-index:20; }
+/* test de latence : un appui allume le carré blanc ici, et sur la télé à la réception */
+#test { position:fixed; inset:0; background:#12263f; z-index:12; touch-action:none; display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:20px; }
+#carre { position:absolute; top:calc(12px + env(safe-area-inset-top,0px)); left:calc(12px + env(safe-area-inset-left,0px)); width:22vh; height:22vh; background:#fff; display:none; }
 </style>
 </head>
 <body>
@@ -53,13 +77,16 @@ input { font:inherit; font-size:24px; padding:10px; border-radius:12px; border:0
 <div id="pad" hidden>
   <div id="gauche"><div class="fleches">⇦ ⇧ ⇩ ⇨</div></div>
   <div id="droite"></div>
-  <div id="base"></div><div id="bout"></div>
-  <div id="bombe" class="F">BOUM</div>
+  <div id="base"><i class="f1">▲</i><i class="f2">▼</i><i class="f3">◀</i><i class="f4">▶</i></div><div id="bout"></div>
+  <div id="bombe" class="F"><span id="bombeTxt">BOUM</span></div>
+  <button id="action" hidden></button>
   <div id="haut"><div class="badge" id="badge"></div><button id="ou">Où suis-je ?</button><div class="badge" id="lat">…</div></div>
+  <div id="bonus"></div>
   <div id="voile"></div>
   <div id="flash"></div>
 </div>
 <div id="tourner"><div style="font-size:60px">📱↻</div><h1 class="F">Tournez le téléphone</h1><p>La manette se tient à l'horizontale.</p></div>
+<div id="test" hidden><div id="carre"></div><h1 class="F">Test de latence</h1><p>Touche l'écran : un carré blanc s'allume ici et sur la télé.<br>Filme les deux écrans au ralenti.</p><p id="testRes" class="F" style="font-size:26px">…</p></div>
 <div id="toast"></div>
 
 <script src="../kart/config.js"></script>
@@ -70,19 +97,25 @@ import { AMIS, AMI } from "./amis.js";
 const $ = (s) => document.querySelector(s);
 const h = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const k in attrs || {}) { if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] != null) e.setAttribute(k, attrs[k]); } kids.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
 const toast = (t) => { const e = $("#toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = "none"), 2000); };
-const vibre = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* */ } };
+const vibre = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* l'iPhone ne vibre pas : le flash prend le relais */ } };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-const salle = (new URLSearchParams(location.search).get("r") || "").toUpperCase();
+const Q = new URLSearchParams(location.search);
+const salle = (Q.get("r") || "").toUpperCase();
 let pid = localStorage.getItem("vb_pid"); if (!pid) { pid = "p" + Math.random().toString(36).slice(2, 9); localStorage.setItem("vb_pid", pid); }
-const S = { moi: null, pris: [], lien: "…", choix: localStorage.getItem("vb_char_" + salle) };
+const S = { moi: null, pris: [], lien: "…", choix: localStorage.getItem("vb_char_" + salle), abonne: false };
 let link = null;
+const POUVOIRS = { pied: "🦶", gant: "🥊", bouclier: "🛡️", crane: "💀", telecommande: "🎮" };
 
 /* ---------- écrans hors jeu ---------- */
 function afficher() {
-  const app = $("#app"); app.innerHTML = "";
+  const app = $("#app");
+  const ancien = app.querySelector("input"), garde = ancien ? { v: ancien.value, f: document.activeElement === ancien } : null, defil = app.firstChild ? app.firstChild.scrollTop : 0;
+  app.innerHTML = "";
   const enJeu = S.moi && S.moi.phase === "jeu" && S.moi.enJeu;
   document.body.classList.toggle("enJeu", !!enJeu);
   $("#pad").hidden = !enJeu;
+  if (!enJeu) relacherTout();
   if (enJeu) { majPad(); return; }
   if (!salle) {
     const inp = h("input", { maxlength: 4, placeholder: "CODE" });
@@ -90,22 +123,29 @@ function afficher() {
       h("button", { onclick: () => { if (inp.value.length === 4) location.search = "?r=" + inp.value.toUpperCase(); } }, "Rejoindre")));
     return;
   }
+  if (!S.moi && !S.choisir && sauvegarde()) { // on reprend sa place : on attend que la télé nous reconnaisse
+    app.append(h("div", { class: "ecran", style: "justify-content:center" }, h("h1", { class: "F" }, "Villers Boum !"), h("p", { class: "F", style: "font-size:24px" }, "Reconnexion à la salle " + salle + "…"), h("p", { style: "opacity:.6;font-size:13px" }, S.lien)));
+    return;
+  }
   if (!S.moi || !S.moi.nom || S.choisir) {
-    const nom = h("input", { maxlength: 14, placeholder: "PRÉNOM", value: localStorage.getItem("vb_nom") || "" });
-    app.append(h("div", { class: "ecran" }, h("h1", { class: "F" }, "Qui es-tu ?"),
+    const nom = h("input", { maxlength: 14, placeholder: "PRÉNOM", value: garde ? garde.v : localStorage.getItem("vb_nom") || "" });
+    const ec = h("div", { class: "ecran" }, h("h1", { class: "F" }, "Qui es-tu ?"),
       h("div", { class: "grille" }, AMIS.map((a) => { const pris = S.pris.includes(a.id) && !(S.moi && S.moi.char === a.id);
         return h("button", { class: "perso" + (pris ? " pris" : ""), onclick: () => { if (pris) return toast("Déjà pris !"); rejoindre(a.id); } }, h("img", { src: a.img }), a.nom); })),
       h("p", null, "ou en invité :"), nom,
       h("button", { onclick: () => { if (!nom.value.trim()) return toast("Écris ton prénom"); localStorage.setItem("vb_nom", nom.value.trim()); rejoindre(null, nom.value.trim()); } }, "Jouer en invité"),
-      h("p", { style: "opacity:.6;font-size:13px" }, "Salle " + salle + " · " + S.lien)));
+      h("p", { style: "opacity:.6;font-size:13px" }, "Salle " + salle + " · " + S.lien));
+    app.append(ec); ec.scrollTop = defil; if (garde && garde.f) nom.focus();
     return;
   }
   const m = S.moi;
   const carte = h("div", { class: "moi", style: "--c:" + m.couleur }, m.char ? h("img", { src: AMI[m.char].img }) : null, h("div", null, h("div", { class: "F n" }, "N° " + m.numero), h("div", null, m.nom)));
   const msg = m.phase === "jeu" ? (m.enJeu ? "" : "Une manche est en cours : tu joues à la suivante !") : m.phase === "finManche" ? "Fin de la manche ! Score : " + m.score + " pts" : "En attente du lancement…";
+  const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
   app.append(h("div", { class: "ecran", style: "background:linear-gradient(160deg," + m.couleur + "55,#1d3557)" }, h("h1", { class: "F" }, "Villers Boum !"), carte, h("p", { class: "F", style: "font-size:22px;text-align:center" }, msg),
     m.chef && m.phase !== "jeu" ? h("button", { class: "F", style: "font-size:30px", onclick: () => { pleinEcran(); link.send({ t: "go" }, true); } }, m.phase === "finManche" ? "MANCHE SUIVANTE" : "C'EST PARTI !") : (m.phase !== "jeu" ? h("p", null, "Le premier joueur connecté lance la partie.") : null),
     m.phase !== "jeu" ? h("button", { style: "background:#fff", onclick: () => { S.choisir = true; link.send({ t: "quitter" }, true); afficher(); } }, "Changer de personnage") : null,
+    ios ? h("p", { style: "opacity:.7;font-size:13px;text-align:center" }, "iPhone : pour jouer en plein écran, touchez Partager puis « Sur l'écran d'accueil ».") : null,
     h("p", { style: "opacity:.6;font-size:13px" }, "Salle " + salle + " · " + S.lien)));
 }
 function rejoindre(char, nom) {
@@ -113,86 +153,163 @@ function rejoindre(char, nom) {
   pleinEcran();
   link.send({ t: "join", char, nom }, true);
 }
+/* le choix mémorisé (pour reprendre sa place après un rechargement ou si la télé a été rechargée) */
+function sauvegarde() { const c = localStorage.getItem("vb_char_" + salle); if (c) return { char: c }; if (c === "" && localStorage.getItem("vb_nom")) return { char: null, nom: localStorage.getItem("vb_nom") }; return null; }
+let dernierJoin = 0;
+function inscrire() { const s = sauvegarde(); if (!s || performance.now() - dernierJoin < 800) return !!s; dernierJoin = performance.now(); link.send({ t: "join", char: s.char, nom: s.nom }, true); return true; }
 
 /* ---------- réseau ---------- */
+let dernierRtt = 0;
+function majLat() {
+  const L = $("#lat"); if (!link) return; const inf = link.info(), direct = link.direct(), ms = inf.med != null ? inf.med : inf.rtt;
+  const perdu = performance.now() - dernierRtt > 4000;
+  L.className = "badge" + (perdu ? " perdu" : !direct ? " relais" : ms > 80 ? " lent" : "");
+  L.textContent = perdu ? "⚠ connexion…" : (direct ? "⚡ " : "📶 relais ") + (ms != null ? ms + " ms" : "…");
+}
+setInterval(majLat, 500);
 function connecter() {
   link = window.Net2Link(salle, pid, {
-    onStatus: (st) => { if (st === "SUBSCRIBED") setTimeout(reprendre, 1500); afficher(); },
-    onLink: (l) => { S.lien = l === "direct" ? "⚡ connexion directe" : "📶 relais"; if (l === "direct" && (S.choix !== null || localStorage.getItem("vb_nom"))) reprendre(); if (!document.body.classList.contains("enJeu")) afficher(); },
-    onRtt: (ms) => { $("#lat").textContent = (link.direct() ? "⚡ " : "📶 ") + ms + " ms"; },
+    onStatus: (st) => { S.abonne = st === "SUBSCRIBED"; if (!document.body.classList.contains("enJeu")) afficher(); },
+    onLink: (l) => { S.lien = l === "direct" ? "⚡ connexion directe" : "📶 relais"; majLat(); if (!document.body.classList.contains("enJeu")) afficher(); },
+    onRtt: () => { dernierRtt = performance.now(); majLat(); },
     onMsg: (m) => {
-      if (m.t === "moi") { const avant = S.moi && S.moi.phase; const etaitVivant = S.moi && S.moi.vivant; S.moi = m; S.pris = m.pris || [];
-        if (avant === "jeu" && m.phase === "jeu" && etaitVivant && m.vivant === false) { voile("💥 Éliminé !<br><small>Prochaine manche bientôt</small>"); return; }
-        if (!(avant === "jeu" && m.phase === "jeu")) afficher(); else majPad(); }
+      if (!m || typeof m !== "object") return;
+      if (m.t === "moi") {
+        if (m.nouveau) { S.pris = m.pris || []; S.moi = null; if (S.choisir || !inscrire()) afficher(); return; } // la télé ne nous connaît pas : on se réinscrit
+        const av = S.moi; S.moi = m; S.pris = m.pris || []; majRecharge(m);
+        if (av && av.phase === "jeu" && m.phase === "jeu" && av.vivant && m.vivant === false) { // on vient d'être éliminé
+          flash("#ff3b30", .5); voile(m.crabe ? "💥 Éliminé !<br>🦀 Tu deviens un crabe !<br><small>Avance le long des murs (stick), touche à droite pour lancer une bombe</small>" : "💥 Éliminé !<br><small>Prochaine manche bientôt</small>", m.crabe ? 2200 : 0);
+        }
+        afficher();
+      }
       else if (m.t === "pris") { S.pris = m.pris || []; S.choisir = true; toast("Ce personnage vient d'être pris !"); afficher(); }
-      else if (m.t === "buzz") { vibre(m.p); flash(); }
+      else if (m.t === "buzz") { vibre(m.p); const tot = [].concat(m.p).reduce((a, b) => a + b, 0); if (tot >= 150) flash("#ff3b30", .5); else if (tot >= 60) flash("#7cfc00", .35); else flash("#fff", .25); }
+      else if (m.t === "test") testActif(!!m.on);
+      else if (m.t === "tapack") testAck(m.n);
     }
   }, { prefix: "villersboum-" });
-}
-let repris = false;
-function reprendre() { // après un rechargement, on reprend sa place sans repasser par le choix
-  if (repris) return; repris = true;
-  const c = localStorage.getItem("vb_char_" + salle);
-  if (c) link.send({ t: "join", char: c }, true);
-  else if (c === "" && localStorage.getItem("vb_nom")) link.send({ t: "join", char: null, nom: localStorage.getItem("vb_nom") }, true);
+  /* tant que la télé ne nous a pas répondu, on redemande toutes les 2 s (le premier « hello » a pu se perdre) */
+  setInterval(() => { if (!S.moi && !S.choisir && S.abonne && sauvegarde()) link.rejoin(); }, 2000);
 }
 
 /* ---------- manette ---------- */
 const inp = { q: 0, h: 0, b: 0, x: 0 };
 let dernierEnvoi = 0;
 function envoyer() { if (!link) return; inp.q = (inp.q + 1) & 255; link.send({ t: "in", q: inp.q, h: inp.h, b: inp.b, x: inp.x }, false); dernierEnvoi = performance.now(); }
+/* un appui compte sur le compteur : on renvoie l'état 2 fois juste après pour qu'un paquet perdu ne le retarde pas */
+function envoyerAppui() { envoyer(); setTimeout(envoyer, 30); setTimeout(envoyer, 90); }
 setInterval(() => { if (document.body.classList.contains("enJeu") && (inp.h || performance.now() - dernierEnvoi > 250)) envoyer(); }, 50);
 
+/* bonus affichés, mode crabe, jauge de recharge */
+const rech = { fin: 0, total: 1 };
+function majRecharge(m) { if (m.crabe && m.recharge > 0) { rech.fin = performance.now() + m.recharge * 1000; rech.total = Math.max(m.recharge, 0.5); } else rech.fin = 0; }
 function majPad() {
   const m = S.moi; if (!m) return;
-  $("#pad").style.setProperty("--c", m.couleur);
+  const pad = $("#pad"); pad.style.setProperty("--c", m.couleur);
   const b = $("#badge"); b.innerHTML = ""; if (m.char) b.append(h("img", { src: AMI[m.char].img })); b.append(h("span", { class: "F" }, "N° " + m.numero));
-  if (m.vivant === false) voile("💥 Éliminé !<br><small>Prochaine manche bientôt</small>"); else $("#voile").style.display = "none";
+  const crabe = !!m.crabe && m.vivant === false;
+  pad.classList.toggle("crabe", crabe); $("#bombe").classList.toggle("crabe", crabe);
+  if (!crabe) { $("#bombeTxt").textContent = "BOUM"; $("#bombe").classList.remove("recharge", "pret"); $("#bombe").style.removeProperty("--p"); }
+  else if (!jauge.on) { jauge.on = true; jauge(); }
+  const bon = $("#bonus"); bon.innerHTML = "";
+  if (crabe) bon.append(h("span", null, "🦀 Mode crabe · stick le long des murs"));
+  else {
+    if (m.portee != null) bon.append(h("span", null, "🔥 " + m.portee));
+    if (m.bombesMax != null) bon.append(h("span", null, "💣 " + m.bombesMax));
+    if (m.vitesseNiv != null) bon.append(h("span", null, "👟 " + (m.vitesseNiv > 0 ? "+" + m.vitesseNiv : "0")));
+    for (const k in m.pouvoirs || {}) bon.append(h("span", null, POUVOIRS[k] || "⭐ " + k));
+  }
+  const act = $("#action"), pv = Object.keys(!crabe && m.pouvoirs || {});
+  act.hidden = !pv.length; if (pv.length) act.textContent = POUVOIRS[pv[0]] || "⭐";
+  if (m.vivant === false && !m.crabe) voile("💥 Éliminé !<br><small>Prochaine manche bientôt</small>"); else if (!voile.enCours) $("#voile").style.display = "none";
 }
-function voile(html) { const v = $("#voile"); v.innerHTML = html; v.style.display = "flex"; vibre([80, 60, 200]); }
-function flash() { const f = $("#flash"); f.style.transition = "none"; f.style.opacity = 0.35; requestAnimationFrame(() => { f.style.transition = "opacity .25s"; f.style.opacity = 0; }); }
+function jauge() { // anneau de recharge du crabe : on interpole entre deux mises à jour de la télé
+  const B = $("#bombe"); if (!B.classList.contains("crabe")) { jauge.on = false; return; }
+  const reste = Math.max(0, rech.fin - performance.now()), p = rech.fin ? 100 * (1 - reste / rech.total) : 100, pret = reste <= 0;
+  B.style.setProperty("--p", p.toFixed(1)); B.classList.toggle("recharge", !pret); B.classList.toggle("pret", pret);
+  $("#bombeTxt").textContent = pret ? "LANCER" : Math.ceil(reste / 1000) + " s"; // recharge visible en secondes
+  if (pret && jauge.avant === false) { vibre(15); } jauge.avant = pret;
+  requestAnimationFrame(jauge);
+}
+function voile(html, ms) {
+  const v = $("#voile"); if (v.style.display !== "flex") vibre([80, 60, 200]); v.innerHTML = html; v.style.display = "flex"; clearTimeout(voile.t); voile.enCours = !!ms;
+  if (ms) voile.t = setTimeout(() => { voile.enCours = false; v.style.display = "none"; }, ms);
+}
+function flash(couleur, force) { const f = $("#flash"); f.style.background = couleur || "#fff"; f.style.transition = "none"; f.style.opacity = force || .35; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = "opacity .25s"; f.style.opacity = 0; })); }
 
-/* stick flottant à 4 directions : apparaît sous le pouce, axe dominant avec hystérésis, suit le pouce */
-const ZM = 12, RAYON = 60;
+/* stick flottant à 4 directions : apparaît sous le pouce, axe dominant avec hystérésis, suit le pouce.
+   - zone morte (≈ 4 % de la hauteur) au départ, plus étroite une fois la direction prise (pas de scintillement au centre)
+   - on change d'axe seulement si l'autre axe domine d'au moins 30 %
+   - quand le pouce dépasse le rayon, le centre du stick le suit : on inverse la direction en bougeant très peu */
 let stick = null; // { id, ax, ay }
-function dirDepuis(dx, dy, cur) {
-  if (Math.hypot(dx, dy) < ZM) return 0;
+const reglages = () => ({ ZM: clamp(innerHeight * 0.04, 10, 18), RAYON: clamp(innerHeight * 0.14, 40, 64) });
+function dirDepuis(dx, dy, cur, ZM) {
+  if (Math.hypot(dx, dy) < (cur ? ZM * 0.6 : ZM)) return 0;
   const H = Math.abs(dx), V = Math.abs(dy);
   const horiz = cur === 3 || cur === 4 ? !(V > H * 1.3) : cur === 1 || cur === 2 ? H > V * 1.3 : H >= V;
   return horiz ? (dx < 0 ? 3 : 4) : (dy < 0 ? 1 : 2);
 }
-function placerStick(x, y, bx, by) {
-  const B = $("#base"), T = $("#bout");
-  B.style.display = T.style.display = "block";
-  B.style.left = bx + "px"; B.style.top = by + "px"; T.style.left = x + "px"; T.style.top = y + "px";
+function placerStick(x, y, bx, by, R) {
+  const B = $("#base"), T = $("#bout"), t = R * 2 + 28;
+  $(".fleches").style.visibility = "hidden"; B.style.display = T.style.display = "block"; B.style.width = B.style.height = t + "px";
+  B.style.left = bx + "px"; B.style.top = by + "px";
+  const dx = x - bx, dy = y - by, d = Math.hypot(dx, dy) || 1, k = Math.min(d, R) / d; // le bouton reste dans l'anneau
+  T.style.left = bx + dx * k + "px"; T.style.top = by + dy * k + "px";
 }
+function relacherStick() { stick = null; $(".fleches").style.visibility = ""; $("#base").style.display = $("#bout").style.display = "none"; $("#base").className = ""; if (inp.h) { inp.h = 0; envoyer(); } }
+function relacherTout() { if (stick || inp.h) relacherStick(); $("#bombe").classList.remove("appui"); }
 const G = $("#gauche"), D = $("#droite");
-G.addEventListener("pointerdown", (e) => { e.preventDefault(); if (stick) return; G.setPointerCapture(e.pointerId); stick = { id: e.pointerId, ax: e.clientX, ay: e.clientY }; placerStick(e.clientX, e.clientY, e.clientX, e.clientY); });
+G.addEventListener("pointerdown", (e) => { e.preventDefault(); if (stick) return; G.setPointerCapture(e.pointerId); stick = { id: e.pointerId, ax: e.clientX, ay: e.clientY }; placerStick(e.clientX, e.clientY, e.clientX, e.clientY, reglages().RAYON); });
 G.addEventListener("pointermove", (e) => {
   if (!stick || e.pointerId !== stick.id) return;
+  e.preventDefault(); const { ZM, RAYON } = reglages();
   let dx = e.clientX - stick.ax, dy = e.clientY - stick.ay; const d = Math.hypot(dx, dy);
   if (d > RAYON) { stick.ax = e.clientX - dx / d * RAYON; stick.ay = e.clientY - dy / d * RAYON; dx = e.clientX - stick.ax; dy = e.clientY - stick.ay; }
-  placerStick(e.clientX, e.clientY, stick.ax, stick.ay);
-  const nd = dirDepuis(dx, dy, inp.h);
-  if (nd !== inp.h) { inp.h = nd; envoyer(); }
+  placerStick(e.clientX, e.clientY, stick.ax, stick.ay, RAYON);
+  const nd = dirDepuis(dx, dy, inp.h, ZM);
+  if (nd !== inp.h) { inp.h = nd; $("#base").className = nd ? "d" + nd : ""; envoyer(); }
 });
-const lacher = (e) => { if (!stick || e.pointerId !== stick.id) return; stick = null; $("#base").style.display = $("#bout").style.display = "none"; if (inp.h) { inp.h = 0; envoyer(); } };
-G.addEventListener("pointerup", lacher); G.addEventListener("pointercancel", lacher);
-D.addEventListener("pointerdown", (e) => { e.preventDefault(); inp.b = (inp.b + 1) & 255; envoyer(); vibre(12); $("#bombe").classList.add("appui"); });
+const lacher = (e) => { if (stick && e.pointerId === stick.id) relacherStick(); };
+G.addEventListener("pointerup", (e) => { lacher(e); pleinEcranSiBesoin(); }); G.addEventListener("pointercancel", lacher); G.addEventListener("lostpointercapture", lacher);
+D.addEventListener("pointerdown", (e) => { e.preventDefault(); inp.b = (inp.b + 1) & 255; envoyerAppui(); vibre(12); $("#bombe").classList.add("appui"); });
 const relache = () => $("#bombe").classList.remove("appui");
-D.addEventListener("pointerup", relache); D.addEventListener("pointercancel", relache);
+D.addEventListener("pointerup", () => { relache(); pleinEcranSiBesoin(); }); D.addEventListener("pointercancel", relache);
+$("#action").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); inp.x = (inp.x + 1) & 255; envoyerAppui(); vibre(12); });
 $("#ou").addEventListener("pointerdown", (e) => { e.stopPropagation(); link.send({ t: "ou" }, true); vibre(20); });
+/* un doigt qui disparaît (appel entrant, notification, changement d'appli) ne doit jamais laisser une direction enfoncée */
+addEventListener("blur", relacherTout);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") relacherTout(); });
 
-/* ---------- confort : plein écran, écran allumé, pas de zoom ---------- */
-let verrou = null;
+/* ---------- test de latence : toucher → télé ---------- */
+const T = { on: false, n: 0, t0: {}, rtts: [] };
+function testActif(on) { T.on = on; $("#test").hidden = !on; }
+$("#test").addEventListener("pointerdown", (e) => {
+  e.preventDefault(); const n = ++T.n; T.t0[n] = performance.now(); delete T.t0[n - 20];
+  const c = $("#carre"); c.style.display = "block"; clearTimeout(c.t); c.t = setTimeout(() => (c.style.display = "none"), 250);
+  link.send({ t: "tap", n }, false); vibre(10);
+});
+function testAck(n) {
+  if (T.t0[n] == null) return; const ms = Math.round(performance.now() - T.t0[n]); delete T.t0[n]; T.rtts.push(ms); if (T.rtts.length > 20) T.rtts.shift();
+  const s = T.rtts.slice().sort((a, b) => a - b);
+  $("#testRes").textContent = "toucher → télé → retour : " + ms + " ms (médiane " + s[s.length >> 1] + ")";
+}
+if (Q.get("test") === "latence") testActif(true);
+
+/* ---------- confort : plein écran, écran allumé, pas de zoom ni de défilement ---------- */
+let verrou = null, dernierPE = 0;
 function pleinEcran() {
-  try { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {})).catch(() => {}); } catch (e) { /* */ }
+  try { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: "hide" }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {})).catch(() => {}); } catch (e) { /* iPhone : pas de plein écran pour une page web */ }
   try { if ("wakeLock" in navigator && !verrou) navigator.wakeLock.request("screen").then((w) => { verrou = w; w.addEventListener("release", () => (verrou = null)); }).catch(() => {}); } catch (e) { /* */ }
 }
+/* le plein écran exige un geste de l'utilisateur : on le retente quand le pouce se lève (pas plus d'une fois toutes les 3 s) */
+function pleinEcranSiBesoin() { if (document.fullscreenElement || performance.now() - dernierPE < 3000) return; dernierPE = performance.now(); pleinEcran(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { verrou = null; pleinEcran(); } });
-document.addEventListener("gesturestart", (e) => e.preventDefault());
-document.addEventListener("dblclick", (e) => e.preventDefault());
+for (const t of ["gesturestart", "gesturechange", "gestureend", "dblclick", "contextmenu", "selectstart"]) document.addEventListener(t, (e) => e.preventDefault());
+$("#pad").addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+$("#test").addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+addEventListener("orientationchange", relacherTout);
 
+window.VBM = { S, T, inp, get link() { return link; }, pid }; // accès console pour les tests
 afficher();
 if (salle) connecter();
 </script>
