@@ -105,9 +105,11 @@ function majSalle() {
   $("#go").disabled = J.length < 1;
 }
 function carte(j, salleAttente) {
+  if (j.char && rendu && rendu.precharger) rendu.precharger(j.char); // modèles 3D préchargés dès la salle d'attente
   const img = j.char ? el("img", { src: AMI[j.char].img }) : el("span", { class: "init" }, j.type === "bot" ? "🤖" : j.type === "clavier" ? "⌨️" : (j.nom || "?")[0]);
   const c = el("div", { class: "carte" + (j.connecte ? "" : " off"), style: "--c:" + j.couleur },
     el("div", { class: "num forme-" + j.forme }, String(j.numero)), img, el("div", { class: "nom" }, j.nom || "…"),
+    el("div", { class: "stats" }),
     j.type === "tel" ? el("div", { class: "lien" }, j.lien === "direct" ? "⚡" : "📶") : null);
   if (salleAttente && j.type !== "tel") c.append(el("button", { class: "x", onclick: () => { J.splice(J.indexOf(j), 1); majSalle(); } }, "✕"));
   return c;
@@ -146,31 +148,59 @@ function retourSalle() { S.phase = "salle"; S.etat = null; $("#hud").hidden = tr
 
 function finManche(gagnant) {
   const s = S.etat;
+  const avant = new Map(J.map((j) => [j, j.score])); // pour afficher les points gagnés (le calcul ci-dessous est inchangé)
   s.joueurs.forEach((p, i) => { const j = S.part[i]; j.score += p.tues; j.tuesTotal += p.tues; });
   if (gagnant >= 0) S.part[gagnant].score += 5;
   S.phase = "finManche"; S.finT = 0;
   const g = gagnant >= 0 ? S.part[gagnant] : null;
+  // mise en page : vainqueur (et son gros plan 3D à gauche), podium du classement général, puis tous les autres
   $("#finTitre").textContent = g ? g.nom + " gagne la manche !" : "Manche nulle !";
-  $("#finPhoto").innerHTML = ""; if (g) $("#finPhoto").append(carte(g));
-  const cl = $("#classement"); cl.innerHTML = "";
-  [...J].sort((a, b) => b.score - a.score).slice(0, 12).forEach((j, k) => cl.append(el("div", { class: "ligne", style: "--c:" + j.couleur }, el("b", null, (k + 1) + "."), el("span", null, j.nom), el("b", null, j.score + " pts"))));
+  $("#finPhoto").innerHTML = ""; if (g) $("#finPhoto").append(el("div", { class: "couronne" }, "👑"), carte(g));
+  $("#finManche").textContent = "Manche " + S.manche;
+  const tri = [...J].sort((a, b) => b.score - a.score || a.numero - b.numero);
+  const portraitDe = (j) => (j.char ? el("img", { src: AMI[j.char].img }) : el("span", { class: "init" }, (j.nom || "?")[0]));
+  const gain = (j) => { const d = j.score - (avant.get(j) ?? j.score); return d > 0 ? el("i", null, "+" + d) : null; };
+  const po = $("#podium"); po.innerHTML = "";
+  [1, 0, 2].forEach((r) => { const j = tri[r]; if (!j) return;
+    po.append(el("div", { class: "marche m" + (r + 1), style: "--c:" + j.couleur }, el("div", { class: "pp" }, portraitDe(j), el("div", { class: "num forme-" + j.forme }, String(j.numero))),
+      el("div", { class: "pn" }, j.nom), el("div", { class: "pts" }, j.score + " pts ", gain(j)), el("div", { class: "socle F" }, String(r + 1)))); });
+  const cl = $("#classement"); cl.innerHTML = ""; cl.classList.toggle("serre", tri.length > 15);
+  tri.slice(3).forEach((j, k) => cl.append(el("div", { class: "ligne", style: "--c:" + j.couleur }, el("b", null, (k + 4) + "."), portraitDe(j), el("span", null, j.nom), el("b", null, j.score + " pts"), gain(j))));
   setTimeout(() => { if (S.phase === "finManche") $("#fin").hidden = false; }, 1200);
   SFX("finish"); diffuserSalle();
 }
 
 /* ================= interface en jeu ================= */
+/* deux colonnes de portraits qui tiennent jusqu'à 32 joueurs : grandes cartes jusqu'à 12, lignes compactes au-delà */
 function construireHud() {
   const g = $("#colG"), d = $("#colD"); g.innerHTML = ""; d.innerHTML = "";
+  const n = S.part.length, rangs = Math.max(1, Math.ceil(n / 2)), compact = n > 12;
+  [g, d].forEach((c) => { c.classList.toggle("compact", compact); c.style.setProperty("--rangs", rangs); });
+  $("#hud").classList.toggle("large", compact);
   S.part.forEach((j, i) => (i % 2 ? d : g).append(Object.assign(carte(j), { id: "hud" + i })));
 }
 let hudT = 0;
 function majHud() {
   if (!S.etat) return;
-  S.etat.joueurs.forEach((p, i) => { const c = document.getElementById("hud" + i); if (c) { c.classList.toggle("mort", !p.vivant); c.dataset.tues = p.tues ? "💥" + p.tues : ""; } });
+  S.etat.joueurs.forEach((p, i) => {
+    const c = document.getElementById("hud" + i); if (!c) return;
+    c.classList.toggle("mort", !p.vivant); c.classList.toggle("crabe", !p.vivant && !!p.crabe);
+    c.dataset.tues = p.tues ? "💥" + p.tues : "";
+    const st = c.querySelector(".stats"); if (st) { const txt = p.vivant ? `🔥${p.portee} 💣${p.bombesMax} 👟${Math.round((p.vitesse - R.VITESSE_BASE) / R.VITESSE_BONUS)}` : p.crabe ? "🦀" : ""; if (st.textContent !== txt) st.textContent = txt; }
+  });
   const s = S.etat, ch = s.phase === "decompte" ? "" : Math.max(0, Math.ceil(s.chrono));
   $("#chrono").textContent = ch === "" ? "" : Math.floor(ch / 60) + ":" + String(ch % 60).padStart(2, "0");
+  $("#chrono").classList.toggle("urgent", ch !== "" && ch <= 30);
 }
-function bandeau(txt) { const b = el("div", { class: "info" }, txt); $("#fil").prepend(b); setTimeout(() => b.remove(), 3500); while ($("#fil").children.length > 4) $("#fil").lastChild.remove(); }
+/* bandeau d'information : les noms des joueurs deviennent des puces portrait + nom à leur couleur ("X a soufflé Y") */
+function bandeau(txt) {
+  let morceaux = [txt];
+  const joueurs = J.filter((j) => j.nom).sort((a, b) => b.nom.length - a.nom.length);
+  for (const j of joueurs) morceaux = morceaux.flatMap((m) => (typeof m !== "string" ? [m] : m.split(j.nom).flatMap((x, k, l) => (k < l.length - 1 ? [x, j] : [x]))));
+  const b = el("div", { class: "info" }, ...morceaux.filter((m) => m !== "").map((m) => (typeof m === "string" ? m :
+    el("span", { class: "puce", style: "--c:" + m.couleur }, m.char ? el("img", { src: AMI[m.char].img }) : el("span", { class: "init" }, String(m.numero)), m.nom))));
+  $("#fil").prepend(b); setTimeout(() => b.remove(), 3800); while ($("#fil").children.length > 4) $("#fil").lastChild.remove();
+}
 function majF3() {
   if ($("#f3").hidden) return;
   const lignes = J.filter((j) => j.type === "tel").map((j) => { const inf = hub.info(j.pid) || {}; const st = j.stats || { recus: 0, perdus: 0 };
@@ -211,7 +241,7 @@ function entrees() {
 function boucle(now) {
   const dt = Math.min(0.1, (now - dernier) / 1000); dernier = now; fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
   if (S.etat && (S.phase === "jeu" || S.phase === "finManche")) {
-    acc += dt;
+    if (!(rendu.gel && rendu.gel(dt))) acc += dt; // arrêt sur image (effets.js) : la simulation est gelée, pas l'affichage
     while (acc >= R.TICK) {
       const t0 = performance.now();
       S.prec = S.etat.joueurs.map((p) => [p.x, p.y]);
