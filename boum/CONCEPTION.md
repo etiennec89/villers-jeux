@@ -160,6 +160,9 @@ Idée propre à notre jeu : **la mouette voleuse** [Idée]. Elle suit le joueur 
 - En paysage. Un **stick à 4 directions** apparaît là où le pouce se pose, sur la moitié gauche de l'écran. Il a une petite zone morte, une hystérésis entre les axes, et suit le pouce quand celui-ci s'éloigne.
 - **Toute la moitié droite = BOMBE**, déclenchée au contact du doigt (`pointerdown`). Un petit bouton « action » (pied, gant…) est placé en haut à droite.
 - Le fond du téléphone prend la couleur du joueur, avec son portrait et son numéro. Vibrations sur Android uniquement (l'iPhone ne vibre pas depuis une page web) : on prévoit donc aussi un flash à l'écran.
+- Réglages du stick (en fonction de la hauteur de l'écran) : zone morte de 4 % (10 à 18 px), plus étroite une fois la direction prise ; changement d'axe seulement si l'autre domine de 30 % ; rayon de suivi de 14 % (40 à 64 px). Le bouton reste dans l'anneau, la flèche active s'allume. Un doigt qui disparaît (appel, notification, perte de focus) relâche toujours la direction. Un appui bombe est renvoyé 2 fois juste après.
+- Zones sûres (`env(safe-area-inset-*)`) pour l'encoche et les coins arrondis ; écran « Tournez le téléphone » en portrait ; plein écran et écran allumé (`wakeLock`) demandés au geste ; pas de zoom, de défilement ni de menu contextuel. L'iPhone n'a pas de plein écran pour une page web : la manette suggère « Sur l'écran d'accueil ».
+- Flash à l'écran en plus de la vibration : blanc (pose), vert (bonus), rouge (mort).
 - On reprend ce qui marche déjà dans `kart/manette.html` : `touch-action:none`, le suivi de chaque doigt, le maintien de l'écran allumé et le plein écran.
 
 ### Boucle de jeu sur la télé [V1]
@@ -168,11 +171,22 @@ Idée propre à notre jeu : **la mouette voleuse** [Idée]. Elle suit le joueur 
 ### Conseils pour le jour J
 Télé en **mode jeu**, PC relié en **Ethernet**, routeur **Wi-Fi 5 GHz** près de la télé (sans isolation des clients), navigateur au premier plan, GPU dédié activé.
 
+### Fiabilité du réseau [V1] (`commun/net2.js`)
+- **Surveillance du lien** : un lien direct qui ne reçoit plus rien pendant 3,5 s est tenu pour mort (ICE peut mettre 30 s à s'en apercevoir) : relais tout de suite, nouvelle tentative directe, retour en direct quand elle réussit. Mesures sur 7 Chrome en local : `pc.close()` côté téléphone, retour en direct en moins d'une seconde ; lien muet sans événement de fermeture, détecté en 2,8 s puis direct de nouveau en 1,8 s.
+- **Place du joueur** : le téléphone garde le même `pid` (`localStorage`). L'écran retire un fantôme au bout de 8 s mais **garde la place** (numéro, couleur, score) ; le même `pid` qui revient retrouve son numéro, même après une veille de 10 s ou un rechargement de la page. Si c'est l'écran qui est rechargé, il répond `moi{nouveau:true}` et la manette se réinscrit seule.
+- **Compteurs** : quand une manette redémarre (page rechargée), ses compteurs `q` et `b` repartent de 0 ; l'écran les remet à zéro (`onJoin(pid, nouvelle)`) pour ne ni ignorer ses paquets ni compter de faux appuis.
+- **Signalisation** : débit limité à 30 messages/s vers Supabase, candidats ICE regroupés, numéro de génération pour chaque tentative : 6 téléphones qui rejoignent en même temps finissent tous en direct en 5 à 7 s.
+- **Messages de menu** sur le canal fiable (ordonné), entrées sur le canal rapide.
+- **Mesure** : F3 montre par téléphone le lien (direct ou relais), le chemin ICE (`host` = réseau local, `srflx` = via la box, `relay`), l'aller-retour médian et p95 sur les 30 dernières mesures, et les pertes (pings et entrées). **Test toucher → télé** : touche T dans F3 ou `?test=latence` ; un appui allume un carré blanc sur la manette et un carré sur la télé, pour filmer les deux écrans au ralenti (la manette affiche aussi l'aller-retour mesuré).
+
+### Mode crabe sur la manette [V1]
+Quand le joueur est éliminé, la télé envoie `moi{crabe:true, recharge}`. Le même stick déplace le crabe ; le gros bouton devient **LANCER**, entouré d'un anneau qui se remplit pendant la recharge (la manette décompte seule entre deux messages, la télé n'en envoie que quand l'état change). Les entrées restent les mêmes messages `in`. La manette affiche aussi les bonus du joueur (portée 🔥, bombes 💣, vitesse 👟, pouvoirs comme le pied 🦶) et sa latence.
+
 ### Bugs repérés dans le réseau actuel, à proposer à Etienne
 - `kart/jeu.js:94` : `m.i !== s.lastI`. Un paquet arrivé dans le désordre déclenche un faux appui sur « objet ».
-- `kart/net.js:97-121` : `tries` n'est jamais remis à zéro, donc au bout d'environ 4 connexions le téléphone ne se reconnecte plus.
+- `kart/net.js:97-121` : `tries` n'est jamais remis à zéro, donc au bout d'environ 4 connexions le téléphone ne se reconnecte plus ; l'ancien canal relance une reconnexion parasite.
 - Les messages de menu passent par le canal non fiable et peuvent être perdus.
-→ Ce sera corrigé dans un module réseau commun, puis proposé au kart et à l'atelier.
+→ Corrigé dans `commun/net2.js`. Le plan de branchement, avec les diffs, est dans `outils/PROPOSITION-KART.md`.
 
 ---
 
