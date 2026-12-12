@@ -31,6 +31,8 @@ node outils/e2e-multi.mjs http://127.0.0.1:8765/boum/ ./captures 6       # 6 té
 node outils/serveur.mjs 8775                                  # serveur statique sans dépendance, à préférer à python pour les tests multi-téléphones
 ```
 
+Pour les captures : `?lod=0|1|2` impose le niveau de détail des personnages, `?auto=0` coupe le déclassement automatique, `?hd` garde la pleine définition (sinon réduite en rendu logiciel). Dans la console, `VBrendu.stats()` donne les appels de dessin et les triangles de la dernière image.
+
 Les outils `e2e*.mjs` pilotent un Chrome sans interface. Ils cherchent Chrome à l'emplacement Windows standard ; ailleurs, donnez son chemin dans la variable `CHROME` (le pilote commun est `outils/chrome.mjs`). Les tests réseau passent par le vrai Supabase de `kart/config.js` pour la signalisation, puis en WebRTC direct. Le serveur `python -m http.server` laisse tomber des fichiers quand 7 Chrome se connectent ensemble (file d'attente de 5 connexions) : avec 6 téléphones, utiliser `outils/serveur.mjs`. Le jeu n'a aucune dépendance ni étape de compilation : `package.json` ne sert qu'à `npm test`.
 
 ## Organisation du code
@@ -41,7 +43,10 @@ Les outils `e2e*.mjs` pilotent un Chrome sans interface. Ils cherchent Chrome à
 | `arenes.js` | Génération des arènes (aussi `areneDepuisTexte` pour les tests) | Pur, déterministe |
 | `sim.js` | Simulation : `step(etat, entrees, dt)` renvoie les événements ; aussi `ajouterJoueur`, `classement`, `pointsManche` (contrat complet : CONCEPTION.md §11) | **Aucun DOM ni Three.js**, déterministe, testé |
 | `bots.js` | Joueurs automatiques | Lit l'état, renvoie une entrée comme un joueur |
-| `rendu.js` | Affichage Three.js | **Lit** l'état, ne l'écrit jamais |
+| `rendu.js` | Affichage Three.js : caméra, calques (« c'est moi »), bombes, bonus, blocs, mort subite, crabes, personnages et niveaux de détail ; `ajouterJoueur`, `precharger`, `gel` (arrêt sur image), `stats()` | **Lit** l'état, ne l'écrit jamais |
+| `decors.js` | Arène « Plage et cabines » construite par code (sable, cabines rayées, châteaux de sable, parasols, mer) | InstancedMesh et textures canvas |
+| `persos.js` | Pilotes du kart en personnages debout : « cuisson » en maillage à squelette rigide (4 ou 5 appels de dessin), animation debout codée, niveaux de détail | Importe `../kart/pilots.js` sans le modifier |
+| `effets.js` | Particules (un seul `THREE.Points`), flammes case par case, débris, tremblement, flash, arrêt sur image | Réagit aux événements, n'écrit jamais l'état |
 | `jeu.js` | Écran télé : salle d'attente, boucle à 60 Hz, manettes, clavier, interface, sons, partie en `R.MANCHES_PAR_PARTIE` manches et podium final (`#podium`) ; fait entrer en cours de manche les téléphones qui rejoignent et endort (`p.absent`) ceux qui se déconnectent | Passe les entrées à `sim.js` et affiche ; appelle `sons.evenements()` à chaque pas |
 | `sons.js` | Bruitages synthétisés (Web Audio), mèche partagée, spatialisation stéréo, limitation des voix, musique adaptative, déverrouillage du son | **Lit** les événements, n'écrit jamais l'état ; s'appuie sur `window.Sound` sans le modifier ; testé avec un faux contexte audio |
 | `manette.html` | Téléphone : choix du personnage, stick à 4 directions, bouton bombe | |
