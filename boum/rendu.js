@@ -11,7 +11,8 @@
          r.precharger(char)                   précharge le modèle 3D d'un ami (dès la salle d'attente)
          r.stats() → { appels, triangles, niveau, image }
    Calques : 0 = arène, 1 = personnages (pour assombrir l'arène seule pendant le compte à rebours, « c'est moi »).
-   Paramètres d'adresse utiles aux tests : ?lod=0|1|2 impose le niveau de détail, ?auto=0 coupe le déclassement automatique. */
+   Paramètres d'adresse utiles aux tests : ?lod=0|1|2 impose le niveau de détail, ?auto=0 coupe le déclassement automatique,
+   ?hd garde la pleine définition même en rendu logiciel (sinon réduite pour garder la cadence). */
 import * as THREE from "../kart/vendor/three.module.min.js";
 import { MUR, BLOC, SORTES_BONUS } from "./arenes.js";
 import { R } from "./regles.js";
@@ -158,6 +159,10 @@ function geoYeux() {
 export function creerRendu(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  try { // rendu logiciel (Chrome sans interface des tests, PC sans carte graphique) : on réduit la définition pour garder la cadence
+    const gl = renderer.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info");
+    if (!PARAM.has("hd") && /swiftshader|llvmpipe|software/i.test(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "")) renderer.setPixelRatio(0.6);
+  } catch (e) { /* */ }
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.autoClear = false; renderer.info.autoReset = false;
   renderer.setClearColor("#2a9fd0");
@@ -262,7 +267,7 @@ export function creerRendu(canvas) {
   function spriteDe(Pj) {
     if (!Pj.sprite) {
       Pj.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCarte(Pj.info), transparent: true, alphaTest: 0.2 }));
-      Pj.sprite.center.set(0.5, 0); Pj.sprite.scale.set(0.95, 1.27, 1); surCalque(Pj.sprite, PERSOS); Pj.g.add(Pj.sprite);
+      Pj.sprite.center.set(0.5, 0); Pj.sprite.scale.set(1.15, 1.53, 1); surCalque(Pj.sprite, PERSOS); Pj.g.add(Pj.sprite);
     }
     return Pj.sprite;
   }
@@ -307,8 +312,8 @@ export function creerRendu(canvas) {
     const g = s.phase === "fin" && s.gagnant != null && s.gagnant >= 0 ? P[s.gagnant] : null;
     if (g && finT > 0.6) {
       const k = lisse((finT - 0.6) / 1.4), gp = g.g.position;
-      v.set(gp.x + 1.3, 0.7, gp.z); camCible.lerpVectors(centre, v, k);
-      sc.set(gp.x + 1.3, 4.2, gp.z + 6.2); camPos.lerpVectors(camBase, sc, k);
+      v.set(gp.x + 1.6, 0.8, gp.z); camCible.lerpVectors(centre, v, k);
+      sc.set(gp.x + 1.6, 5.4, gp.z + 8.4); camPos.lerpVectors(camBase, sc, k);
       if (Math.floor((finT - dt) * 1.4) !== Math.floor(finT * 1.4)) fx.confettis(gp.x, 2.6, gp.z, 26);
     } else { camPos.copy(camBase); camCible.copy(centre); }
     const sec = fx.maj(dt, t, camera, renderer.domElement.clientHeight || innerHeight);
@@ -464,16 +469,16 @@ export function creerRendu(canvas) {
       else if (Pj.sprite) { // portrait : sautille en marchant, s'écrase en posant une bombe
         const sp = Pj.sprite, rebond = Math.abs(Math.sin(Pj.phase)) * 0.12 * Pj.marche + (gagne ? Math.abs(Math.sin(t * 7)) * 0.3 : 0);
         const pose = Pj.ev && Pj.ev.nom === "pose" && Pj.ev.age < 0.3 ? Math.sin((Pj.ev.age / 0.3) * Math.PI) : 0;
-        sp.position.y = rebond; sp.scale.set(0.95 * (1 + 0.2 * pose), 1.27 * (1 - 0.25 * pose), 1);
+        sp.position.y = rebond; sp.scale.set(1.15 * (1 + 0.2 * pose), 1.53 * (1 - 0.25 * pose), 1);
         sp.material.rotation = spin ? Pj.mort.t * 14 : Math.sin(Pj.phase) * 0.12 * Pj.marche;
         sp.visible = visible && !clignote;
       }
       // pastille portrait + numéro au-dessus de la tête, nom complet s'il reste 8 joueurs ou moins
       // (la carte des portraits porte déjà le visage et le numéro : pas de pastille en plus)
       const hTete = HAUTEUR_PERSO + 0.5;
-      Pj.tete.visible = p.vivant && !!Pj.rig && !(Pj.mort && Pj.mort.t > 0.5);
+      Pj.tete.visible = p.vivant && !!Pj.rig && !(Pj.mort && Pj.mort.t > 0.5) && !(gagne && finT > 0.6); // gros plan final : rien devant le visage
       Pj.tete.position.set(0, hTete, 0); Pj.tete.scale.setScalar(0.82);
-      Pj.nom.visible = p.vivant && vivants <= 8;
+      Pj.nom.visible = p.vivant && vivants <= 8 && !(gagne && finT > 0.6);
       Pj.nom.position.y = Pj.rig ? hTete + 0.56 : 1.62;
       // anneau au sol, pulsant pendant « c'est moi »
       if (p.vivant) {
@@ -505,13 +510,15 @@ export function creerRendu(canvas) {
       const yaw = cr.y < 1 ? 0 : cr.y > H - 1 ? Math.PI : cr.x < 1 ? Math.PI / 2 : -Math.PI / 2; // la géométrie regarde vers +z
       C.yaw = angleVers(C.yaw, yaw, Math.min(1, dt * 8));
       const lt = lancerT.get(i), lance = lt != null && t - lt < 0.4 ? Math.sin(((t - lt) / 0.4) * Math.PI) : 0;
-      const pop = Math.min(1, age / 0.3), ech = (pop < 1 ? 1 + Math.sin(pop * Math.PI) * 0.4 : 1) * 1.15;
+      const pop = Math.min(1, age / 0.3), ech = (pop < 1 ? 1 + Math.sin(pop * Math.PI) * 0.4 : 1) * 1.45;
+      // perché sur le mur qu'il longe : toit des cabines au fond, palissades sur les côtés, dune devant
+      const sol = cr.y < 1 ? 1.02 : cr.y > H - 1 ? 0.18 : 0.6;
       const pret = cr.recharge != null && cr.recharge <= 0 ? 0.04 * Math.abs(Math.sin(t * 8)) : 0;
-      m4.compose(v.set(cr.x, 0.62 + Math.abs(Math.sin(t * 18)) * 0.05 * C.marche + lance * 0.15 + pret, cr.y), q.setFromEuler(e3.set(-lance * 0.4, C.yaw, Math.sin(t * 18) * 0.12 * C.marche)), sc.set(ech, ech * (1 - lance * 0.2), ech));
+      m4.compose(v.set(cr.x, sol + Math.abs(Math.sin(t * 18)) * 0.05 * C.marche + lance * 0.15 + pret, cr.y), q.setFromEuler(e3.set(-lance * 0.4, C.yaw, Math.sin(t * 18) * 0.12 * C.marche)), sc.set(ech, ech * (1 - lance * 0.2), ech));
       I.crabe.setMatrixAt(n, m4); I.yeux.setMatrixAt(n, m4); I.crabe.setColorAt(n++, col.set(Pj.info.couleur));
       ombre(cr.x, cr.y, 0.85);
       // sa pastille, plus petite, au-dessus de lui
-      Pj.tete.visible = true; Pj.tete.position.set(0, 1.45, 0); Pj.tete.scale.setScalar(0.52);
+      Pj.tete.visible = true; Pj.tete.position.set(0, sol + 1.0, 0); Pj.tete.scale.setScalar(0.6);
       Pj.g.position.set(cr.x, 0, cr.y); Pj.corps.visible = false; if (Pj.sprite) Pj.sprite.visible = false; Pj.nom.visible = false;
     });
     I.crabe.count = n; I.yeux.count = n;

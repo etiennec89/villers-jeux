@@ -45,17 +45,16 @@ function geoToit(l, p, h) {
 function geoChateau() {
   const sable = "#dba55c", clair = "#eabd72", fonce = "#b9803c";
   const l = [place(teinte(new THREE.BoxGeometry(0.84, 0.34, 0.84), sable), 0, 0.17, 0),
-    place(teinte(new THREE.CylinderGeometry(0.25, 0.29, 0.36, 8), clair), 0, 0.52, 0)];
+    place(teinte(new THREE.CylinderGeometry(0.25, 0.29, 0.36, 8, 1, true), clair), 0, 0.52, 0), place(teinte(new THREE.CircleGeometry(0.25, 8).rotateX(-Math.PI / 2), clair), 0, 0.7, 0)];
   for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     l.push(place(teinte(new THREE.CylinderGeometry(0.11, 0.13, 0.58, 7), clair), x * 0.31, 0.29, z * 0.31));
     l.push(place(teinte(new THREE.ConeGeometry(0.14, 0.18, 7), fonce), x * 0.31, 0.67, z * 0.31));
   }
-  for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + Math.PI / 4; l.push(place(teinte(new THREE.BoxGeometry(0.1, 0.1, 0.1), sable), Math.cos(a) * 0.2, 0.75, Math.sin(a) * 0.2)); }
   l.push(place(teinte(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 4), "#6b4b2a"), 0, 0.86, 0));
   const drapeau = new THREE.BufferGeometry(); drapeau.setAttribute("position", new THREE.Float32BufferAttribute([0, 1.0, 0, 0.2, 0.95, 0, 0, 0.88, 0, 0, 1.0, 0, 0, 0.88, 0, 0.2, 0.95, 0], 3)); drapeau.computeVertexNormals();
   l.push(teinte(drapeau, "#e63946"));
-  // coquillages incrustés
-  for (const [x, z] of [[0.43, 0.15], [-0.15, 0.43], [0.43, -0.2]]) l.push(place(teinte(new THREE.SphereGeometry(0.045, 6, 4).scale(1, 0.6, 1), "#fff4e8"), x, 0.2, z));
+  // coquillage incrusté (un seul : les châteaux sont nombreux)
+  l.push(place(teinte(new THREE.OctahedronGeometry(0.05).scale(1, 0.6, 1), "#fff4e8"), 0.43, 0.2, 0.1));
   return fusion(l);
 }
 function geoParasol(c1, c2) {
@@ -187,7 +186,7 @@ export function construirePlage(s, calque = 0) {
       continue;
     }
     // cabine rayée (piliers intérieurs et rangée du fond)
-    const k = Math.floor(hache(i * 3 + 1) * couleursCabine.length), C = cabines[k], hh = haut ? 1.15 : 1;
+    const k = Math.floor(hache(i * 3 + 1) * couleursCabine.length), C = cabines[k], hh = 1;
     m4.compose(v.set(x + 0.5, 0, y + 0.5), q.identity(), sc.set(1, hh, 1)); C.mesh.setMatrixAt(C.n++, m4);
     toits.setMatrixAt(nt, m4); toits.setColorAt(nt++, col.set(couleursCabine[k]).multiplyScalar(0.8));
   }

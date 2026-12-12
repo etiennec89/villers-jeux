@@ -215,7 +215,7 @@ function majHud() {
     const c = document.getElementById("hud" + i); if (!c) return;
     c.classList.toggle("mort", !p.vivant); c.classList.toggle("crabe", !p.vivant && !!p.crabe);
     c.dataset.tues = p.tues ? "💥" + p.tues : "";
-    const st = c.querySelector(".stats"); if (st) { const txt = p.vivant ? `🔥${p.portee} 💣${p.bombesMax} 👟${Math.round((p.vitesse - R.VITESSE_BASE) / R.VITESSE_BONUS)}` : p.crabe ? "🦀" : ""; if (st.textContent !== txt) st.textContent = txt; }
+    const st = c.querySelector(".stats"); if (st) { const txt = p.vivant ? `🔥${p.portee} 💣${p.bombesMax} ⚡${Math.round((p.vitesse - R.VITESSE_BASE) / R.VITESSE_BONUS)}` : p.crabe ? "🦀" : ""; if (st.textContent !== txt) st.textContent = txt; }
   });
   const s = S.etat, ch = s.phase === "decompte" ? "" : Math.max(0, Math.ceil(s.chrono));
   $("#chrono").textContent = ch === "" ? "" : Math.floor(ch / 60) + ":" + String(ch % 60).padStart(2, "0");

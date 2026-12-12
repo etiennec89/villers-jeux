@@ -89,7 +89,7 @@ export function cuire(id, allege) {
       let bi = os.indexOf(m.parent); if (bi < 0) { bi = os.length; os.push(m.parent); }
       let g = aplatir(m.geometry); g.applyMatrix4(m.matrixWorld);
       if (m.parent !== rig.stars) { g.computeBoundingBox(); bm.copy(g.boundingBox); boite.union(bm); }
-      if (allege && g.index.count / 3 > 1500) { g.computeBoundingBox(); const t = g.boundingBox.getSize(new THREE.Vector3()); g = simplifier(g, Math.max(t.x, t.y, t.z) / 17); }
+      if (allege && g.index.count / 3 > 900) { g.computeBoundingBox(); const t = g.boundingBox.getSize(new THREE.Vector3()); g = simplifier(g, Math.max(t.x, t.y, t.z) / 14); }
       const n = g.attributes.position.count, tex = !!mat.map, c = new Float32Array(n * 3), src = g.attributes.color;
       // sans texture : la couleur de la matière passe dans les couleurs de sommets (toutes ces pièces partagent une matière)
       for (let i = 0; i < n; i++) {

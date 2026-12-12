@@ -179,32 +179,34 @@ Télé en **mode jeu**, PC relié en **Ethernet**, routeur **Wi-Fi 5 GHz** près
 
 ## 10. Graphismes et sons
 
-### Rendu [V1]
-- **Three.js**, caméra en perspective resserrée (champ de vision de 25 à 30°) inclinée à environ 60°.
-- Une instance par type de bloc (`InstancedMesh`) ; bombes, flammes et débris réutilisés depuis des réserves ; un seul objet `THREE.Points` pour toutes les particules ; pas d'ombres calculées (simples taches sous les personnages) ; une lumière d'ambiance et une lumière directionnelle.
-- Objectif : moins de 300 appels de dessin par image. Ce sont les personnages qui coûtent le plus.
+### Rendu [V1, fait]
+- **Three.js**, caméra en perspective resserrée (champ de vision de 28°) inclinée à 58°, cadrée pour que l'arène tienne entre les deux colonnes de portraits.
+- Une `InstancedMesh` par type d'objet (cabines par couleur, toits, châteaux, parasols, bombes, bandes de couleur des bombes, flammes, bonus par sorte, ombres, anneaux, crabes…) ; un seul objet `THREE.Points` pour toutes les particules (alpha prémultiplié : la même réserve sert aux étincelles lumineuses et à la fumée) ; une seule `InstancedMesh` pour les débris ; pas d'ombres calculées (taches au sol) ; une lumière d'ambiance et une lumière directionnelle. Tout ce qui est créé pour une manche est libéré (`dispose`) au début de la suivante.
+- Mesures (Chrome, `VBrendu.stats()`) : 8 joueurs ≈ 95 appels de dessin et 290 000 triangles ; 20 joueurs ≈ 175 appels et 395 000 triangles ; 32 joueurs ≈ 65 appels et 105 000 triangles.
+- **Rendu logiciel** (Chrome sans interface des tests) : la définition est réduite automatiquement (`?hd` pour la garder).
+- Arène **Plage et cabines** construite par code (`decors.js`) : sable en damier discret, cabines rayées (piliers et rangée du fond), palissades de planches sur les côtés, dune basse devant (ne cache jamais les joueurs), mer animée et écume au fond, serviettes autour. Blocs destructibles : châteaux de sable et parasols (rayés rouge ou bleu). Pendant la mort subite, les cases annoncées montrent une ombre cerclée de rouge qui grossit, puis un gros pâté de sable tombe du ciel et s'écrase.
 
-### Personnages
-- On réutilise `kart/pilotes/*.glb` et les animations codées de `kart/pilots.js` : `win`, `spin` (touché), `throw` (pose d'une bombe), `cheer`, `wave`.
-- **À créer** : un mode debout (`stand`) avec marche, attente, chute et mort façon dessin animé, en animation codée comme le reste.
-- Trois niveaux de détail selon le nombre de joueurs : modèle complet jusqu'à 8, allégé de 9 à 20 (environ 15 appels de dessin), portrait `persos/*.webp` en secours. Le jeu baisse le niveau tout seul si l'image met plus de 20 ms à se calculer.
-- Les modèles sont préchargés dès le lobby (environ 12 Mo).
+### Personnages [V1, fait]
+- `persos.js` réutilise `kart/pilotes/*.glb` via `kart/pilots.js` (sans le modifier) et les **« cuit »** : pour chaque ami, toutes les pièces d'une même matière sont fusionnées en un maillage à squelette rigide (chaque sommet suit son articulation à 100 %). Un pilote passe d'environ 35 appels de dessin à **4 ou 5**, avec les mêmes articulations.
+- Mode debout animé par code (`poserDebout`) : attente (respiration, regard), marche orientée dans le sens du déplacement (hanches, genoux et bras en contre-phase), pose de bombe (bras qui plaque la bombe, petite flexion), coup de pied (bombe poussée), cri de joie après une élimination, salut pendant le compte à rebours, touché (pose « spin » : bras qui moulinent, étoiles), victoire (pose « win »), endormi (manette déconnectée). Immobile, le personnage se tourne vers la caméra pour montrer son visage.
+- Mort façon dessin animé : il tourne sur place avec les étoiles, est éjecté en tournoyant, puis disparaît dans un « pouf » ; il réapparaît en **crabe** à sa couleur, perché sur le mur qu'il longe, avec son portrait au-dessus. Les bombes des crabes volent en arc vers une cible marquée au sol.
+- Trois niveaux de détail : modèle complet jusqu'à 8 joueurs ; allégé de 9 à 20 (sans doigts, paupières, semelles ni boutons, visage et cheveux simplifiés par regroupement de sommets : environ 15 000 triangles) ; au-delà de 20, ou sans modèle (Calvin, invités), une carte portrait debout à la couleur du joueur avec son numéro. Le jeu baisse le niveau tout seul si l'image dépasse 20 ms en moyenne (`?lod=` impose un niveau, `?auto=0` coupe le déclassement).
+- Les modèles sont préchargés et cuits dès la salle d'attente (`rendu.precharger`).
+- Lisibilité : personnages de 1,75 case de haut, anneau de couleur au sol, pastille portrait + numéro dans sa forme au-dessus de la tête, nom complet quand il reste 8 joueurs ou moins. « C'est moi » : pendant le compte à rebours, l'arène est dessinée puis assombrie par un voile, et les personnages (calque 1) sont dessinés par-dessus avec des anneaux et des ondes qui pulsent.
 
 ### Effets qui rendent le jeu jouissif
-- **[V1]** :
-  - bombe qui pulse ;
-  - explosion en croix qui se propage case par case (environ 40 ms par case) ;
+- **[V1, fait]** (`effets.js`) :
+  - bombe qui pulse de plus en plus vite, flashe à la fin, étincelle de mèche, cases menacées hachurées de rouge pendant la dernière seconde ;
+  - explosion en croix qui se propage case par case (40 ms par case) : gaine rouge-orangé et cœur jaune vif, lueur au sol, étincelles et fumée ;
   - flash à l'écran ;
-  - **arrêt sur image de 60 ms** à chaque mort ;
+  - **arrêt sur image de 60 ms** à chaque mort (la boucle de `jeu.js` gèle la simulation, pas l'affichage) ;
   - tremblement d'écran dosé (0,15 case au maximum) ;
   - mort façon dessin animé (étoiles, éjection, « pouf ») ;
-  - bandeau « X a soufflé Y » avec les portraits.
+  - bandeau « X a soufflé Y » avec les portraits (les noms des joueurs deviennent des puces portrait) ;
+  - débris des blocs, bonus qui apparaissent avec un rebond (icône lisible par sorte), bombe qui s'écrase quand on la pose, confettis et gros plan sur le vainqueur en fin de manche ;
+  - annonce « MORT SUBITE ! ».
 - **[V2]** :
-  - débris des blocs ;
-  - bonus qui apparaissent avec un rebond ;
-  - bombe qui s'écrase et rebondit quand on la pose ;
-  - **ralenti et zoom sur le dernier survivant** ;
-  - confettis ;
+  - **ralenti** sur le dernier survivant ;
   - son qui monte d'un ton à chaque maillon d'une réaction en chaîne.
 
 ### Son [V1, fait]
@@ -255,7 +257,8 @@ boum/
   sim.js          simulation pure : état + entrées → état suivant. Aucun DOM, aucun Three.js
   arenes.js       génération des arènes (grille, points de départ, blocs, bonus cachés)
   rendu.js        Three.js : lit l'état, n'écrit JAMAIS dedans
-  effets.js       particules, tremblement d'écran, arrêts sur image, interface (abonné aux événements de sim)
+  decors.js       arène « Plage et cabines » construite par code (InstancedMesh, textures canvas)
+  effets.js       particules, flammes case par case, débris, tremblement, flash, arrêts sur image (abonné aux événements de sim)
   sons.js         bruitages synthétisés et musique adaptative (abonné aux événements de sim)
   persos.js       adaptation des pilotes en personnages debout (marche, mort…)
   tests/          tests de sim.js (Node, sans navigateur)

@@ -60,7 +60,7 @@ button.sec { background:#fff; box-shadow:0 5px 0 #aab; }
 .col.compact .carte { width:100%; height:var(--h); flex-direction:row; justify-content:flex-start; gap:.4vw; padding:2px 30px 2px min(calc(var(--h) * .62), 40px); border-width:3px; border-radius:calc(var(--h) * .3); }
 .col.compact .carte img, .col.compact .carte .init { width:min(calc(var(--h) - 10px), 54px); height:min(calc(var(--h) - 10px), 54px); line-height:min(calc(var(--h) - 10px), 54px); border-width:3px; margin:0; flex:none; font-size:calc(var(--h) * .45); }
 .col.compact .carte .num { top:50%; left:3px; transform:translateY(-50%); width:min(calc(var(--h) * .52), 34px); height:min(calc(var(--h) * .52), 34px); line-height:min(calc(var(--h) * .48), 31px); font-size:min(calc(var(--h) * .3), 19px); border-width:2px; }
-.col.compact .carte .num.forme-triangle, .col.compact .carte .num.forme-etoile { height:calc(var(--h) * .6); width:calc(var(--h) * .6); line-height:calc(var(--h) * .72); font-size:calc(var(--h) * .24); }
+.col.compact .carte .num.forme-triangle, .col.compact .carte .num.forme-etoile { height:min(calc(var(--h) * .6), 40px); width:min(calc(var(--h) * .6), 40px); line-height:min(calc(var(--h) * .72), 48px); font-size:min(calc(var(--h) * .24), 15px); }
 .col.compact .carte .nom { font-size:clamp(12px, calc(var(--h) * .3), 19px); text-align:left; flex:1; min-width:0; }
 .col.compact .carte .stats, .col.compact .carte .lien { display:none; }
 .col.compact .carte::after { top:50%; bottom:auto; right:4px; transform:translateY(-50%); font-size:clamp(11px, calc(var(--h) * .3), 18px); }
@@ -80,9 +80,11 @@ button.sec { background:#fff; box-shadow:0 5px 0 #aab; }
 /* fin de manche : le vainqueur en gros plan 3D à gauche, podium et classement à droite */
 #fin { position:fixed; inset:0; display:grid; grid-template-columns:42% 58%; background:linear-gradient(90deg, #0000 0%, #0000 36%, #0a1020cc 46%, #0a1020ee 100%); animation:fondu .5s; }
 @keyframes fondu { from { opacity:0; } }
-.finG { display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:4vh 2vw; }
+.finG { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:1.5vh; padding:9vh 2vw 4vh; }
+.finG #finPhoto { margin-top:auto; }
+body:has(#fin:not([hidden])) #hud .col, body:has(#fin:not([hidden])) #chrono { opacity:0; transition:opacity .4s; }
 #finManche { font-size:clamp(20px,2vw,34px); opacity:.9; }
-#finTitre { font-size:clamp(34px,4.2vw,76px); color:var(--jaune); margin:0; text-align:center; line-height:1.05; }
+#finTitre { font-size:clamp(30px,3.6vw,66px); color:var(--jaune); margin:0; text-align:center; line-height:1.05; }
 #finPhoto { position:relative; }
 #finPhoto .carte { transform:scale(1.25); transform-origin:bottom center; }
 #finPhoto .stats { display:none; }
@@ -108,6 +110,18 @@ button.sec { background:#fff; box-shadow:0 5px 0 #aab; }
 .ligne img, .ligne .init { width:1.7em; height:1.7em; border-radius:50%; object-fit:cover; background:#fff; border:2px solid var(--c); flex:none; color:#111; text-align:center; line-height:1.6em; font-weight:900; }
 .ligne span { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 .ligne b { white-space:nowrap; }
+/* podium final de la partie (afficherPodium) */
+#podium { background:radial-gradient(ellipse at 50% 35%, #2b4a8bf2, #0a1020f5 70%) !important; }
+#podium .marche { display:flex; flex-direction:column; align-items:center; gap:10px; min-width:min(14vw,220px); animation:monte .8s cubic-bezier(.2,1.4,.4,1) backwards; }
+#podium .marche1 { animation-delay:.6s; } #podium .marche2 { animation-delay:.3s; }
+#podium .marche .carte { width:150px; } #podium .marche .carte img { width:104px; height:104px; }
+#podium .marche1 .carte { transform:scale(1.25); margin-bottom:16px; }
+#podium .rang { font-size:clamp(30px,3vw,56px); color:var(--jaune); }
+#podium .marche .pts { font-size:clamp(22px,2vw,36px); }
+#podium .marche::after { content:""; display:block; width:100%; border-radius:14px 14px 0 0; background:linear-gradient(#ffe066,#f2b705); box-shadow:inset 0 -10px 0 #0002; }
+#podium .marche1::after { height:20vh; } #podium .marche2::after { height:13vh; background:linear-gradient(#f1f3f5,#adb5bd); } #podium .marche3::after { height:9vh; background:linear-gradient(#ffc078,#d9822b); }
+#podium .marche1 .rang::before { content:"👑 "; }
+#podiumListe { width:min(900px,80vw); }
 #f3 { position:fixed; top:10px; left:50%; transform:translateX(-50%); background:#000d; padding:12px 16px; border-radius:12px; font-size:15px; z-index:10; }
 #f3 td, #f3 th { padding:2px 10px; text-align:left; }
 #statut { position:fixed; bottom:6px; right:12px; font-size:12px; opacity:.6; }
