@@ -5,10 +5,12 @@ import { creerPartie, step } from "./sim.js";
 import { creerBot, penserBot } from "./bots.js";
 import { creerRendu } from "./rendu.js";
 import { AMIS, AMI } from "./amis.js";
+import { sons } from "./sons.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const k in attrs || {}) { if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] != null) e.setAttribute(k, attrs[k]); } kids.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
-const SFX = (n, o) => { try { window.Sound && window.Sound.sfx(n, o); } catch (e) { /* */ } };
+/* sons d'interface (ui, count, finish…) : tout passe par sons.js, qui garde window.Sound en secours pour les autres noms */
+const SFX = (n, o) => { try { sons.ui(n, o); } catch (e) { /* */ } };
 
 /* ================= salle ================= */
 const salle = (new URLSearchParams(location.search).get("salle") || "").toUpperCase() || sessionStorage.getItem("vb_room") || Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
@@ -126,7 +128,7 @@ function construireSalle() {
 /* ================= manches ================= */
 let rendu = null;
 function demarrerManche() {
-  try { window.Sound && window.Sound.init(); } catch (e) { /* */ }
+  try { sons.debloquer(); } catch (e) { /* */ }
   const part = J.filter((j) => j.connecte || j.type !== "tel").slice(0, R.MAX_JOUEURS);
   if (!part.length) return;
   S.part = part; S.manche++;
@@ -140,9 +142,9 @@ function demarrerManche() {
   construireHud(); diffuserSalle();
   // repérage : chacun voit où il est pendant le compte à rebours
   part.forEach((j, i) => rendu.ouSuisJe(i, R.COMPTE_A_REBOURS));
-  try { window.Sound && window.Sound.play(["plage", "falaises", "haras", "port"][S.manche % 4]); } catch (e) { /* */ }
+  try { sons.nouvelleManche(S.manche); } catch (e) { /* */ }
 }
-function retourSalle() { S.phase = "salle"; S.etat = null; $("#hud").hidden = true; $("#fin").hidden = true; $("#salle").hidden = false; try { window.Sound && window.Sound.play("menu"); } catch (e) { /* */ } majSalle(); diffuserSalle(); }
+function retourSalle() { S.phase = "salle"; S.etat = null; $("#hud").hidden = true; $("#fin").hidden = true; $("#salle").hidden = false; try { sons.musiqueSalle(); } catch (e) { /* */ } majSalle(); diffuserSalle(); }
 
 function finManche(gagnant) {
   const s = S.etat;
@@ -181,14 +183,14 @@ function majF3() {
 /* ================= événements de la simulation ================= */
 function traiter(evts) {
   rendu.evenements(evts);
+  try { sons.evenements(evts, { W: S.etat.W, etat: S.etat }); } catch (e) { /* un son raté ne doit jamais arrêter le jeu */ }
   for (const e of evts) {
     const j = (k) => S.part[k];
-    if (e.type === "partez") { SFX("go"); diffuserSalle(); }
-    else if (e.type === "pose") { SFX("drop"); buzz(j(e.par), 15); }
-    else if (e.type === "explosion") SFX("boom");
-    else if (e.type === "bonus") { SFX("get"); buzz(j(e.qui), [20, 40, 20]); }
+    if (e.type === "partez") diffuserSalle();
+    else if (e.type === "pose") buzz(j(e.par), 15);
+    else if (e.type === "bonus") buzz(j(e.qui), [20, 40, 20]);
     else if (e.type === "mort") {
-      SFX("ouch"); buzz(j(e.qui), [80, 60, 200]);
+      buzz(j(e.qui), [80, 60, 200]);
       const v = j(e.qui), t = e.par >= 0 ? j(e.par) : null;
       bandeau(t && t !== v ? `💥 ${t.nom} a soufflé ${v.nom}` : `💥 ${v.nom} s'est fait sauter`);
       envoyerMoi(v);
@@ -231,7 +233,7 @@ function boucle(now) {
 /* ================= démarrage ================= */
 rendu = creerRendu($("#gl"));
 construireSalle();
-addEventListener("pointerdown", () => { try { window.Sound && window.Sound.init(); if (S.phase === "salle" && !S.musique) { S.musique = 1; window.Sound.play("menu"); } } catch (e) { /* */ } }, { once: true });
+try { sons.demarrer(); sons.musiqueSalle(); } catch (e) { /* */ } // écoute le premier geste ; la musique de salle démarre dès que le son est débloqué
 setInterval(() => { if (S.phase === "salle") majSalle(); }, 1000);
 requestAnimationFrame(boucle);
 /* mode démo / test : index.html?demo=12 lance directement une manche avec 12 bots (?niveau=0..2) */
@@ -241,4 +243,4 @@ if (Q.has("demo")) {
   for (let k = 0; k < Math.min(R.MAX_JOUEURS, +Q.get("demo") || 8); k++) $("#plusBot").onclick();
   setTimeout(demarrerManche, 300);
 }
-window.VB = { S, J, R, demarrer: () => demarrerManche() }; // accès console pour le débogage
+window.VB = { S, J, R, sons, demarrer: () => demarrerManche() }; // accès console pour le débogage
