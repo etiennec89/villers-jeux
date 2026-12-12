@@ -31,18 +31,31 @@ function identite(j) {
 const charsPris = () => J.filter((j) => j.char).map((j) => j.char);
 
 /* ================= réseau ================= */
+/* Test de latence « toucher → télé » : activé depuis F3 (touche T) ou avec ?test=latence. Un appui sur le téléphone
+   allume un carré blanc sur la manette ET un carré sur la télé à la réception : on filme les deux écrans au ralenti. */
+let testLat = new URLSearchParams(location.search).get("test") === "latence";
 const hub = window.Net2Hub(salle, {
   onStatus: (st) => { $("#statut").textContent = (hub && hub.kind === "local" ? "Mode local (sans Supabase) · " : "") + (st === "SUBSCRIBED" ? "Salle " + salle + " prête" : "Connexion… " + st); },
-  onJoin: (pid) => { const j = J.find((x) => x.pid === pid); if (j) { j.connecte = true; envoyerMoi(j); } },
-  onLeave: (pid) => { const j = J.find((x) => x.pid === pid); if (j) { j.connecte = false; j.entree.dir = 0; majSalle(); } },
+  onJoin: (pid, nouvelle) => {
+    const j = J.find((x) => x.pid === pid), chefAvant = chef();
+    if (!j) { hub.send(pid, { t: "moi", nouveau: true, phase: S.phase, pris: charsPris() }, true); if (testLat) hub.send(pid, { t: "test", on: true }, true); return; } // inconnu (écran rechargé ?) : la manette se réinscrit
+    if (nouvelle) { j.lastQ = null; j.lastB = null; j.entree.dir = 0; } // les compteurs de la manette repartent de zéro
+    j.connecte = true; envoyerMoi(j);
+    if (testLat) hub.send(pid, { t: "test", on: true }, true);
+    if (chef() !== chefAvant) diffuserSalle(); // un autre téléphone est devenu chef
+    majSalle();
+  },
+  onLeave: (pid) => { const j = J.find((x) => x.pid === pid); if (j) { j.connecte = false; j.entree.dir = 0; majSalle(); diffuserSalle(); } }, // la place (numéro, couleur, score) est gardée : le même pid revient au même joueur
   onLink: (pid, l) => { const j = J.find((x) => x.pid === pid); if (j) { j.lien = l; majSalle(); } },
   onMsg: (pid, m) => recevoir(pid, m)
 }, { prefix: "villersboum-" });
+window.VBHub = hub; // accès console pour les tests réseau
 
 function recevoir(pid, m) {
+  if (!m || typeof m !== "object") return;
   let j = J.find((x) => x.pid === pid);
   if (m.t === "in") {
-    if (!j) return;
+    if (!j) { inconnu(pid); return; }
     const st = j.stats || (j.stats = { recus: 0, perdus: 0 });
     if (j.lastQ != null) {
       const dq = (m.q - j.lastQ) & 255;
@@ -50,34 +63,81 @@ function recevoir(pid, m) {
       if (dq > 1) st.perdus += dq - 1;
     }
     st.recus++; j.lastQ = m.q;
-    j.entree.dir = m.h | 0;
+    const dir = m.h | 0; j.entree.dir = dir >= 0 && dir <= 4 ? dir : 0;
     if (j.lastB == null) j.lastB = m.b;
     const db = (m.b - j.lastB) & 255;
     if (db >= 1 && db <= 127) j.entree.bombes += db;
     j.lastB = m.b;
     return;
   }
+  if (m.t === "tap") { testToucher(pid, m, j); return; } // test de latence : fonctionne même sans joueur inscrit
   if (m.t === "join") {
     if (m.char && !AMI[m.char]) m.char = null;
-    if (m.char && J.some((x) => x.char === m.char && x.pid !== pid)) { hub.send(pid, { t: "pris", char: m.char, pris: charsPris() }, true); return; }
+    const autre = m.char && J.find((x) => x.char === m.char && x.pid !== pid);
+    if (autre) { // un fantôme (téléphone parti et non revenu, en salle d'attente) libère son personnage
+      if (autre.type === "tel" && !autre.connecte && S.phase === "salle") J.splice(J.indexOf(autre), 1);
+      else { hub.send(pid, { t: "pris", char: m.char, pris: charsPris() }, true); return; }
+    }
     if (!j) { j = { type: "tel", pid, cle: pid }; identite(j); J.push(j); }
-    j.char = m.char || null; j.nom = (m.char ? AMI[m.char].nom : (m.nom || "Invité").slice(0, 14)); j.connecte = true; j.lien = hub.direct(pid) ? "direct" : "relais";
+    j.char = m.char || null; j.nom = (m.char ? AMI[m.char].nom : String(m.nom || "Invité").slice(0, 14)); j.connecte = true; j.lien = hub.direct(pid) ? "direct" : "relais";
     envoyerMoi(j); majSalle(); diffuserSalle(); SFX("ui");
     return;
   }
-  if (!j) return;
+  if (!j) { inconnu(pid); return; }
   if (m.t === "quitter") { j.char = null; diffuserSalle(); majSalle(); return; }
   if (m.t === "ou") { const i = S.part.indexOf(j); if (i >= 0) rendu.ouSuisJe(i, 1.2); return; }
   if (m.t === "go" && j === chef()) { if (S.phase === "salle" || S.phase === "finManche") demarrerManche(); return; }
 }
+const dernierInconnu = {};
+function inconnu(pid) { // un téléphone que cet écran ne connaît pas (écran rechargé) : on le lui dit, au plus une fois par seconde
+  const now = Date.now(); if (now - (dernierInconnu[pid] || 0) < 1000) return; dernierInconnu[pid] = now;
+  hub.send(pid, { t: "moi", nouveau: true, phase: S.phase, pris: charsPris() }, true);
+}
 const chef = () => J.find((x) => x.type === "tel" && x.connecte);
+const nb = (v, d) => (typeof v === "number" && isFinite(v) ? v : d);
+function moiDe(j) { // ce que la manette doit savoir ; lit l'état de façon défensive (le jeu évolue en parallèle)
+  const i = S.part.indexOf(j), p = S.etat && i >= 0 ? S.etat.joueurs[i] : null, c = p && p.crabe ? p.crabe : null;
+  const pouv = {}; if (p && p.pouvoirs && typeof p.pouvoirs === "object") for (const k in p.pouvoirs) if (p.pouvoirs[k]) pouv[k] = p.pouvoirs[k];
+  const vit = p ? nb(p.vitesse, null) : null;
+  return { t: "moi", numero: j.numero, couleur: j.couleur, forme: j.forme, nom: j.nom, char: j.char, phase: S.phase, enJeu: !!p, vivant: p ? p.vivant : null, chef: chef() === j, score: j.score, pris: charsPris(),
+    crabe: !!c, recharge: c ? Math.max(0, nb(c.recharge, 0)) : 0,
+    portee: p ? nb(p.portee, null) : null, bombesMax: p ? nb(p.bombesMax, null) : null, vitesse: vit, vitesseNiv: vit != null ? Math.max(0, Math.round((vit - R.VITESSE_BASE) / R.VITESSE_BONUS)) : null, pouvoirs: pouv };
+}
+const lastMoi = {}; // pid -> { sig, fin } : dernier état envoyé, pour ne renvoyer que ce qui change
 function envoyerMoi(j) {
   if (j.type !== "tel") return;
-  const i = S.part.indexOf(j), p = S.etat && i >= 0 ? S.etat.joueurs[i] : null;
-  hub.send(j.pid, { t: "moi", numero: j.numero, couleur: j.couleur, forme: j.forme, nom: j.nom, char: j.char, phase: S.phase, enJeu: !!p, vivant: p ? p.vivant : null, chef: chef() === j, score: j.score, pris: charsPris() }, true);
+  const m = moiDe(j);
+  lastMoi[j.pid] = { sig: sigMoi(m), fin: m.recharge > 0 ? Date.now() + m.recharge * 1000 : 0 };
+  hub.send(j.pid, m, true);
 }
-function diffuserSalle() { J.forEach(envoyerMoi); }
-const buzz = (j, motif) => { if (j && j.type === "tel") hub.send(j.pid, { t: "buzz", p: motif }, false); };
+const sigMoi = (m) => JSON.stringify([m.numero, m.phase, m.enJeu, m.vivant, m.chef, m.score, m.crabe, m.recharge > 0, m.portee, m.bombesMax, m.vitesse, m.pouvoirs, m.pris]);
+function diffuserSalle() { J.forEach((j) => { if (j.type === "tel" && j.connecte) envoyerMoi(j); }); }
+const buzz = (j, motif) => { if (j && j.type === "tel" && j.connecte) hub.send(j.pid, { t: "buzz", p: motif }, false); };
+/* Les bonus, le mode crabe et la jauge de recharge changent pendant la manche sans événement dédié : on compare
+   l'état toutes les 250 ms (4 mises à jour par seconde au plus et par joueur, sur le canal fiable). */
+setInterval(() => {
+  if (!S.etat || S.phase === "salle") return;
+  for (const j of S.part) {
+    if (j.type !== "tel" || !j.connecte) continue;
+    const m = moiDe(j), l = lastMoi[j.pid], fin = m.recharge > 0 ? Date.now() + m.recharge * 1000 : 0;
+    if (!l || l.sig !== sigMoi(m) || Math.abs(fin - l.fin) > 400) { lastMoi[j.pid] = { sig: sigMoi(m), fin }; hub.send(j.pid, m, true); }
+  }
+}, 250);
+
+/* ---- test de latence : carré blanc sur la télé à chaque appui reçu ---- */
+function basculerTest(on) {
+  testLat = on == null ? !testLat : on;
+  hub.sendAll({ t: "test", on: testLat }, true);
+  const c = document.getElementById("carreTest"); if (c) c.style.display = "none";
+}
+function testToucher(pid, m, j) {
+  hub.send(pid, { t: "tapack", n: m.n }, false); // accusé immédiat : la manette mesure toucher → télé → manette
+  let c = document.getElementById("carreTest");
+  if (!c) { c = el("div", { id: "carreTest", style: "position:fixed;top:12px;left:12px;width:22vh;height:22vh;background:#fff;color:#000;z-index:30;display:none;font:900 6vh system-ui;align-items:center;justify-content:center" }); document.body.append(c); }
+  const inf = j || J.find((x) => x.pid === pid);
+  c.textContent = inf ? inf.numero : "?"; c.style.display = "flex";
+  clearTimeout(c._t); c._t = setTimeout(() => (c.style.display = "none"), 250);
+}
 
 /* ================= clavier ================= */
 const CLAV = [
@@ -173,12 +233,18 @@ function majHud() {
   $("#chrono").textContent = ch === "" ? "" : Math.floor(ch / 60) + ":" + String(ch % 60).padStart(2, "0");
 }
 function bandeau(txt) { const b = el("div", { class: "info" }, txt); $("#fil").prepend(b); setTimeout(() => b.remove(), 3500); while ($("#fil").children.length > 4) $("#fil").lastChild.remove(); }
+const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function majF3() {
-  if ($("#f3").hidden) return;
+  const P = $("#f3"); if (P.hidden) return;
+  if (!P._init) { P._init = true; P.addEventListener("click", (e) => { if (e.target.id === "f3test") basculerTest(); }); }
+  const ms = (v) => (v != null ? Math.round(v) + " ms" : "…");
   const lignes = J.filter((j) => j.type === "tel").map((j) => { const inf = hub.info(j.pid) || {}; const st = j.stats || { recus: 0, perdus: 0 };
-    return `<tr><td>${j.numero}</td><td>${j.nom}</td><td>${inf.lien || "—"}</td><td>${inf.cand || ""}</td><td>${inf.rtt != null ? inf.rtt + " ms" : "…"}</td><td>${st.recus ? (100 * st.perdus / (st.recus + st.perdus)).toFixed(1) + " %" : ""}</td></tr>`; });
-  $("#f3").innerHTML = `<b>Latence (F3)</b><table><tr><th>#</th><th>Joueur</th><th>Lien</th><th>Chemin</th><th>Aller-retour</th><th>Pertes</th></tr>${lignes.join("")}</table><div>Image : ${fps.toFixed(0)} i/s · pas de simulation : ${simMs.toFixed(2)} ms</div>`;
+    const relais = inf.lien === "relais" || !inf.lien;
+    return `<tr${j.connecte ? "" : ' style="opacity:.5"'}><td>${j.numero}</td><td>${esc(j.nom)}</td><td style="color:${relais ? "#ff8a80" : "#8affb0"}">${inf.lien === "direct" ? "⚡ direct" : j.connecte ? "📶 RELAIS" : "absent"}</td><td>${esc(inf.cand || "")}</td><td>${ms(inf.med)}</td><td>${ms(inf.p95)}</td><td>${inf.n ? (100 * inf.perte).toFixed(0) + " %" : ""}</td><td>${st.recus ? (100 * st.perdus / (st.recus + st.perdus)).toFixed(1) + " %" : ""}</td></tr>`; });
+  P.innerHTML = `<b>Latence (F3)</b> <button id="f3test" style="font:inherit;padding:2px 10px">Test toucher → télé : ${testLat ? "ACTIF" : "inactif"} (T)</button><table><tr><th>#</th><th>Joueur</th><th>Lien</th><th>Chemin</th><th>A/R médian</th><th>A/R p95</th><th>Ping perdus</th><th>Entrées perdues</th></tr>${lignes.join("")}</table><div>Image : ${fps.toFixed(0)} i/s · pas de simulation : ${simMs.toFixed(2)} ms · A/R = aller-retour manette ↔ télé sur les 30 dernières mesures</div>`;
 }
+addEventListener("keydown", (e) => { if (e.code === "KeyT" && !$("#f3").hidden) basculerTest(); });
+if (testLat) setTimeout(() => ($("#f3").hidden = false), 0);
 
 /* ================= événements de la simulation ================= */
 function traiter(evts) {
