@@ -108,6 +108,15 @@ await tel2.toucher("touchStart", [{ x: 200, y: 200 }]); await tel2.toucher("touc
 verif("F : le stick fonctionne par le relais", (await tv.ev(`VB.J[1].entree.dir`)) === 4, "dir=" + (await tv.ev(`VB.J[1].entree.dir`)));
 await tel2.toucher("touchEnd", []);
 await tel2.shot("reco_tel_relais.png");
+
+/* G. un téléphone qui rejoint EN COURS de manche entre dans l'arène (ou devient crabe) et reçoit sa manette de jeu */
+console.log("G. troisième téléphone qui rejoint en cours de manche");
+const tel3 = await page(base + "manette.html?r=" + salle, { mobile: true, dir, nom: "TEL3" });
+await attendre(tel3, `document.querySelectorAll(".perso").length > 10`);
+await tel3.ev(`document.querySelectorAll(".perso")[5].click()`); // Luc
+verif("G : inscrit en cours de manche", (await attendre(tv, `VB.J.length === 3 && VB.S.part.length === 3`, 15000)) !== false);
+verif("G : sa manette de jeu s'affiche (arène ou crabe)", (await attendre(tel3, `!document.querySelector("#pad").hidden && VBM.S.moi && VBM.S.moi.enJeu`, 10000)) !== false);
+await tel3.shot("reco_tel_arrivee_en_cours.png");
 console.log("F3 télé :", (await tv.ev(`(()=>{document.querySelector("#f3").hidden=false; return ""})()`), await wait(800), (await tv.ev(`document.querySelector("#f3").innerText`)).replace(/\s+/g, " ").slice(0, 400)));
 
 console.log(echecs.length ? "RECONNEXION ÉCHEC : " + echecs.join(" ; ") : "RECONNEXION OK");

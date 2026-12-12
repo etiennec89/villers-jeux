@@ -18,7 +18,7 @@ verif("télé : le joueur apparaît en connexion directe", await attendre(tv, `V
 verif("manette : écran d'attente", await attendre(tel, `document.body.innerText.includes("En attente")`));
 await tel.shot("e2e_tel_attente.png");
 
-await tv.ev(`VB.demarrer(), "go"`);
+await tv.ev(`document.querySelector("#plusBot").click(); document.querySelector("#plusBot").click(); VB.demarrer(), "go"`); // 2 bots : la manche ne se termine pas quand le joueur devient crabe
 verif("télé : manche en cours (fin du compte à rebours)", await attendre(tv, `VB.S.etat && VB.S.etat.phase === "jeu"`, 30000));
 verif("manette : la manette de jeu s'affiche", await attendre(tel, `!document.querySelector("#pad").hidden`));
 await wait(500);
@@ -45,13 +45,16 @@ verif("manette : latence affichée", /ms/.test(await tel.ev(`document.querySelec
 await tel.shot("e2e_tel_bombe.png");
 
 // mode crabe (simulé sur la télé : l'agent « jeu » fournit le vrai) : p.crabe = {x, y, recharge}
-await tv.ev(`(()=>{const p=VB.S.etat.joueurs[0]; p.vivant=false; p.crabe={x:p.x,y:p.y,recharge:3}; })()`);
+await tv.ev(`(()=>{const p=VB.S.etat.joueurs[0]; p.vivant=false; p.crabe={x:p.x,y:p.y,u:1,recharge:3}; })()`);
 verif("manette : mode crabe (bouton LANCER avec jauge)", await attendre(tel, `document.querySelector("#bombe").classList.contains("crabe")`, 4000));
 await wait(500); await tel.shot("e2e_tel_crabe_recharge.png");
 const rech = await tel.ev(`document.querySelector("#bombe").className + " | " + document.querySelector("#bombeTxt").innerText`);
 await tv.ev(`VB.S.etat.joueurs[0].crabe.recharge=0`);
 verif("manette : crabe prêt à lancer", await attendre(tel, `document.querySelector("#bombe").classList.contains("pret") && document.querySelector("#bombeTxt").innerText === "LANCER"`, 4000), "pendant la recharge : " + rech);
 await tel.shot("e2e_tel_crabe_pret.png");
+const lances0 = await tv.ev(`VB.S.etat.lances.length`);
+await tel.toucher("touchStart", [{ x: 700, y: 200 }]); await tel.toucher("touchEnd", []);
+verif("crabe : un appui sur LANCER lance une bombe (entree.bombes lu par la sim)", await attendre(tv, `VB.S.etat.lances.length > ${lances0}`, 4000));
 
 // test de latence toucher → télé
 await tv.ev(`window.dispatchEvent(new KeyboardEvent("keydown", {code:"F3"})); window.dispatchEvent(new KeyboardEvent("keydown", {code:"KeyT"}))`);

@@ -178,7 +178,7 @@ function connecter() {
         if (m.nouveau) { S.pris = m.pris || []; S.moi = null; if (S.choisir || !inscrire()) afficher(); return; } // la télé ne nous connaît pas : on se réinscrit
         const av = S.moi; S.moi = m; S.pris = m.pris || []; majRecharge(m);
         if (av && av.phase === "jeu" && m.phase === "jeu" && av.vivant && m.vivant === false) { // on vient d'être éliminé
-          flash("#ff3b30", .5); voile(m.crabe ? "💥 Éliminé !<br>🦀 Tu deviens un crabe !<br><small>Déplace-toi, lance des bombes !</small>" : "💥 Éliminé !<br><small>Prochaine manche bientôt</small>", m.crabe ? 2200 : 0);
+          flash("#ff3b30", .5); voile(m.crabe ? "💥 Éliminé !<br>🦀 Tu deviens un crabe !<br><small>Avance le long des murs (stick), touche à droite pour lancer une bombe</small>" : "💥 Éliminé !<br><small>Prochaine manche bientôt</small>", m.crabe ? 2200 : 0);
         }
         afficher();
       }
@@ -212,7 +212,7 @@ function majPad() {
   if (!crabe) { $("#bombeTxt").textContent = "BOUM"; $("#bombe").classList.remove("recharge", "pret"); $("#bombe").style.removeProperty("--p"); }
   else if (!jauge.on) { jauge.on = true; jauge(); }
   const bon = $("#bonus"); bon.innerHTML = "";
-  if (crabe) bon.append(h("span", null, "🦀 Mode crabe"));
+  if (crabe) bon.append(h("span", null, "🦀 Mode crabe · stick le long des murs"));
   else {
     if (m.portee != null) bon.append(h("span", null, "🔥 " + m.portee));
     if (m.bombesMax != null) bon.append(h("span", null, "💣 " + m.bombesMax));
@@ -227,7 +227,7 @@ function jauge() { // anneau de recharge du crabe : on interpole entre deux mise
   const B = $("#bombe"); if (!B.classList.contains("crabe")) { jauge.on = false; return; }
   const reste = Math.max(0, rech.fin - performance.now()), p = rech.fin ? 100 * (1 - reste / rech.total) : 100, pret = reste <= 0;
   B.style.setProperty("--p", p.toFixed(1)); B.classList.toggle("recharge", !pret); B.classList.toggle("pret", pret);
-  $("#bombeTxt").textContent = pret ? "LANCER" : "…";
+  $("#bombeTxt").textContent = pret ? "LANCER" : Math.ceil(reste / 1000) + " s"; // recharge visible en secondes
   if (pret && jauge.avant === false) { vibre(15); } jauge.avant = pret;
   requestAnimationFrame(jauge);
 }
