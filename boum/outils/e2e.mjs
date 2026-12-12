@@ -25,15 +25,17 @@ await wait(500);
 await tel.shot("e2e_tel_pad.png");
 const pos = () => tv.ev(`JSON.stringify([VB.S.etat.joueurs[0].x, VB.S.etat.joueurs[0].y])`);
 const p0 = await pos();
-// stick : on pose le pouce à gauche, on glisse vers la droite, puis vers le bas (doigt tactile)
-await tel.toucher("touchStart", [{ x: 200, y: 200 }]); await tel.toucher("touchMove", [{ x: 260, y: 200 }]); await wait(700);
+// stick : on pose le pouce à gauche, on glisse à l'horizontale puis à la verticale, vers le centre de l'arène (le départ peut être dans n'importe quel coin)
+const [vx, vy] = JSON.parse(await tv.ev(`JSON.stringify([VB.S.etat.joueurs[0].x < VB.S.etat.W / 2 ? 1 : -1, VB.S.etat.joueurs[0].y < VB.S.etat.H / 2 ? 1 : -1])`));
+const attH = vx > 0 ? 4 : 3, attV = vy > 0 ? 2 : 1;
+await tel.toucher("touchStart", [{ x: 200, y: 200 }]); await tel.toucher("touchMove", [{ x: 200 + 60 * vx, y: 200 }]); await wait(700);
 const dirDroite = await tv.ev(`VB.J[0].entree.dir`);
 await tel.shot("e2e_tel_stick.png");
-await tel.toucher("touchMove", [{ x: 200, y: 262 }]); await wait(600);
+await tel.toucher("touchMove", [{ x: 200, y: 200 + 62 * vy }]); await wait(600);
 const dirBas = await tv.ev(`VB.J[0].entree.dir`);
 await tel.toucher("touchEnd", []); await wait(300);
 const p1 = await pos();
-verif("stick : direction droite puis bas reçues par la télé", dirDroite === 4 && dirBas === 2, `droite=${dirDroite} bas=${dirBas}`);
+verif("stick : direction horizontale puis verticale reçues par la télé", dirDroite === attH && dirBas === attV, `horizontale=${dirDroite}/${attH} verticale=${dirBas}/${attV}`);
 verif("stick : le joueur a bougé", p0 !== p1, p0 + " → " + p1);
 verif("stick relâché : direction remise à zéro", (await tv.ev(`VB.J[0].entree.dir`)) === 0);
 // bombe : appui à droite (le compteur de bombes est lu par la télé au pas de simulation suivant)
@@ -60,7 +62,7 @@ verif("crabe : un appui sur LANCER lance une bombe (entree.bombes lu par la sim)
 await tv.ev(`window.dispatchEvent(new KeyboardEvent("keydown", {code:"F3"})); window.dispatchEvent(new KeyboardEvent("keydown", {code:"KeyT"}))`);
 verif("manette : écran du test de latence", await attendre(tel, `!document.querySelector("#test").hidden`, 4000));
 await tel.toucher("touchStart", [{ x: 400, y: 200 }]); await tel.toucher("touchEnd", []);
-verif("télé : carré blanc à la réception d'un appui", await attendre(tv, `(document.getElementById("carreTest")||{style:{}}).style.display === "flex"`, 3000));
+verif("télé : carré blanc à la réception d'un appui", await attendre(tv, `+((document.getElementById("carreTest") || { dataset: {} }).dataset.vus || 0) > 0`, 3000));
 verif("manette : aller-retour du toucher mesuré", await attendre(tel, `/ms/.test(document.querySelector("#testRes").innerText)`, 3000), await tel.ev(`document.querySelector("#testRes").innerText`));
 await tel.shot("e2e_tel_test.png");
 await wait(1200);

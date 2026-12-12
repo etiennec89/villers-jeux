@@ -137,7 +137,7 @@ function testToucher(pid, m, j) {
   let c = document.getElementById("carreTest");
   if (!c) { c = el("div", { id: "carreTest", style: "position:fixed;top:12px;left:12px;width:22vh;height:22vh;background:#fff;color:#000;z-index:30;display:none;font:900 6vh system-ui;align-items:center;justify-content:center" }); document.body.append(c); }
   const inf = j || J.find((x) => x.pid === pid);
-  c.textContent = inf ? inf.numero : "?"; c.style.display = "flex";
+  c.textContent = inf ? inf.numero : "?"; c.style.display = "flex"; c.dataset.vus = +(c.dataset.vus || 0) + 1;
   clearTimeout(c._t); c._t = setTimeout(() => (c.style.display = "none"), 250);
 }
 
