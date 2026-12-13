@@ -5,11 +5,12 @@ Des jeux de soirée à jouer à plusieurs : le jeu tourne sur un **grand écran*
 | Jeu | Dossier | En deux mots |
 |---|---|---|
 | 🏎️ **Villers Kart** | [`kart/`](kart/) | Course de karts en 3D, de 1 à 4 joueurs plus des bots (8 karts), 12 circuits, objets, dérapages et turbos. Les pilotes sont les amis, modélisés en 3D. |
+| 💣 **Villers Boum !** | [`boum/`](boum/) | Jeu d'arène à bombes, de 2 à 32 joueurs plus des bots : on pose des bombes, on casse les cabines, on ramasse les bonus, et les éliminés reviennent en crabes. Ultra réactif. |
 | 🎨 **L'Atelier de Villers** | [`atelier/`](atelier/) | Jeu de dessin jusqu'à 20 joueurs : un joueur tiré au sort choisit un mot, tout le monde le dessine sur son téléphone, puis chacun note les dessins des autres de façon anonyme. |
 
-La page d'accueil ([`index.html`](index.html)) renvoie vers les deux jeux.
+La page d'accueil ([`index.html`](index.html)) présente les jeux en grandes tuiles, au clavier (flèches + Entrée, ou 1, 2, 3). Dans chaque jeu, le bouton « ⌂ Menu des jeux » (ou Échap depuis la salle d'attente) y ramène.
 
-Les règles détaillées, les commandes et les solutions en cas de problème se trouvent dans le mode d'emploi de chaque jeu : [`kart/LISEZ-MOI.txt`](kart/LISEZ-MOI.txt) et [`atelier/LISEZ-MOI.txt`](atelier/LISEZ-MOI.txt).
+Les règles détaillées, les commandes et les solutions en cas de problème se trouvent dans le mode d'emploi de chaque jeu : [`kart/LISEZ-MOI.txt`](kart/LISEZ-MOI.txt), [`atelier/LISEZ-MOI.txt`](atelier/LISEZ-MOI.txt) et [`boum/README.md`](boum/README.md) (avec sa conception complète dans [`boum/CONCEPTION.md`](boum/CONCEPTION.md)).
 
 ---
 
@@ -33,7 +34,7 @@ python -m http.server 8000
 
 Ouvrez ensuite <http://localhost:8000>.
 
-**Tester seul sur un ordinateur :** ouvrez l'écran de jeu dans un onglet et la manette dans un autre (`kart/manette.html` ou `atelier/joueur.html`), en saisissant le code de la salle. Les échanges passent alors par le Realtime de Supabase. Si `SUPABASE_URL` est vide dans `config.js`, ils passent par `BroadcastChannel`, entre onglets du même navigateur.
+**Tester seul sur un ordinateur :** ouvrez l'écran de jeu dans un onglet et la manette dans un autre (`kart/manette.html`, `boum/manette.html` ou `atelier/joueur.html`), en saisissant le code de la salle. Les échanges passent alors par le Realtime de Supabase. Si `SUPABASE_URL` est vide dans `config.js`, ils passent par `BroadcastChannel`, entre onglets du même navigateur.
 
 **Tester avec un vrai téléphone :** le téléphone doit pouvoir joindre le serveur, donc être sur le même réseau Wi-Fi. Ouvrez l'adresse IP locale de l'ordinateur (par exemple `http://192.168.1.20:8000`).
 
@@ -50,7 +51,8 @@ Ouvrez ensuite <http://localhost:8000>.
              └─ si elle échoue : les messages passent par le canal Supabase
 ```
 
-- **Réseau** : `net.js` établit la connexion. Les messages trop gros sont découpés puis réassemblés. Si une manette indique « relais » au lieu de « direct », c'est que la connexion directe a échoué et que les messages passent par Supabase : le jeu fonctionne quand même, avec un peu plus de latence.
+- **Réseau** : Villers Boum ! utilise `commun/net2.js`, une version 2 du réseau (canal rapide sans renvoi pour les commandes + canal fiable pour les menus, reconnexion automatique, mesure de latence). Le kart et l'atelier utilisent encore leur `net.js` ; la migration est décrite dans [`boum/outils/PROPOSITION-KART.md`](boum/outils/PROPOSITION-KART.md).
+- **Réseau (kart, atelier)** : `net.js` établit la connexion. Les messages trop gros sont découpés puis réassemblés. Si une manette indique « relais » au lieu de « direct », c'est que la connexion directe a échoué et que les messages passent par Supabase : le jeu fonctionne quand même, avec un peu plus de latence.
 - **3D** : [Three.js](https://threejs.org/), livré dans `kart/vendor/` sans CDN ni npm. Les pilotes sont des fichiers `.glb` compressés avec meshopt.
 - **Audio** : `orchestre.js` et `music.js` jouent la musique à partir d'échantillons d'instruments (`sons/`, listés dans `sons/manifest.json`).
 - **Supabase** : seul le Realtime est utilisé. Le jeu ne crée aucune table et n'enregistre aucune donnée.
@@ -59,7 +61,10 @@ Ouvrez ensuite <http://localhost:8000>.
 
 ```
 .
-├── index.html            Accueil (liens vers les deux jeux)
+├── index.html            Accueil : menu des jeux (tuiles, navigation au clavier)
+├── commun/               Fichiers partagés entre les jeux
+│   ├── menu.js           Bouton « Menu des jeux » sur chaque écran télé
+│   └── net2.js           Réseau v2 (utilisé par Villers Boum !)
 ├── .nojekyll             Le site est servi tel quel par GitHub Pages
 ├── kart/                 Villers Kart
 │   ├── index.html        Écran principal (grand écran)
@@ -77,6 +82,13 @@ Ouvrez ensuite <http://localhost:8000>.
 │   ├── vignettes/        Vignettes des circuits
 │   ├── sons/             Échantillons d'instruments
 │   └── vendor/           three.js, GLTFLoader, meshopt, supabase-js
+├── boum/                 Villers Boum ! (voir boum/README.md)
+│   ├── index.html  jeu.js    Écran télé : salle d'attente, boucle à 60 Hz, interface
+│   ├── manette.html          Manette sur téléphone : stick, bouton bombe, mode crabe
+│   ├── sim.js  regles.js  arenes.js  bots.js   Simulation pure et testée (node --test)
+│   ├── rendu.js  persos.js  effets.js  decors.js  sons.js   Affichage 3D et son
+│   ├── tests/  outils/       Tests unitaires, tests navigateur (e2e), parties de bots
+│   └── CONCEPTION.md         Règles, valeurs, réseau, architecture
 └── atelier/              L'Atelier de Villers
     ├── index.html        Écran principal : salle d'attente, roue, galerie, podium
     ├── joueur.html       Page joueur sur téléphone : choix du mot, dessin, vote
@@ -109,6 +121,7 @@ window.CONFIG = {
 
 - Travaillez sur une branche, jamais directement sur `main`, puis ouvrez une pull request.
 - **Fichiers en double** : chaque jeu est autonome, donc plusieurs fichiers existent dans les deux dossiers. `net.js`, `orchestre.js`, `config.js`, `vendor/supabase.js` et `sons/` sont identiques dans `kart/` et `atelier/`. Une correction faite dans l'un doit être reportée dans l'autre. `music.js`, lui, est propre à chaque jeu.
+- Villers Boum ! réutilise des fichiers du kart sans les copier (`kart/vendor/`, `kart/config.js`, `kart/music.js`, `kart/persos/`, `kart/pilotes/`, `kart/pilots.js`) : un changement de ces fichiers peut le toucher. `cd boum && npm test` vérifie la simulation en quelques secondes.
 - Pas de dépendances ni de build : on modifie les fichiers et on recharge la page. Pensez à vider le cache, ou faites Ctrl+F5, après avoir modifié un module.
 - Avant de proposer une modification de Villers Kart, testez-la au clavier sur au moins un circuit et avec une manette dans un second onglet.
 - Les textes du jeu et les messages de commit sont rédigés en français.
