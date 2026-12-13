@@ -913,7 +913,7 @@ function stepKart(k, dt) {
     // en dérapage : on tourne dans le sens du dérapage, mais la direction permet de l'ouvrir ou de le refermer
     // dérapage façon MK : on entre progressivement (0,45 s) dans un arc large ; la direction le resserre ou l'ouvre
     if (k.driftDir) { const t = st * k.driftDir, c0 = k.charge; k.driftIn = Math.min(1, (k.driftIn || 0) + dt / 0.45);
-      const want = k.driftDir * (0.68 + (t < 0 ? 0.82 : 0.6) * t); // contre-braquer ouvre franchement le dérapage (jusqu'à aller presque droit) turn = (k.turn0 || 0) + (want - (k.turn0 || 0)) * k.driftIn; k.charge += dt * (0.7 + Math.max(0, t) * 0.8);
+      const want = k.driftDir * (0.68 + (t < 0 ? 0.82 : 0.6) * t); turn = (k.turn0 || 0) + (want - (k.turn0 || 0)) * k.driftIn; k.charge += dt * (0.7 + Math.max(0, t) * 0.8); // contre-braquer (t < 0) ouvre franchement le dérapage, jusqu'à aller presque droit
       if (k.human >= 0) { if (c0 < 1.0 && k.charge >= 1.0) Sound.sfx("charge1"); if (c0 < 2.3 && k.charge >= 2.3) Sound.sfx("charge2"); if (c0 < 3.6 && k.charge >= 3.6) Sound.sfx("charge3"); } }
     else turn = st * 1.75 * (1 - 0.3 * Math.min(1, k.v / MAXV));
     k.turnNow = turn;
