@@ -2,7 +2,7 @@
 
     node boussole/tests/run.js
 
-Nécessite Playwright et Chromium. 65 tests : données (cohérence, neutralité des textes), calculs
+Nécessite Playwright et Chromium. 69 tests : données (cohérence, neutralité des textes), calculs
 (scores, « neutre », options ignorées, importance, répartition = 100 %, carte politique), tirage des modes,
 parcours complet sur téléphone (boutons, carte, glisser, pause, reprise, résultats, deux classements),
 robustesse (stockage bloqué, mouvement réduit, sauvegarde corrompue, 18 parties aléatoires) et mise en page

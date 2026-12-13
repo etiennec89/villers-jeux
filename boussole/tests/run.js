@@ -48,7 +48,7 @@ function group(t) { console.log('\n' + t); }
   const page0 = await newPage();
   await T('Les 4 tableaux de données ont la même longueur', async () => {
     const r = await page0.evaluate(() => [Q.length, INFO.length, EXPL.length, TAGS.length]);
-    ok(r.every(x => x === r[0]), 'longueurs: ' + r); ok(r[0] >= 90, 'au moins 90 propositions');
+    ok(r.every(x => x === r[0]), 'longueurs: ' + r); ok(r[0] >= 106, 'au moins 106 propositions');
   });
   await T('Chaque proposition a un thème valide, des textes complets et des identifiants cohérents', async () => {
     const bad = await page0.evaluate(() => {
@@ -384,6 +384,36 @@ function group(t) { console.log('\n' + t); }
     const p = await newPage(); await start(p, 'quick'); for (let i = 0; i < 5; i++) await answer(p, 4); await p.click('#stop'); await toResults(p); await p.click('#skipanim');
     await p.click('#cont'); await p.waitForSelector('.card3d'); eq(await p.evaluate(() => S.i), 5, 'reprise au même endroit');
     await p.click('#stop'); await toResults(p); await p.click('#skipanim'); await p.click('#again'); await p.waitForSelector('#start'); ok(!(await p.$('#resume')), 'plus de sauvegarde'); noIssues(p); await p._ctx.close();
+  });
+
+  await T('Flèche de retour : question → précédente, question 1 → modes, modes → accueil, thèmes → modes', async () => {
+    const p = await newPage(); await p.click('#start'); await p.waitForSelector('#nback'); await p.click('#nback'); await p.waitForSelector('#start');
+    await p.click('#start'); await p.click('.mode[data-m="theme"]'); await p.waitForSelector('#chips'); await p.click('#nback'); await p.waitForSelector('.mode');
+    await p.click('.mode[data-m="classique"]'); await p.waitForSelector('#qback'); await p.click('#qback'); await p.waitForSelector('.mode');
+    await p.click('.mode[data-m="classique"]'); await p.click('.ab[data-v="4"]'); await p.click('.ab[data-v="2"]'); eq(await p.evaluate(() => S.i), 2);
+    await p.click('#qback'); eq(await p.evaluate(() => S.i), 1); await p.click('#qback'); eq(await p.evaluate(() => S.i), 0); noIssues(p); await p._ctx.close();
+  });
+  await T('Flèche de retour sur la pause (10e question) et depuis les résultats', async () => {
+    const p = await newPage(); await start(p, 'quick'); for (let i = 0; i < 9; i++) await answer(p, 4);
+    await p.click('.ab[data-v="4"]'); await p.waitForSelector('#pback'); await p.click('#pback'); await p.waitForSelector('.card3d'); eq(await p.evaluate(() => S.i), 9);
+    await p.click('#stop'); await toResults(p); const pos = await p.evaluate(() => getComputedStyle(document.querySelector('.nav')).position); eq(pos, 'sticky');
+    await p.click('#nback'); await p.waitForSelector('.card3d'); eq(await p.evaluate(() => S.i), 9, 'retour à la question en cours'); noIssues(p); await p._ctx.close();
+  });
+  await T('Résultats : bouton « Continuer » en haut, puis +20 propositions quand la série est finie, puis message final', async () => {
+    const p = await newPage(); await start(p, 'quick'); const n = await p.evaluate(() => S.ids.length);
+    for (let i = 0; i < n; i++) await answer(p, [5, 1, 4][i % 3]);
+    await toResults(p); ok(await p.$('#cont'), 'bouton continuer en haut'); const t = await p.textContent('#cont'); ok(/20 de plus/.test(t), t);
+    const y = await p.evaluate(() => document.getElementById('cont').getBoundingClientRect().top); ok(y < 700, 'bouton visible sans défiler: ' + y);
+    await p.click('#cont'); await p.waitForSelector('.card3d'); eq(await p.evaluate(() => S.ids.length), n + 20); eq(await p.evaluate(() => new Set(S.ids).size), n + 20, 'pas de doublon');
+    eq(await p.evaluate(() => S.i), n);
+    await p.evaluate(() => { S.ids = Q.map(q => q.id); S.i = S.ids.length; S.ans = {}; S.ids.forEach((id, k) => { S.ans[id] = { a: 1 + k % 5, imp: false }; }); screenResults(false); });
+    await p.waitForSelector('#cont-done', { timeout: 9000 }); ok(/toutes les propositions/.test(await p.textContent('#cont-done')));
+    ok(!(await p.$('#cont')), 'plus de bouton'); noIssues(p); await p._ctx.close();
+  });
+  await T('extendPool : 15 nouvelles propositions, jamais de doublon, équilibré par thème', async () => {
+    const p = await newPage(); await start(p, 'quick');
+    const r = await p.evaluate(() => { const before = S.ids.length; const a = extendPool(24); const add = S.ids.slice(before); const th = {}; add.forEach(i => th[Q[i].t] = (th[Q[i].t] || 0) + 1); return { a, u: new Set(S.ids).size, l: S.ids.length, th }; });
+    eq(r.a, 24); eq(r.u, r.l); ok(Math.max(...Object.values(r.th)) <= 3, JSON.stringify(r.th)); await p._ctx.close();
   });
 
   group('6. Robustesse');

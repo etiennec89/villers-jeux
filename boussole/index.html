@@ -68,6 +68,9 @@ p{margin:6px 0}
 .qhead{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
 .qhead b{color:var(--txt)}
 .qhead .sp{flex:1;text-align:center}
+.nav.sticky{position:sticky;top:0;z-index:30;background:var(--bg);padding:8px 2px}
+.backbtn{flex:none;width:40px;height:40px;padding:0;font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.cta{margin:6px 0 4px}
 .iconbtn{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:7px 11px;font-size:13px;font-family:inherit;cursor:pointer}
 .stage{flex:1;display:flex;align-items:center;perspective:1400px;margin:8px 0;min-height:340px}
 .card3d{position:relative;width:100%;height:min(58dvh,480px);min-height:340px;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,.7,.3,1);cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -155,7 +158,7 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .ign .ig{flex:1;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:11px 3px;font-size:11.5px;font-family:inherit;cursor:pointer;line-height:1.15}
 .ign .ig.on{background:var(--acc2);color:#0e1424;border-color:var(--acc2);font-weight:700}
 .tabs{display:flex;gap:6px;margin:8px 0}
-.tabs.sticky{position:sticky;top:0;z-index:20;background:var(--bg);padding:8px 0;margin:4px 0 6px}
+.tabs.sticky{position:sticky;top:56px;z-index:20;background:var(--bg);padding:8px 0;margin:4px 0 6px}
 .tab{flex:1;background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:12px;padding:10px 6px;font-size:13px;font-family:inherit;font-weight:600;cursor:pointer}
 .tab.on{background:var(--acc);border-color:var(--acc);color:#0e1424}
 .hide{display:none !important}
@@ -289,7 +292,22 @@ var Q = [
  {t:"de",q:"Quitter l'OTAN.",p:"ME",c:"PH LI TO GL AT RE LP"},
  {t:"de",q:"Acheter en priorité des armes fabriquées en Europe.",p:"GL TO PH AT",c:""},
  {t:"in",q:"Supprimer l'article 49.3 de la Constitution.",p:"ME GL TO RO",c:"AT"},
- {t:"in",q:"Rendre le parquet indépendant du gouvernement.",p:"GL TO ME",c:""}
+ {t:"in",q:"Rendre le parquet indépendant du gouvernement.",p:"GL TO ME",c:""},
+ {t:"eco",q:"Nationaliser les entreprises des secteurs stratégiques (énergie, transports, télécoms…).",p:"ME RO AR",c:"PH RE LI ZE AT"},
+ {t:"eco",q:"Réserver les marchés publics aux entreprises françaises ou européennes.",p:"LP ZE ME RO",c:""},
+ {t:"eco",q:"Conditionner les aides publiques aux entreprises (emploi, salaires, écologie).",p:"ME RO GL TO AR",c:""},
+ {t:"pa",q:"Exonérer d'impôt et de cotisations les heures supplémentaires.",p:"LP RE LI ZE",c:""},
+ {t:"pa",q:"Taxer davantage les logements vacants et les résidences secondaires.",p:"ME TO RO GL",c:"RE LI"},
+ {t:"rs",q:"Supprimer les régimes spéciaux de retraite restants.",p:"RE PH LI AT",c:"ME RO AR"},
+ {t:"rs",q:"Créer un revenu d'autonomie pour les jeunes de 18 à 25 ans.",p:"ME TO GL RO",c:"RE LI"},
+ {t:"im",q:"Conditionner visas et aide au développement à la reprise des personnes expulsées.",p:"LP ZE RE LI",c:"ME TO RO AR"},
+ {t:"im",q:"Exiger un niveau minimal de français pour obtenir un titre de séjour.",p:"LP ZE RE LI PH AT",c:""},
+ {t:"se",q:"Étendre les pouvoirs des polices municipales.",p:"RE LI LP ZE",c:"ME TO"},
+ {t:"ec",q:"Taxer le kérosène et les jets privés.",p:"ME TO GL RO",c:"RE LI"},
+ {t:"ec",q:"Réautoriser l'acétamipride (pesticide interdit en France).",p:"RE LP ZE LI",c:"ME TO GL RO"},
+ {t:"ed",q:"Rétablir le redoublement à l'école.",p:"RE LP ZE LI",c:"ME TO RO AR"},
+ {t:"ed",q:"Orienter plus tôt vers l'apprentissage, dès la 4e.",p:"LP ZE",c:"ME RO TO GL AR"},
+ {t:"eu",q:"Faire entrer l'Ukraine dans l'Union européenne.",p:"PH GL TO AT",c:"LP ZE"}
 ];
 Q.forEach(function(x,i){ x.id=i; x.P=x.p?x.p.split(" "):[]; x.C=x.c?x.c.split(" "):[]; });
 /* Infos neutres par proposition, dans le même ordre que Q : [contexte, argument des partisans, argument des opposants] */
@@ -384,7 +402,22 @@ var INFO = [
 ["La France est membre fondateur de l'OTAN depuis 1949 ; elle a quitté son commandement intégré en 1966 avant d'y revenir en 2009.","La France retrouverait une pleine indépendance de décision face aux États-Unis.","L'OTAN garantit la défense collective ; la quitter isolerait la France et affaiblirait l'Europe."],
 ["Une part importante des équipements achetés par des pays européens vient de fournisseurs américains.","Cela renforcerait l'industrie et l'indépendance militaire européennes.","Cela peut coûter plus cher ou retarder des achats urgents quand l'offre européenne manque."],
 ["L'article 49.3 permet au gouvernement de faire adopter un texte sans vote des députés, sauf motion de censure.","Les lois doivent être votées par les députés : le 49.3 contourne le débat et le vote.","Sans 49.3, il est plus difficile de faire adopter un budget sans majorité claire, avec un risque de blocage."],
-["Les procureurs sont placés sous l'autorité hiérarchique du ministre de la Justice.","Cela renforcerait la confiance dans la justice en la protégeant des pressions politiques.","Cela retirerait au gouvernement la possibilité de conduire une politique pénale devant les électeurs."]
+["Les procureurs sont placés sous l'autorité hiérarchique du ministre de la Justice.","Cela renforcerait la confiance dans la justice en la protégeant des pressions politiques.","Cela retirerait au gouvernement la possibilité de conduire une politique pénale devant les électeurs."],
+["L'État détient déjà une partie d'EDF, de la SNCF ou d'Air France-KLM, mais d'autres secteurs sont privés (autoroutes, télécoms, banques).","Un contrôle public garantirait des prix maîtrisés, des investissements de long terme et la souveraineté.","Les entreprises publiques coûtent cher aux contribuables et sont souvent moins efficaces ; l'État n'a pas les moyens de racheter ces secteurs."],
+["Les collectivités et l'État achètent chaque année pour des centaines de milliards d'euros ; les règles européennes imposent une mise en concurrence ouverte.","Cela soutiendrait l'emploi et l'industrie locale avec l'argent public.","Cela peut renchérir les achats, contrevenir aux règles européennes et provoquer des mesures de rétorsion."],
+["Les aides publiques aux entreprises (exonérations, crédits d'impôt) représentent plusieurs dizaines de milliards d'euros par an.","L'argent public doit servir l'intérêt général : il faut des contreparties vérifiables.","Trop de conditions alourdissent les démarches et dissuadent d'investir ou d'embaucher en France."],
+["Depuis 2019, les heures supplémentaires bénéficient déjà d'exonérations partielles de cotisations salariales.","Cela augmenterait directement les revenus de ceux qui travaillent plus, sans coût pour l'employeur.","Cela coûte cher aux finances publiques et peut inciter à des heures sup plutôt qu'à des embauches."],
+["Une taxe sur les logements vacants existe déjà dans les zones tendues ; les communes peuvent majorer la taxe sur les résidences secondaires.","Cela ferait baisser la pression sur les loyers et inciterait à remettre des logements sur le marché.","Cela pénalise des propriétaires, peut dissuader l'investissement et touche des familles qui possèdent une maison de campagne."],
+["Plusieurs régimes spéciaux (RATP, Banque de France, Opéra…) subsistent pour les salariés en poste, après la réforme de 2023 qui a fermé les nouvelles affiliations.","Tous les actifs devraient être soumis aux mêmes règles, par équité et pour réduire le coût des retraites.","Ces régimes compensent souvent des métiers pénibles et des carrières particulières ; les supprimer reviendrait à rompre des engagements."],
+["Le RSA n'est pas ouvert à la plupart des moins de 25 ans, et le contrat d'engagement jeune est conditionné à un parcours.","Cela permettrait d'étudier ou de se former sans dépendre de ses parents et lutterait contre la pauvreté des jeunes.","Cela coûterait plusieurs dizaines de milliards d'euros et pourrait décourager l'entrée dans l'emploi."],
+["Beaucoup d'obligations de quitter le territoire ne sont pas exécutées, notamment faute de laissez-passer consulaires délivrés par le pays d'origine.","Un État qui refuse de reprendre ses ressortissants ne doit pas bénéficier des mêmes avantages.","Cela peut crisper les relations diplomatiques, pénaliser des populations civiles et nuire à la coopération."],
+["Un niveau de français est déjà demandé pour certains titres de séjour pluriannuels et pour la naturalisation ; la loi de 2024 a relevé les exigences.","Maîtriser la langue favorise l'intégration, l'accès à l'emploi et la vie citoyenne.","Cela peut fermer la porte à des personnes qui travaillent déjà ou à des réfugiés, faute de cours de langue accessibles."],
+["Les polices municipales ont des pouvoirs limités (pas d'enquête judiciaire, pas de contrôle d'identité complet) et dépendent des communes.","Elles connaissent le terrain et pourraient soulager la police nationale.","Les moyens et la formation varient selon les communes : cela risque de créer une sécurité inégale."],
+["Le kérosène des vols internationaux est exonéré de taxe, alors que l'essence et le diesel sont lourdement taxés.","L'avion est très polluant : taxer ceux qui en font un usage de luxe serait juste et écologique.","Cela pénalise les compagnies françaises face à la concurrence étrangère et les territoires peu desservis."],
+["L'acétamipride, un néonicotinoïde, est interdit en France depuis 2020 mais reste autorisé dans le reste de l'Union européenne.","Les agriculteurs français subissent une concurrence déloyale et manquent d'alternatives, par exemple pour la betterave ou la noisette.","Ces produits sont nocifs pour les abeilles et la biodiversité, et suspectés d'effets sur la santé."],
+["Le redoublement est devenu exceptionnel depuis 2014 ; il reste possible en accord avec les familles.","Faire redoubler évite d'avancer avec de graves lacunes et redonne une chance de rattraper son retard.","Les études montrent que le redoublement améliore peu les résultats, coûte cher et stigmatise les élèves."],
+["Aujourd'hui l'orientation se décide surtout en fin de 3e ; l'apprentissage démarre en général après le collège.","Cela redonnerait de la valeur aux métiers manuels et réduirait le décrochage de certains élèves.","Choisir si jeune enferme les enfants selon leur milieu social et réduit leurs possibilités ultérieures."],
+["L'Ukraine est candidate à l'adhésion depuis 2022 et a ouvert les négociations ; l'entrée prendrait de nombreuses années.","Cela arrimerait l'Ukraine à l'Europe, renforcerait sa sécurité et l'union face à la Russie.","L'adhésion coûterait très cher, bouleverserait l'agriculture et les aides européennes, et engagerait l'Europe dans le conflit."]
 ];
 if(INFO.length!==Q.length){ console.error("INFO/Q mismatch", INFO.length, Q.length); }
 Q.forEach(function(x,i){ var f=INFO[i]||[]; x.i=f[0]||""; x.a=f[1]||""; x.b=f[2]||""; });
@@ -482,12 +515,27 @@ var EXPL = [
 "L'OTAN est l'alliance militaire entre pays occidentaux. Quitter l'OTAN, c'est sortir complètement de cette alliance (et pas seulement de son commandement commun).",
 "Quand la France et ses voisins achètent des avions, des missiles ou des chars, ils choisiraient d'abord des fabricants européens.",
 "Aujourd'hui, le gouvernement peut décider qu'une loi est adoptée sans vote, sauf si les députés le renversent. Cette possibilité serait supprimée.",
-"Les procureurs, qui décident des poursuites, dépendent aujourd'hui du ministre de la Justice. La proposition les rendrait indépendants du pouvoir politique."
+"Les procureurs, qui décident des poursuites, dépendent aujourd'hui du ministre de la Justice. La proposition les rendrait indépendants du pouvoir politique.",
+"Nationaliser, c'est faire passer une entreprise privée sous contrôle de l'État, qui la rachète ou la reprend. Les bénéfices et les décisions reviennent alors à la collectivité.",
+"Quand une mairie ou l'État lance un appel d'offres (écoles, routes, matériel), seules des entreprises françaises ou européennes pourraient y répondre.",
+"Une entreprise ne toucherait des aides de l'État que si elle s'engage par exemple à ne pas licencier, à bien payer ses salariés ou à réduire sa pollution.",
+"Les heures travaillées au-delà de la durée légale ne seraient plus taxées : le salarié garderait la totalité de la somme.",
+"Le propriétaire d'un logement laissé vide ou utilisé quelques semaines par an paierait plus d'impôt, pour l'encourager à le louer ou le vendre.",
+"Certaines professions ont des règles de retraite différentes du régime général (âge, calcul). La proposition les alignerait toutes.",
+"Les jeunes adultes recevraient une aide mensuelle de l'État, pour payer leur logement et leur vie quotidienne pendant les études ou la recherche d'emploi.",
+"Si un pays refuse d'accueillir à nouveau ses ressortissants expulsés de France, la France réduirait ses visas ou son aide financière à ce pays.",
+"Pour avoir le droit de rester durablement en France, un étranger devrait prouver qu'il parle suffisamment français, par un test.",
+"Les agents de police des mairies pourraient par exemple faire plus de contrôles et d'actes judiciaires, aujourd'hui réservés à la police nationale.",
+"Le carburant des avions n'est aujourd'hui presque pas taxé. La proposition le taxerait, surtout pour les vols privés, pour réduire la pollution.",
+"Un insecticide utilisé ailleurs en Europe est interdit chez nous. La proposition l'autoriserait à nouveau pour les agriculteurs français.",
+"Un élève qui n'a pas le niveau pourrait refaire son année de classe, au lieu de passer automatiquement dans la classe suivante.",
+"Dès 13-14 ans, des élèves pourraient quitter le parcours classique pour apprendre un métier en entreprise.",
+"L'Ukraine deviendrait un État membre de l'UE, avec les mêmes droits et obligations que les autres, une fois ses réformes réalisées."
 ];
 var TAGS = [[-1,0],[1,0],[1,0],[-1,0],[-1,0],[1,0],[1,0],[-1,0],[-1,0],[-1,0],[1,0],[-1,0],[-1,0],[1,0],[1,0],[-1,0],[-1,0],[-1,0],[1,0],[1,0],[1,0],[1,0],[-1,0],
  [0,1],[0,1],[0,-1],[0,1],[0,1],[0,0.5],[0,1],[0,1],[0,1],[0,0.5],[0,1],[0,1],[0,1],[0,-0.5],[0,1],[0,1],[0,0],
  [0,0],[0,0],[0,0.5],[0,0.5],[0,0.5],[-1,0],[1,0],[-1,0],[0.5,0],[-1,0],[-1,0],[-1,0],[0.5,0],[0,1],[-1,0],[0,0.5],[1,0.5],[-1,0],
- [0,0],[0,0],[0,1],[0,-1],[0,1],[0,1],[0,0.5],[0,1],[0,-0.5],[0,0],[0,0],[0,0],[0,0],[1,0],[0,-1],[0,1],[0,-1],[0,-1],[0,1],[0.5,0],[0,0.5],[-1,0],[-0.5,0],[0,0.5],[-1,0],[-1,0],[0,0],[-0.5,0],[0,0],[0,0],[0,-0.5],[0,0],[0,-0.5]];
+ [0,0],[0,0],[0,1],[0,-1],[0,1],[0,1],[0,0.5],[0,1],[0,-0.5],[0,0],[0,0],[0,0],[0,0],[1,0],[0,-1],[0,1],[0,-1],[0,-1],[0,1],[0.5,0],[0,0.5],[-1,0],[-0.5,0],[0,0.5],[-1,0],[-1,0],[0,0],[-0.5,0],[0,0],[0,0],[0,-0.5],[0,0],[0,-0.5],[-1,0],[-0.5,0.5],[-1,0],[0.5,0],[-0.5,0],[1,0],[-1,0],[0,1],[0,0.5],[0,0.5],[-0.5,0],[0.5,0],[0,0.5],[0,0.5],[0,-0.5]];
 if(EXPL.length!==Q.length||TAGS.length!==Q.length){ console.error("EXPL/TAGS mismatch",EXPL.length,TAGS.length,Q.length); }
 Q.forEach(function(x,i){ x.e=EXPL[i]||""; x.tx=(TAGS[i]||[0,0])[0]; x.ty=(TAGS[i]||[0,0])[1]; });
 
@@ -642,12 +690,12 @@ function screenHome(){
 }
 function screenModes(){
   var saved=load();
-  h('<div class="fade"><div class="nav">'+LOGO+'<div class="brand">Boussole 2027<small>Choix du mode</small></div></div>'+
+  h('<div class="fade"><div class="nav">'+'<button class="iconbtn backbtn" id="nback" aria-label="Retour">←</button>'+LOGO+'<div class="brand">Boussole 2027<small>Choix du mode</small></div></div>'+
     '<h1>Choisis ton mode</h1><p class="mut">Tu pourras t\'arrêter quand tu veux et voir tes résultats.</p>'+
     MODES.map(function(m){return '<button class="mode" data-m="'+m.id+'"><span class="ic">'+ico(m.ic)+'</span><span><b>'+m.n+'</b><small>'+m.d+'</small></span><span class="dur">'+m.dur+'</span></button>';}).join('')+
     resumeBtn(saved)+'<button class="btn ghost" id="back">← Retour à l\'accueil</button></div>');
   Array.prototype.forEach.call(document.querySelectorAll(".mode"),function(b){ b.onclick=function(){ chooseMode(b.getAttribute("data-m")); }; });
-  document.getElementById("back").onclick=screenHome; bindResume(saved);
+  document.getElementById("back").onclick=screenHome; document.getElementById("nback").onclick=screenHome; bindResume(saved);
 }
 function chooseMode(id){
   var m=MODES.filter(function(x){return x.id===id;})[0];
@@ -656,11 +704,11 @@ function chooseMode(id){
 }
 function screenThemes(){
   var sel=[], counts={}; Q.forEach(function(x){counts[x.t]=(counts[x.t]||0)+1;});
-  h('<div class="fade"><div class="nav">'+LOGO+'<div class="brand">Boussole 2027<small>Mode thématique</small></div></div>'+
+  h('<div class="fade"><div class="nav">'+'<button class="iconbtn backbtn" id="nback" aria-label="Retour">←</button>'+LOGO+'<div class="brand">Boussole 2027<small>Mode thématique</small></div></div>'+
     '<h1>Choisis 1 à 3 thèmes</h1><p class="mut">Tu répondras à toutes les propositions de ces thèmes (au moins 5 par thème).</p><div class="chips" id="chips">'+
     Object.keys(THEMES).map(function(k){return '<button class="chip" data-t="'+k+'">'+THEMES[k]+' <span class="mut">('+counts[k]+')</span></button>';}).join('')+
     '</div><button class="btn" id="go" disabled>Lancer</button><button class="btn ghost" id="back">← Retour</button></div>');
-  document.getElementById("back").onclick=screenModes;
+  document.getElementById("back").onclick=screenModes; document.getElementById("nback").onclick=screenModes;
   var go=document.getElementById("go");
   Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(c){
     c.onclick=function(){ var t=c.getAttribute("data-t"); var ix=sel.indexOf(t);
@@ -671,13 +719,20 @@ function screenThemes(){
 }
 
 /* ===================== QUESTION ===================== */
+function extendPool(n){
+  var used={}; S.ids.forEach(function(i){used[i]=1;});
+  var by={}; Q.forEach(function(x){ if(!used[x.id]) (by[x.t]=by[x.t]||[]).push(x.id); });
+  var ks=Object.keys(by); ks.forEach(function(k){ by[k]=shuffle(by[k]); });
+  var add=[]; while(add.length<n){ var any=false; shuffle(ks).forEach(function(k){ if(add.length<n&&by[k].length){ add.push(by[k].pop()); any=true; } }); if(!any) break; }
+  S.ids=S.ids.concat(spread(add)); save(); return add.length;
+}
 function screenQ(){
   if(S.i>=S.ids.length){ return screenResults(false); }
   var id=S.ids[S.i], q=Q[id], cur=S.ans[id]||{}, tot=S.ids.length, ck=kindOf(cur);
   var th=THEMES[q.t], emo=th.split(" ")[0], thname=th.slice(emo.length+1);
   var EM={1:"😠",2:"🙁",3:"😐",4:"🙂",5:"😍"}, SH={1:"Fort désaccord",2:"Désaccord",3:"Neutre",4:"Accord",5:"Fort accord"};
   var IG=[["fiche","🤷 Je m'en fiche"],["nc","🙅 Ne me concerne pas"],["dk","🤔 Je ne sais pas"]];
-  h('<div class="qwrap"><div class="qhead"><button class="iconbtn" id="quit">🏠</button><span class="sp">Question <b>'+(S.i+1)+'</b>/'+tot+'</span><button class="iconbtn" id="stop">Résultats</button></div>'+
+  h('<div class="qwrap"><div class="qhead"><button class="iconbtn backbtn" id="qback" aria-label="Question précédente">←</button><button class="iconbtn" id="quit" aria-label="Accueil">🏠</button><span class="sp">Question <b>'+(S.i+1)+'</b>/'+tot+'</span><button class="iconbtn" id="stop">Résultats</button></div>'+
     '<div class="prog"><i style="width:'+Math.round(100*S.i/tot)+'%"></i></div>'+
     '<div class="stage"><div class="card3d enter" id="card">'+
       '<div class="face front"><span class="stamp r" id="sr">👍 Accord</span><span class="stamp l" id="sl">👎 Désaccord</span>'+
@@ -704,6 +759,7 @@ function screenQ(){
   document.getElementById("prev").onclick=function(){ if(S.i>0){S.i--; save(); screenQ();} };
   document.getElementById("stop").onclick=function(){ screenResults(true); };
   document.getElementById("quit").onclick=function(){ save(); screenHome(); };
+  document.getElementById("qback").onclick=function(){ if(S.i>0){ S.i--; save(); screenQ(); } else { save(); screenModes(); } };
   // glisser pour répondre (carte côté face uniquement)
   var sx=null, dx=0, moved=false, sr=document.getElementById("sr"), sl=document.getElementById("sl");
   card.addEventListener("pointerdown",function(e){ if(card.classList.contains("flip")) return; sx=e.clientX; dx=0; moved=false; });
@@ -719,12 +775,13 @@ function screenQ(){
 function screenPause(){
   var tot=S.ids.length, done=S.i, c={neg:0,neu:0,pos:0,imp:0,fiche:0,nc:0,dk:0};
   Object.keys(S.ans).forEach(function(k){var r=S.ans[k], kd=kindOf(r); if(kd){c[kd]++;return;} if(r.a==null)return; if(r.a<3)c.neg++; else if(r.a>3)c.pos++; else c.neu++; if(r.imp)c.imp++;});
-  h('<div class="fade center"><div class="big">☕</div><h1>Petite pause</h1><p class="mut">'+done+' propositions sur '+tot+' — plus que '+(tot-done)+' !</p>'+
+  h('<div class="fade center"><div style="text-align:left"><button class="iconbtn backbtn" id="pback" aria-label="Question précédente">←</button></div><div class="big">☕</div><h1>Petite pause</h1><p class="mut">'+done+' propositions sur '+tot+' — plus que '+(tot-done)+' !</p>'+
     '<div class="prog"><i style="width:'+Math.round(100*done/tot)+'%"></i></div>'+
     '<div class="card" style="text-align:left"><p>👎 Désaccords : <b>'+c.neg+'</b></p><p>😐 Neutres : <b>'+c.neu+'</b></p><p>👍 Accords : <b>'+c.pos+'</b></p><p>🤷 Je m\'en fiche : <b>'+c.fiche+'</b></p><p>🙅 Ne me concernent pas : <b>'+c.nc+'</b></p><p>🤔 Je ne sais pas : <b>'+c.dk+'</b></p><p>⭐ Marquées importantes : <b>'+c.imp+'</b></p></div>'+
     '<p class="small mut">Aucun classement n\'est révélé avant la fin.</p>'+
     '<button class="btn" id="go">Continuer</button><button class="btn ghost" id="stop">Voir mes résultats maintenant</button></div>');
   document.getElementById("go").onclick=screenQ;
+  document.getElementById("pback").onclick=function(){ if(S.i>0) S.i--; save(); screenQ(); };
   document.getElementById("stop").onclick=function(){ screenResults(true); };
 }
 
@@ -754,9 +811,14 @@ function renderResults(R,early){
   var list=R.list, answered=R.nonNeutral, medals=["🥇","🥈","🥉"];
   var top=list.filter(function(x){return x.ok&&x.pct!=null;}).slice(0,3);
   var up=userPos(), html='<div>';
-  html+='<div class="nav">'+LOGO+'<div class="brand">Tes résultats<small>Boussole 2027</small></div><button class="iconbtn" id="skipanim" style="margin-left:auto">⏩ Passer l\'animation</button></div>';
+  html+='<div class="nav sticky">'+'<button class="iconbtn backbtn" id="nback" aria-label="Retour">←</button>'+LOGO+'<div class="brand">Tes résultats<small>Boussole 2027</small></div><button class="iconbtn" id="skipanim" style="margin-left:auto">⏩ Passer l\'animation</button></div>';
   if(early||answered<15){ html+='<div class="warn">⚠️ Résultat basé sur seulement <b>'+answered+'</b> réponse'+(answered>1?'s':'')+' exprimée'+(answered>1?'s':'')+'. Plus tu réponds, plus c\'est fiable.</div>'; }
   if(R.strong===0){ html+='<div class="warn" style="margin-top:8px">😐 Toutes tes réponses sont « neutre » : aucun candidat ne se distingue, les scores sont à égalité.</div>'; }
+  var left=S.ids.length-S.i, unused=Q.length-S.ids.length;
+  function ctaHtml(id){ if(left>0) return '<button class="btn" id="'+id+'">▶️ Continuer à répondre ('+left+' restante'+(left>1?'s':'')+')</button>';
+    if(unused>0){ var n=Math.min(20,unused); return '<button class="btn" id="'+id+'">➕ Répondre à '+n+' de plus (il en reste '+unused+')</button>'; }
+    return '<div class="small mut center" id="'+id+'-done">✅ Tu as répondu à toutes les propositions disponibles.</div>'; }
+  html+='<div class="cta">'+ctaHtml('cont')+'</div>';
   // onglets en haut : 1) classement par affinité (podium + barres)  2) répartition (total 100 %)
   var pd={0:1700,1:900,2:200};
   var podiumHtml='<h2 style="margin-top:6px">🏆 Ton top 3</h2><div class="podium">'+top.map(function(x,i){
@@ -835,7 +897,7 @@ function renderResults(R,early){
    '<p class="small mut">Les portraits des candidats sont des avatars illustrés (initiales) : aucune photo n\'est utilisée. Données à jour au '+UPDATED+', issues de la presse (LCP, Public Sénat, Toute l\'Europe, Euodia…) et de comparateurs (Voteren2027, ÉlyséeScope, PresiTracker, Poligraph, L\'Hémicycle). Plusieurs programmes ne sont pas encore publiés ou chiffrés et des sources se contredisent : certaines positions sont des approximations. Vérifie sur les sites officiels des candidats avant de te faire un avis. Candidatures de Marine Le Pen, Raphaël Glucksmann et Marine Tondelier : statut à confirmer selon les sources. Candidats non repris faute de positions suffisamment documentées : Dominique de Villepin, Nicolas Dupont-Aignan, Delphine Batho, Anasse Kazib, Selma Labib et d\'autres.</p></details></div>';
   html+='<div class="card small mut rv" style="animation-delay:'+st()+'ms">🧭 Rappel : ce jeu est un outil de réflexion, pas une consigne de vote. Il ne remplace pas la lecture des programmes.</div>'+
     '<div class="rv" style="animation-delay:'+st()+'ms"><button class="btn" id="copy">📋 Copier mon résultat</button><div id="cmsg" class="small mut center" style="margin:6px 0;min-height:18px"></div>'+
-    (S.i<S.ids.length?'<button class="btn sec" id="cont" style="margin-bottom:10px">▶️ Continuer à répondre</button>':'')+
+    ctaHtml('cont2').replace('class="btn"','class="btn sec" style="margin-bottom:10px"')+
     '<button class="btn sec" id="again">🔁 Rejouer</button></div></div>';
   h(html);
   // animations
@@ -859,7 +921,9 @@ function renderResults(R,early){
     Array.prototype.forEach.call(bars,function(el){ el.style.width=el.getAttribute("data-w")+"%"; });
     fillShares(); this.remove(); };
   document.getElementById("again").onclick=function(){ clearSave(); S=null; document.body.classList.remove("rm"); if(REDUCED) document.body.classList.add("rm"); screenHome(); };
-  var cont=document.getElementById("cont"); if(cont) cont.onclick=screenQ;
+  function goOn(){ if(left<=0 && unused>0){ extendPool(20); } screenQ(); }
+  ["cont","cont2"].forEach(function(i){ var b=document.getElementById(i); if(b) b.onclick=goOn; });
+  document.getElementById("nback").onclick=function(){ if(S.i>=S.ids.length) S.i=Math.max(0,S.ids.length-1); save(); screenQ(); };
   document.getElementById("copy").onclick=function(){
     var l1=xLab(up.x), l2=yLab(up.y);
     var txt="🧭 Boussole 2027 — mon top 3 :\n"+top.map(function(x,i){return medals[i]+" "+CANDS[x.id].n+" ("+CANDS[x.id].p+") : "+x.pct+"%";}).join("\n")+(l1||l2?"\nMon profil : "+[l1,l2].filter(Boolean).join(" ; "):"")+"\n("+answered+" réponses ; outil de réflexion, pas une consigne de vote)";
