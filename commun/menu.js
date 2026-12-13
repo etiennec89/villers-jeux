@@ -8,6 +8,8 @@
 (function () {
   const script = document.currentScript, jeu = script && script.dataset.jeu;
   if (jeu) try { localStorage.setItem("villers_dernier", jeu); } catch (e) {}
+  // salon (commun/salon.js) : la télé annonce son jeu, les téléphones déjà connectés la suivent sans rescanner
+  if (jeu && window.VillersSalon) window.VillersSalon.ecran(jeu);
   const accueil = new URL("../", script ? script.src : location.href).href;
   const etat = () => { try { return (window.VILLERS_ETAT && window.VILLERS_ETAT()) || "salle"; } catch (e) { return "salle"; } };
   function partir() {

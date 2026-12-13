@@ -13,7 +13,7 @@ const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for
 const SFX = (n, o) => { try { sons.ui(n, o); } catch (e) { /* */ } };
 
 /* ================= salle ================= */
-const salle = (new URLSearchParams(location.search).get("salle") || "").toUpperCase() || sessionStorage.getItem("vb_room") || Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
+const salle = (new URLSearchParams(location.search).get("salle") || "").toUpperCase() || (window.VillersSalon && window.VillersSalon.code()) || sessionStorage.getItem("vb_room") || Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
 sessionStorage.setItem("vb_room", salle);
 const urlManette = () => location.href.replace(/[^/]*([?#].*)?$/, "") + "manette.html?r=" + salle;
 

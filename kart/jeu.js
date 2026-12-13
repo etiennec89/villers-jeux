@@ -38,7 +38,8 @@ const KARTS = 8, LAPS = 3, POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
 const MAXV = 33, ACC = 21, BOOSTV = 47, STARV = 41, ROCKETV = 54;
 
 /* ================= état ================= */
-const room = sessionStorage.getItem("vk_room") || Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
+const room = (window.VillersSalon && window.VillersSalon.code()) || sessionStorage.getItem("vk_room") || // même code pour toute la soirée (commun/salon.js)
+  Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
 sessionStorage.setItem("vk_room", room);
 const G = {
   phase: "lobby", want: Number(sessionStorage.getItem("vk_want") || 2), track: Number(sessionStorage.getItem("vk_track") || 0),

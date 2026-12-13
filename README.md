@@ -17,8 +17,10 @@ Les règles détaillées, les commandes et les solutions en cas de problème se 
 ## Jouer
 
 1. Ouvrez le site sur l'ordinateur branché à l'écran, passez en plein écran (F11) et cliquez une fois dans la page pour activer le son.
-2. Choisissez un jeu. Chaque joueur scanne le QR code affiché avec son téléphone, ou saisit le code de la salle.
-3. Suivez les instructions à l'écran.
+2. Chaque joueur scanne **une seule fois** le QR code de la page d'accueil (ou ouvre `manette.html` et tape le code). Le code reste le même toute la soirée : quand la télé change de jeu ou revient au menu, les téléphones ouvrent tout seuls la bonne manette (`commun/salon.js`).
+3. Choisissez un jeu sur la télé, puis suivez les instructions à l'écran.
+
+Les téléphones n'ont pas besoin d'être sur le même Wi-Fi que la télé, puisque le site est en ligne : la connexion passe par Internet (signalisation Supabase), en direct quand c'est possible, sinon relayée par Supabase (un peu plus de latence, indiquée « relais » sur la manette). Le même Wi-Fi n'est nécessaire que pour un serveur lancé en local.
 
 Villers Kart se joue aussi au clavier, sans téléphone : les flèches pour conduire, Espace pour déraper, X pour utiliser l'objet.
 
@@ -61,9 +63,11 @@ Ouvrez ensuite <http://localhost:8000>.
 
 ```
 .
-├── index.html            Accueil : menu des jeux (tuiles, navigation au clavier)
+├── index.html            Accueil : menu des jeux (tuiles, navigation au clavier), QR code de la soirée
+├── manette.html          Page « salon » du téléphone : attend que la télé choisisse un jeu
 ├── commun/               Fichiers partagés entre les jeux
 │   ├── menu.js           Bouton « Menu des jeux » sur chaque écran télé
+│   ├── salon.js          Un seul scan pour la soirée : les téléphones suivent la télé d'un jeu à l'autre
 │   └── net2.js           Réseau v2 (utilisé par Villers Boum !)
 ├── .nojekyll             Le site est servi tel quel par GitHub Pages
 ├── kart/                 Villers Kart
