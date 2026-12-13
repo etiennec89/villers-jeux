@@ -138,7 +138,7 @@ Idée propre à notre jeu : **la mouette voleuse** [Idée]. Elle suit le joueur 
 - Chaque joueur a un **anneau de couleur au sol** et une **pastille portrait** au-dessus de la tête. Les noms complets n'apparaissent que lorsqu'il reste 8 joueurs ou moins.
 - Les bombes prennent la couleur de leur propriétaire. Le danger (mèche, flammes) n'utilise jamais une couleur de joueur.
 - **« C'est moi »** : au début de chaque manche, pendant 3 s, l'arène s'assombrit sauf les personnages, qui sont entourés d'un anneau pulsant, et les téléphones clignotent. Le bouton « Où suis-je ? » du téléphone relance l'effet.
-- **Interface** : deux colonnes de portraits sur les côtés (grisés quand le joueur est éliminé, avec ses éliminations et ses bonus). Le texte fait au moins 28 px en 1080p et tout reste à 5 % des bords de l'écran.
+- **Interface** : l'arène doit être la plus grande possible. Les portraits sont dans deux bandes en haut de l'écran, de part et d'autre du chrono : une rangée jusqu'à 10 joueurs, deux au-delà (grisés quand le joueur est éliminé, avec ses éliminations, et ses bonus tant qu'il y a la place). Les messages (« X a soufflé Y ») tiennent sur une seule ligne fine en bas, 3 au plus. L'arène étant plus large que haute, des colonnes sur les côtés lui prenaient environ 22 % de la largeur ; les bandes ne prennent qu'environ 12 % de la hauteur.
 
 ---
 
@@ -194,7 +194,7 @@ Quand le joueur est éliminé, la télé envoie `moi{crabe:true, recharge}`. Le 
 ## 10. Graphismes et sons
 
 ### Rendu [V1, fait]
-- **Three.js**, caméra en perspective resserrée (champ de vision de 28°) inclinée à 58°, cadrée pour que l'arène tienne entre les deux colonnes de portraits.
+- **Three.js**, caméra en perspective resserrée (champ de vision de 28°) inclinée à 58°, cadrée sur l'espace que l'interface laisse vraiment libre : `jeu.js` mesure les bandes de portraits, le chrono et la ligne de messages (`recadrer()`), `rendu.cadrage()` recule la caméra jusqu'à ce que l'arène y tienne, puis la centre dans cet espace par un décalage d'image (`setViewOffset`).
 - Une `InstancedMesh` par type d'objet (cabines par couleur, toits, châteaux, parasols, bombes, bandes de couleur des bombes, flammes, bonus par sorte, ombres, anneaux, crabes…) ; un seul objet `THREE.Points` pour toutes les particules (alpha prémultiplié : la même réserve sert aux étincelles lumineuses et à la fumée) ; une seule `InstancedMesh` pour les débris ; pas d'ombres calculées (taches au sol) ; une lumière d'ambiance et une lumière directionnelle. Tout ce qui est créé pour une manche est libéré (`dispose`) au début de la suivante.
 - Mesures (Chrome, `VBrendu.stats()`) : 8 joueurs ≈ 95 appels de dessin et 290 000 triangles ; 20 joueurs ≈ 175 appels et 395 000 triangles ; 32 joueurs ≈ 65 appels et 105 000 triangles.
 - **Rendu logiciel** (Chrome sans interface des tests) : la définition est réduite automatiquement (`?hd` pour la garder).
