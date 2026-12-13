@@ -54,30 +54,34 @@ const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); if 
 const status = (s) => { $("#status").textContent = s; };
 
 /* ================= réseau ================= */
-const hub = window.KartHub(room, {
+// réseau v2 (commun/net2.js) : canal rapide pour les entrées, canal fiable pour les menus, reconnexion robuste
+const hub = window.Net2Hub(room, {
   onStatus: (st) => status((hub && hub.kind === "local" ? "Mode local (sans Supabase) · " : "") + (st === "SUBSCRIBED" ? "Salle " + room + " prête" : "Connexion… " + st)),
-  onJoin: (pid) => join(pid),
-  onLeave: (pid) => { const s = G.slots.findIndex((x) => x && x.pid === pid); if (s >= 0 && G.phase === "lobby") { G.slots[s] = null; lobbyRender(); pushLobby(); } else if (s >= 0) G.slots[s].gone = true; },
+  onJoin: (pid, nouvelle) => { join(pid); const s = G.slots.find((x) => x && x.pid === pid); if (s && nouvelle) { s.lastI = undefined; s.lastQ = null; s.lastTk = undefined; } },
+  // un téléphone qui disparaît garde sa place (même pid = même joueur) ; en salle d'attente elle n'est libérée qu'après 2 minutes
+  onLeave: (pid) => { const s = G.slots.findIndex((x) => x && x.pid === pid); if (s < 0) return; G.slots[s].gone = true;
+    if (G.phase === "lobby") { lobbyRender(); clearTimeout(G.slots[s].libere); G.slots[s].libere = setTimeout(() => { const x = G.slots[s]; if (x && x.gone && G.phase === "lobby") { G.slots[s] = null; lobbyRender(); pushLobby(); } }, 120000); } },
   onMsg: (pid, m) => onPhone(pid, m),
   onLink: (pid, mode) => { const s = G.slots.find((x) => x && x.pid === pid); if (s) { s.link = mode; if (G.phase === "lobby") lobbyRender(); } }
-});
+}, { prefix: "villerskart-" });
+window.KH = hub; // pour les tests réseau
 function join(pid) {
   let i = G.slots.findIndex((x) => x && x.pid === pid);
   if (i < 0) {
-    if (G.phase !== "lobby") { hub.sendTo(pid, { t: "full", why: "Course en cours : attendez la fin pour rejoindre." }); return; }
+    if (G.phase !== "lobby") { hub.send(pid, { t: "full", why: "Course en cours : attendez la fin pour rejoindre." }, true); return; }
     i = G.slots.findIndex((x, n) => !x && n < G.want);
-    if (i < 0) { hub.sendTo(pid, { t: "full", why: "Les " + G.want + " places sont prises. Demandez d'ajouter un joueur sur l'écran." }); return; }
-    G.slots[i] = { pid, char: null, input: { s: 0, a: 0, b: 0, d: 0, i: 0 }, link: "relais", lastI: 0 };
+    if (i < 0) { hub.send(pid, { t: "full", why: "Les " + G.want + " places sont prises. Demandez d'ajouter un joueur sur l'écran." }, true); return; }
+    G.slots[i] = { pid, char: null, input: { s: 0, a: 0, b: 0, d: 0, i: 0 }, link: "relais", lastI: undefined, lastQ: null };
     Sound.sfx("ui");
   }
-  G.slots[i].gone = false;
+  clearTimeout(G.slots[i].libere); G.slots[i].gone = false;
   if (G.phase === "lobby") lobbyRender();
   pushLobby();
 }
 function slotOf(pid) { return G.slots.findIndex((x) => x && x.pid === pid); }
 const taken = () => G.slots.filter((x) => x && x.char).map((x) => x.char);
 function pushLobby() {
-  G.slots.forEach((s, i) => { if (s && !s.kb) hub.sendTo(s.pid, { t: "lobby", slot: i, chef: i === firstSlot(), char: s.char, cfg: s.cfg || null, step: s.step == null ? null : s.step, opt: G.opt, vol: { m: Sound.getMusicVol ? Sound.getMusicVol() : 0.55, s: Sound.getSfxVol ? Sound.getSfxVol() : 0.7 }, gp: G.gpRace, taken: taken(), track: G.track, tracks: TRACKS.map((t) => t.name + " " + t.emoji), phase: G.phase, want: G.want, ready: ready() }); });
+  G.slots.forEach((s, i) => { if (s && !s.kb) hub.send(s.pid, { t: "lobby", slot: i, chef: i === firstSlot(), char: s.char, cfg: s.cfg || null, step: s.step == null ? null : s.step, opt: G.opt, vol: { m: Sound.getMusicVol ? Sound.getMusicVol() : 0.55, s: Sound.getSfxVol ? Sound.getSfxVol() : 0.7 }, gp: G.gpRace, taken: taken(), track: G.track, tracks: TRACKS.map((t) => t.name + " " + t.emoji), phase: G.phase, want: G.want, ready: ready() }, true); });
 }
 const firstSlot = () => G.slots.findIndex((x) => x && !x.kb);
 const ready = () => { const act = G.slots.slice(0, G.want); return act.length > 0 && act.every((s) => s && s.char && (s.kb || s.step === 3)); };
@@ -91,14 +95,19 @@ function onPhone(pid, m) {
   const i = slotOf(pid); if (i < 0) { if (m.t !== "in") join(pid); return; }
   const s = G.slots[i];
   if (m.t === "in") {
+    // paquet en retard ou en double : ignoré (numéro de séquence q, comparaison signée modulo 256)
+    if (m.q !== undefined && s.lastQ != null) { const dq = (m.q - s.lastQ) & 255; if (dq === 0 || dq > 127) return; }
+    if (m.q !== undefined) s.lastQ = m.q;
     s.input = m;
-    if (m.i !== s.lastI) { s.lastI = m.i; s.itemPress = true; }
-    if (m.tk !== undefined && m.tk !== s.lastTk) { if (s.lastTk !== undefined) s.trickPress = true; s.lastTk = m.tk; }
+    // un appui = le compteur a avancé de 1 à 127 (modulo 256) ; un compteur plus ancien (paquet en désordre) ne fait jamais d'appui
+    const di = (m.i - s.lastI) & 255;
+    if (s.lastI === undefined) s.lastI = m.i; else if (di >= 1 && di <= 127) { s.lastI = m.i; s.itemPress = true; }
+    if (m.tk !== undefined) { if (s.lastTk === undefined) s.lastTk = m.tk; else { const dt = (m.tk - s.lastTk) & 255; if (dt >= 1 && dt <= 127) { s.lastTk = m.tk; s.trickPress = true; } } }
     return;
   }
   if (m.t === "char") {
     if (G.phase !== "lobby") return;
-    if (m.char && taken().includes(m.char) && s.char !== m.char) { hub.sendTo(pid, { t: "toast", txt: "Déjà pris !" }); return; }
+    if (m.char && taken().includes(m.char) && s.char !== m.char) { hub.send(pid, { t: "toast", txt: "Déjà pris !" }, true); return; }
     if (s.char !== (m.char || null)) s.step = null;
     s.char = m.char || null; if (!s.char) s.step = null; Sound.sfx("ui"); lobbyRender(); pushLobby(); checkAuto(); return;
   }
@@ -219,7 +228,7 @@ function optRow(label, key, choices) {
 }
 function setWant(n) {
   G.want = n; sessionStorage.setItem("vk_want", n);
-  for (let i = n; i < 4; i++) if (G.slots[i]) { if (!G.slots[i].kb) hub.sendTo(G.slots[i].pid, { t: "full", why: "Le nombre de joueurs a changé." }); G.slots[i] = null; }
+  for (let i = n; i < 4; i++) if (G.slots[i]) { if (!G.slots[i].kb) hub.send(G.slots[i].pid, { t: "full", why: "Le nombre de joueurs a changé." }, true); G.slots[i] = null; }
   Sound.sfx("ui"); lobbyRender(); pushLobby();
 }
 function addKeyboard() {
@@ -740,7 +749,7 @@ function hit(k, dur, by, kind) {
   for (let i = 0; i < 10; i++) spark(k.x, k.y + 1.5, k.z, "#ffe066", (Math.random() - 0.5) * 12, 6 + Math.random() * 6, (Math.random() - 0.5) * 12, 0.6, 0.6);
   return true;
 }
-function buzz(k, p) { const s = G.slots[k.human]; if (s && !s.kb) hub.sendTo(s.pid, { t: "buzz", p }); }
+function buzz(k, p) { const s = G.slots[k.human]; if (s && !s.kb) hub.send(s.pid, { t: "buzz", p }, false); }
 const relS = (a, b) => G.T.dS(a, b);
 function useItem(k, dir) {
   if (!k.item || k.roulette > 0 || k.spin > 0 || k.fall > 0) return;
@@ -1287,7 +1296,7 @@ function hud(dt) {
   if (phoneAcc > 0.2) {
     phoneAcc = 0;
     G.karts.forEach((k) => { if (k.human < 0) return; const s = G.slots[k.human]; if (!s || s.kb) return;
-      hub.sendTo(s.pid, { t: "hud", ph: G.phase, pl: k.place, lap: Math.max(1, Math.min(LAPS, k.lapShown || 1)), it: k.roulette > 0 ? "?" : k.item, cnt: k.cnt, fin: k.finished, n: KARTS }); });
+      hub.send(s.pid, { t: "hud", ph: G.phase, pl: k.place, lap: Math.max(1, Math.min(LAPS, k.lapShown || 1)), it: k.roulette > 0 ? "?" : k.item, cnt: k.cnt, fin: k.finished, n: KARTS }); });
   }
 }
 let miniBase = null, miniScale = 1, miniOff = [0, 0];
@@ -1335,7 +1344,7 @@ function endRace() {
     G.opt.gp > 1 ? el("h2", { class: "F", style: "color:#fff;margin:6px 0" }, G.gpRace >= G.opt.gp ? "🏆 Grand Prix terminé ! Vainqueur : " + PBY[cup[0][0]].name : "Grand Prix · course " + G.gpRace + "/" + G.opt.gp) : null,
     el("div", { class: "btns" }, el("button", { onclick: () => menu("next") }, G.opt.gp > 1 && G.gpRace >= G.opt.gp ? "Nouveau Grand Prix ▶" : G.opt.gp > 1 ? "Course " + (G.gpRace + 1) + "/" + G.opt.gp + " : choisir le circuit ▶" : "Choisir le circuit suivant ▶"), el("button", { onclick: () => menu("again") }, "Rejouer"), el("button", { onclick: () => menu("lobby") }, "Pilotes & karts")),
     el("p", { style: "opacity:.7" }, "Le joueur 1 peut aussi choisir depuis son téléphone."));
-  G.karts.forEach((k) => { if (k.human < 0) return; const s = G.slots[k.human]; if (s && !s.kb) hub.sendTo(s.pid, { t: "hud", ph: "results", pl: k.place, lap: LAPS, it: null, fin: true, n: KARTS }); });
+  G.karts.forEach((k) => { if (k.human < 0) return; const s = G.slots[k.human]; if (s && !s.kb) hub.send(s.pid, { t: "hud", ph: "results", pl: k.place, lap: LAPS, it: null, fin: true, n: KARTS }, true); });
   pushLobby();
 }
 

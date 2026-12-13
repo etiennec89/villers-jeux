@@ -1,5 +1,7 @@
 # Proposition pour Etienne : brancher le réseau v2 (`commun/net2.js`) dans le kart et l'atelier
 
+> **Fait (13/12)** : le kart et l'atelier utilisent maintenant `commun/net2.js` (§ 4.1 à 4.6 appliqués : numéro de séquence, compteurs modulo 256, place gardée 2 min en salle d'attente, menus sur le canal fiable, tout fiable dans l'atelier). `kart/net.js` et `atelier/net.js` sont supprimés.
+
 Villers Boum ! a un nouveau module réseau, `commun/net2.js`. Il remplace `kart/net.js` et `atelier/net.js` (deux copies identiques) et corrige les bugs ci-dessous. Rien dans `kart/` ni `atelier/` n'a été modifié : ce document décrit les changements à faire, avec les diffs.
 
 ## 1. Les bugs repérés dans le réseau actuel
