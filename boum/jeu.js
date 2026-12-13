@@ -263,11 +263,19 @@ function afficherPodium() {
 /* deux colonnes de portraits qui tiennent jusqu'à 32 joueurs : grandes cartes jusqu'à 12, lignes compactes au-delà */
 function construireHud() {
   const g = $("#colG"), d = $("#colD"); g.innerHTML = ""; d.innerHTML = "";
-  const n = S.part.length, rangs = Math.max(1, Math.ceil(n / 2)), compact = n > 12;
-  [g, d].forEach((c) => { c.classList.toggle("compact", compact); c.style.setProperty("--rangs", rangs); });
-  $("#hud").classList.toggle("large", compact);
+  // bandes en haut : une rangée jusqu'à 5 joueurs par côté (10 en tout), sinon deux rangées
+  const n = S.part.length, parCote = Math.max(1, Math.ceil(n / 2)), rangees = parCote <= 5 ? 1 : 2, parRang = Math.max(3, Math.ceil(parCote / rangees));
+  [g, d].forEach((c) => { c.classList.toggle("deux-rangs", rangees === 2); c.style.setProperty("--par-rang", parRang); });
   S.part.forEach((j, i) => (i % 2 ? d : g).append(Object.assign(carte(j), { id: "hud" + i })));
+  recadrer();
 }
+/* l'arène occupe tout l'espace que l'interface laisse libre : sous les bandes de cartes et le chrono, au-dessus de la ligne d'infos */
+function recadrer() {
+  if (!rendu || !rendu.cadrage) return;
+  const W = innerWidth, H = innerHeight, bord = (sel, f) => { let v = 0; document.querySelectorAll(sel).forEach((e) => { const r = e.getBoundingClientRect(); if (r.height) v = Math.max(v, f(r)); }); return v; };
+  rendu.cadrage({ g: 0, d: 0, h: bord("#colG .carte, #colD .carte, #chrono", (r) => r.bottom) + 4, b: bord("#fil", (r) => H - r.top) });
+}
+addEventListener("resize", () => { if (S.etat) recadrer(); });
 let hudT = 0;
 function majHud() {
   if (!S.etat) return;
@@ -288,7 +296,7 @@ function bandeau(txt) {
   for (const j of joueurs) morceaux = morceaux.flatMap((m) => (typeof m !== "string" ? [m] : m.split(j.nom).flatMap((x, k, l) => (k < l.length - 1 ? [x, j] : [x]))));
   const b = el("div", { class: "info" }, ...morceaux.filter((m) => m !== "").map((m) => (typeof m === "string" ? m :
     el("span", { class: "puce", style: "--c:" + m.couleur }, m.char ? el("img", { src: AMI[m.char].img }) : el("span", { class: "init" }, String(m.numero)), m.nom))));
-  $("#fil").prepend(b); setTimeout(() => b.remove(), 3800); while ($("#fil").children.length > 4) $("#fil").lastChild.remove();
+  $("#fil").prepend(b); setTimeout(() => b.remove(), 3800); while ($("#fil").children.length > 3) $("#fil").lastChild.remove();
 }
 const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function majF3() {

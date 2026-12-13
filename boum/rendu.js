@@ -188,21 +188,34 @@ export function creerRendu(canvas) {
   let murInit = null, murDyn = new Map(), bonusT = new Map(), bombeT = new Map(), crabeT = new Map(), lancerT = new Map();
   const surCalque = (o, c) => { o.layers.set(c); return o; };
 
-  function cadrer() { // recule la caméra jusqu'à ce que toute l'arène tienne dans la zone centrale de l'écran
+  // zone de l'écran laissée libre par l'interface, en pixels : {g, d, h, b} = largeur prise à gauche, à droite, en haut, en bas.
+  // jeu.js la mesure sur le vrai HUD (cadrage()) ; à défaut, des marges prudentes.
+  let zone = null;
+  function cadrer() { // l'arène la plus grande possible dans la zone libre, centrée dedans
     const w = renderer.domElement.clientWidth || innerWidth, h = renderer.domElement.clientHeight || innerHeight;
-    renderer.setSize(w, h, false); camera.aspect = w / h;
-    const incl = THREE.MathUtils.degToRad(58), coins = [[0, -1.0], [W, -1.0], [0, H], [W, H]].map(([x, z]) => new THREE.Vector3(x, 0, z));
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.clearViewOffset();
+    const z = zone || { g: w * (infos.length > 12 ? 0.145 : 0.12), d: w * (infos.length > 12 ? 0.145 : 0.12), h: h * 0.1, b: h * 0.05 };
+    const pad = 0.012; // petite respiration autour de l'arène
+    const fx0 = -1 + 2 * z.g / w + pad, fx1 = 1 - 2 * z.d / w - pad, fy0 = -1 + 2 * z.b / h + pad, fy1 = 1 - 2 * z.h / h - pad;
+    // ce qui doit rester visible : le sol de l'arène, la bordure basse de devant, et la tête des joueurs du dernier rang
+    const pts = [[0, 1.9, -1.0], [W, 1.9, -1.0], [0, 0.35, H], [W, 0.35, H], [0, 0, H], [W, 0, H], [0, 0, -1.0], [W, 0, -1.0]].map(([x, y, zz]) => new THREE.Vector3(x, y, zz));
+    const incl = THREE.MathUtils.degToRad(58);
     centre.set(W / 2, 0, H / 2 + 0.2);
-    const lim = infos.length > 12 ? 0.71 : 0.76;
-    let d = 10;
-    for (let k = 0; k < 220; k++) {
+    let d = 6, bb = null;
+    for (let k = 0; k < 300; k++) {
       camBase.set(centre.x, Math.sin(incl) * d, centre.z + Math.cos(incl) * d);
       camera.position.copy(camBase); camera.lookAt(centre); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-      const ok = coins.every((c) => { const p = c.clone().project(camera); return Math.abs(p.x) < lim && p.y < 0.8 && p.y > -0.9; });
-      if (ok) break; d *= 1.03;
+      bb = [Infinity, -Infinity, Infinity, -Infinity];
+      for (const c of pts) { const p = c.clone().project(camera); bb[0] = Math.min(bb[0], p.x); bb[1] = Math.max(bb[1], p.x); bb[2] = Math.min(bb[2], p.y); bb[3] = Math.max(bb[3], p.y); }
+      if (bb[1] - bb[0] <= fx1 - fx0 && bb[3] - bb[2] <= fy1 - fy0) break;
+      d *= 1.015;
     }
+    // décalage de l'image (sans bouger la caméra) pour centrer l'arène dans la zone libre, même si les marges sont inégales
+    const dx = ((bb[0] + bb[1]) / 2 - (fx0 + fx1) / 2) * w / 2, dy = -((bb[2] + bb[3]) / 2 - (fy0 + fy1) / 2) * h / 2;
+    camera.setViewOffset(w, h, dx, dy, w, h); camera.updateProjectionMatrix();
     camPos.copy(camBase); camCible.copy(centre);
   }
+  function cadrage(z) { zone = z; if (monde) cadrer(); }
   addEventListener("resize", () => { if (monde) cadrer(); });
 
   function liberer() {
@@ -579,7 +592,7 @@ export function creerRendu(canvas) {
   function ouSuisJe(i, duree = 1.2) { flashJ.set(i, duree); }
   function ecran(x, y) { v.set(x, 0, y).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height]; }
   function stats() { return { appels: renderer.info.render.calls, triangles: renderer.info.render.triangles, niveau, image: +dureeImage.toFixed(1), particules: fx.nbParticules }; }
-  const api = { nouvelleManche, ajouterJoueur, dessiner, evenements, ouSuisJe, ecran, renderer, scene, camera, gel: (dt) => fx.gel(dt), precharger: (c) => precharger(c), stats, effets: fx };
+  const api = { nouvelleManche, ajouterJoueur, cadrage, dessiner, evenements, ouSuisJe, ecran, renderer, scene, camera, gel: (dt) => fx.gel(dt), precharger: (c) => precharger(c), stats, effets: fx };
   if (typeof window !== "undefined") window.VBrendu = api; // accès console (mesures, tests)
   return api;
 }
