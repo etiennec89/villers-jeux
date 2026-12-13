@@ -23,6 +23,7 @@ function group(t) { console.log('\n' + t); }
 
 (async () => {
   const browser = await chromium.launch();
+  async function page0Q() { const c = await browser.newContext(); const q = await c.newPage(); await q.goto(URL); const n = await q.evaluate(() => Q.length); await c.close(); return n; }
   const issues = []; // erreurs console / réseau, toutes pages confondues
 
   async function newPage({ w = 390, h = 844, reduced = false, brokenStorage = false } = {}) {
@@ -39,7 +40,7 @@ function group(t) { console.log('\n' + t); }
   const noIssues = p => eq(p._issues.length, 0, 'erreurs détectées: ' + p._issues.join(' | '));
   async function answer(p, v) { await p.click('.ab[data-v="' + v + '"]'); if (await p.$('#go')) await p.click('#go'); }
   async function ignore(p, k) { await p.click('.ig[data-k="' + k + '"]'); if (await p.$('#go')) await p.click('#go'); }
-  async function start(p, mode) { await p.click('#start'); await p.click('.mode[data-m="' + mode + '"]'); await p.waitForSelector('.card3d'); }
+  async function start(p, mode) { await p.click('#start'); if (mode === 'quick') { await p.click('.mode[data-m="theme"]'); for (const th of ['sa', 'de', 'in']) await p.click('.chip[data-t="' + th + '"]'); await p.click('#go'); } else await p.click('.mode[data-m="' + mode + '"]'); await p.waitForSelector('.card3d'); }
   async function toResults(p) { await p.waitForSelector('.podium', { timeout: 9000 }); }
 
   /* ============ 1. DONNÉES ============ */
@@ -47,7 +48,7 @@ function group(t) { console.log('\n' + t); }
   const page0 = await newPage();
   await T('Les 4 tableaux de données ont la même longueur', async () => {
     const r = await page0.evaluate(() => [Q.length, INFO.length, EXPL.length, TAGS.length]);
-    ok(r.every(x => x === r[0]), 'longueurs: ' + r); ok(r[0] >= 80, 'au moins 80 propositions');
+    ok(r.every(x => x === r[0]), 'longueurs: ' + r); ok(r[0] >= 90, 'au moins 90 propositions');
   });
   await T('Chaque proposition a un thème valide, des textes complets et des identifiants cohérents', async () => {
     const bad = await page0.evaluate(() => {
@@ -66,7 +67,7 @@ function group(t) { console.log('\n' + t); }
   });
   await T('Chaque thème contient au moins une proposition et aucune proposition n\'est en double', async () => {
     const r = await page0.evaluate(() => ({ counts: Object.keys(THEMES).map(t => Q.filter(q => q.t === t).length), dup: Q.length - new Set(Q.map(q => q.q)).size }));
-    ok(r.counts.every(c => c >= 1), 'thème vide: ' + r.counts); eq(r.dup, 0, 'doublons de texte');
+    ok(r.counts.every(c => c >= 5), 'thème avec moins de 5 propositions: ' + r.counts); eq(r.dup, 0, 'doublons de texte');
   });
   await T('Neutralité : aucun nom de candidat ni de parti dans les cartes', async () => {
     const leaks = await page0.evaluate(() => {
@@ -189,6 +190,10 @@ function group(t) { console.log('\n' + t); }
     const r = await pm.evaluate(() => [20, 40, 60].map(n => { const a = pick(n); return [a.length, new Set(a).size, a.every(i => i >= 0 && i < Q.length)]; }));
     r.forEach((x, i) => { eq(x[0], [20, 40, 60][i]); eq(x[1], x[0], 'doublons'); ok(x[2], 'id invalide'); });
   });
+  await T('pick(60) : exactement 5 par thème ; pick(toutes) : toutes les propositions', async () => {
+    const r = await pm.evaluate(() => { const a = pick(60), c = {}; a.forEach(i => c[Q[i].t] = (c[Q[i].t] || 0) + 1); return { per: Object.keys(THEMES).map(k => c[k]), all: new Set(pick(Q.length)).size, n: Q.length }; });
+    ok(r.per.every(x => x === 5), 'répartition ' + r.per); eq(r.all, r.n);
+  });
   await T('pick : tous les thèmes sont représentés dès 20 propositions, répartition équilibrée', async () => {
     const r = await pm.evaluate(() => { let minT = 99, spread = 0; for (let k = 0; k < 40; k++) { const a = pick(20), c = {}; a.forEach(i => c[Q[i].t] = (c[Q[i].t] || 0) + 1); minT = Math.min(minT, Object.keys(c).length); spread = Math.max(spread, Math.max.apply(null, Object.values(c)) - Math.min.apply(null, Object.values(c))); } return { minT, spread }; });
     eq(r.minT, 12, 'thèmes manquants'); ok(r.spread <= 1, 'écart de répartition ' + r.spread);
@@ -220,14 +225,21 @@ function group(t) { console.log('\n' + t); }
   await T('« Commencer » (haut ET bas de page) ouvre bien le choix du mode', async () => {
     for (const id of ['#start', '#start2']) {
       const p = await newPage(); await p.click(id);
-      await p.waitForSelector('.mode'); eq((await p.$$('.mode')).length, 4); ok((await p.textContent('h1')).includes('Choisis ton mode'));
+      await p.waitForSelector('.mode'); eq((await p.$$('.mode')).length, 3); ok((await p.textContent('h1')).includes('Choisis ton mode'));
       await p.click('#back'); ok(await p.isVisible('#start'), 'retour accueil'); noIssues(p); await p._ctx.close();
     }
   });
   await T('Chaque mode lance le bon nombre de questions', async () => {
-    for (const [m, n] of [['express', 20], ['classique', 40], ['complet', 60]]) {
-      const p = await newPage(); await start(p, m); ok((await p.textContent('.qhead')).includes('/' + n), m + ' ≠ ' + n); eq(await p.evaluate(() => S.ids.length), n); noIssues(p); await p._ctx.close();
+    for (const [m, n] of [['classique', 60], ['complet', await page0Q()]]) {
+      const p = await newPage(); await start(p, m); ok((await p.textContent('.qhead')).includes('/' + n), m + ' ≠ ' + n); eq(await p.evaluate(() => S.ids.length), n);
+      const per = await p.evaluate(() => { const c = {}; S.ids.forEach(i => c[Q[i].t] = (c[Q[i].t] || 0) + 1); return Object.keys(THEMES).map(k => c[k] || 0); });
+      ok(per.every(x => x >= 5), m + ' : moins de 5 questions pour un thème → ' + per); if (m === 'classique') ok(per.every(x => x === 5), 'classique : 5 par thème → ' + per);
+      noIssues(p); await p._ctx.close();
     }
+  });
+  await T('Plus de modes 20 / 40 questions : seulement Classique (60), Complet (toutes) et Thématique', async () => {
+    const p = await newPage(); await p.click('#start'); const ms = await p.$$eval('.mode', e => e.map(x => x.getAttribute('data-m'))); eq(ms.join(), 'classique,complet,theme');
+    const txt = await p.textContent('body'); ok(!/\b20 propositions|\b40 propositions/.test(txt), 'mention de 20/40'); await p._ctx.close();
   });
   await T('Mode thématique : 12 thèmes, max 3 sélectionnés, bouton désactivé sans choix, bonnes propositions', async () => {
     const p = await newPage(); await p.click('#start'); await p.click('.mode[data-m="theme"]');
@@ -241,7 +253,7 @@ function group(t) { console.log('\n' + t); }
     eq(r.n, r.exp); ok(r.ok); await p.click('#quit'); await p.click('#start'); await p.click('.mode[data-m="theme"]'); await p.click('#back'); ok(await p.isVisible('.mode'), 'retour vers les modes'); noIssues(p); await p._ctx.close();
   });
   await T('Carte : thème affiché, proposition, info 💡, retournement avec explication, partisans et opposants', async () => {
-    const p = await newPage(); await start(p, 'express');
+    const p = await newPage(); await start(p, 'quick');
     const id = await p.evaluate(() => S.ids[0]); const q = await p.evaluate(i => Q[i], id);
     ok((await p.textContent('.face.front')).includes(q.q.slice(0, 30)), 'proposition'); ok(await p.isVisible('.face.front .info'), 'info');
     ok(!(await p.$eval('#card', e => e.classList.contains('flip'))));
@@ -253,31 +265,31 @@ function group(t) { console.log('\n' + t); }
   });
   await T('Les 5 réponses de l\'échelle enregistrent la bonne valeur et passent à la question suivante', async () => {
     for (const v of [1, 2, 3, 4, 5]) {
-      const p = await newPage(); await start(p, 'express'); const id = await p.evaluate(() => S.ids[0]);
+      const p = await newPage(); await start(p, 'quick'); const id = await p.evaluate(() => S.ids[0]);
       await p.click('.ab[data-v="' + v + '"]'); const r = await p.evaluate(i => [S.i, S.ans[i].a, !!S.ans[i].k], id);
       eq(r[0], 1); eq(r[1], v); eq(r[2], false); ok((await p.textContent('.qhead')).includes('2'), 'question 2'); await p._ctx.close();
     }
   });
   await T('Libellés des 5 boutons : Fort désaccord, Désaccord, Neutre, Accord, Fort accord', async () => {
-    const p = await newPage(); await start(p, 'express'); const t = await p.$$eval('.ab', e => e.map(x => x.textContent.trim()));
+    const p = await newPage(); await start(p, 'quick'); const t = await p.$$eval('.ab', e => e.map(x => x.textContent.trim()));
     ok(t[0].includes('Fort désaccord') && t[1].includes('Désaccord') && t[2].includes('Neutre') && t[3].includes('Accord') && t[4].includes('Fort accord'), t.join('|')); await p._ctx.close();
   });
   await T('Les 3 options « Je m\'en fiche », « Ne me concerne pas », « Je ne sais pas » existent et sont enregistrées', async () => {
     const labels = {};
     for (const k of ['fiche', 'nc', 'dk']) {
-      const p = await newPage(); await start(p, 'express'); const id = await p.evaluate(() => S.ids[0]);
+      const p = await newPage(); await start(p, 'quick'); const id = await p.evaluate(() => S.ids[0]);
       labels[k] = await p.textContent('.ig[data-k="' + k + '"]'); await p.click('.ig[data-k="' + k + '"]');
       const r = await p.evaluate(i => [S.i, S.ans[i].k, S.ans[i].a], id); eq(r[0], 1); eq(r[1], k); eq(r[2], null); await p._ctx.close();
     }
     ok(labels.fiche.includes('m\'en fiche') && labels.nc.includes('concerne pas') && labels.dk.includes('sais pas'), JSON.stringify(labels));
   });
   await T('Important : enregistré avec la réponse', async () => {
-    const p = await newPage(); await start(p, 'express'); const id = await p.evaluate(() => S.ids[0]);
+    const p = await newPage(); await start(p, 'quick'); const id = await p.evaluate(() => S.ids[0]);
     await p.click('#imp'); ok(await p.$eval('#imp', e => e.classList.contains('on'))); await p.click('.ab[data-v="5"]');
     eq(await p.evaluate(i => S.ans[i].imp, id), true); await p._ctx.close();
   });
   await T('Retour : revient à la question précédente avec la réponse surlignée, et la réponse peut être changée', async () => {
-    const p = await newPage(); await start(p, 'express'); const id = await p.evaluate(() => S.ids[0]);
+    const p = await newPage(); await start(p, 'quick'); const id = await p.evaluate(() => S.ids[0]);
     ok(await p.isDisabled('#prev'), 'Retour désactivé en question 1'); await p.click('.ab[data-v="4"]'); await p.click('#prev');
     eq(await p.evaluate(() => S.i), 0); ok(await p.$eval('.ab[data-v="4"]', e => e.classList.contains('sel')), 'surlignage'); await p.click('.ab[data-v="1"]');
     eq(await p.evaluate(i => S.ans[i].a, id), 1);
@@ -286,44 +298,44 @@ function group(t) { console.log('\n' + t); }
   });
   await T('Glisser : à droite = Accord, à gauche = Désaccord, trop court = rien, désactivé quand la carte est retournée', async () => {
     const drag = async (p, dx) => { const b = await p.locator('#card').boundingBox(); const y = b.y + 200, x = b.x + b.width / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx, y, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(80); };
-    let p = await newPage(); await start(p, 'express'); let id = await p.evaluate(() => S.ids[0]);
+    let p = await newPage(); await start(p, 'quick'); let id = await p.evaluate(() => S.ids[0]);
     await drag(p, 170); eq(await p.evaluate(i => S.ans[i] && S.ans[i].a, id), 4, 'droite'); await p._ctx.close();
-    p = await newPage(); await start(p, 'express'); id = await p.evaluate(() => S.ids[0]);
+    p = await newPage(); await start(p, 'quick'); id = await p.evaluate(() => S.ids[0]);
     await drag(p, -170); eq(await p.evaluate(i => S.ans[i] && S.ans[i].a, id), 2, 'gauche'); await p._ctx.close();
-    p = await newPage(); await start(p, 'express'); id = await p.evaluate(() => S.ids[0]);
+    p = await newPage(); await start(p, 'quick'); id = await p.evaluate(() => S.ids[0]);
     await drag(p, 50); eq(await p.evaluate(() => S.i), 0, 'trop court'); eq(await p.$eval('#card', e => e.style.transform), '', 'carte revenue'); await p._ctx.close();
-    p = await newPage(); await start(p, 'express'); await p.click('#card'); await p.waitForTimeout(700); id = await p.evaluate(() => S.ids[0]);
+    p = await newPage(); await start(p, 'quick'); await p.click('#card'); await p.waitForTimeout(700); id = await p.evaluate(() => S.ids[0]);
     await drag(p, 170); eq(await p.evaluate(() => S.i), 0, 'verso'); noIssues(p); await p._ctx.close();
   });
   await T('Pause après la 10e question avec les compteurs, puis on continue', async () => {
-    const p = await newPage(); await start(p, 'express'); const seq = [1, 2, 3, 4, 5, 'fiche', 'nc', 'dk', 4, 5];
+    const p = await newPage(); await start(p, 'quick'); const seq = [1, 2, 3, 4, 5, 'fiche', 'nc', 'dk', 4, 5];
     for (let i = 0; i < 10; i++) { const v = seq[i]; if (typeof v === 'number') await p.click('.ab[data-v="' + v + '"]'); else await p.click('.ig[data-k="' + v + '"]'); }
-    await p.waitForSelector('#go'); const t = await p.textContent('body'); ok(t.includes('Petite pause') && t.includes('10 propositions sur 20'));
+    await p.waitForSelector('#go'); const t = await p.textContent('body'); ok(t.includes('Petite pause') && t.includes('10 propositions sur 21'));
     ok(t.includes('Désaccords : 2') && t.includes('Neutres : 1') && t.includes('Accords : 4') && /m'en fiche : 1/.test(t) && /concernent pas : 1/.test(t) && /sais pas : 1/.test(t), t.slice(0, 400));
     await p.click('#go'); ok((await p.textContent('.qhead')).includes('11')); noIssues(p); await p._ctx.close();
   });
   await T('Pas de pause après la dernière question : on arrive directement aux résultats', async () => {
-    const p = await newPage(); await start(p, 'express'); for (let i = 0; i < 20; i++) await answer(p, [1, 2, 4, 5][i % 4]); await toResults(p); noIssues(p); await p._ctx.close();
+    const p = await newPage(); await start(p, 'quick'); for (let i = 0; i < 21; i++) await answer(p, [1, 2, 4, 5][i % 4]); await toResults(p); noIssues(p); await p._ctx.close();
   });
   await T('« Résultats » avec moins de 3 réponses : message explicatif, puis on peut continuer', async () => {
-    const p = await newPage(); await start(p, 'express'); await ignore(p, 'dk'); await p.click('#stop'); await p.waitForSelector('#b');
+    const p = await newPage(); await start(p, 'quick'); await ignore(p, 'dk'); await p.click('#stop'); await p.waitForSelector('#b');
     ok((await p.textContent('h1')).includes('Pas assez')); await p.click('#b'); await p.waitForSelector('.card3d'); await p._ctx.close();
   });
   await T('Reprise : on quitte, on recharge la page, la partie est proposée et reprend à la même question', async () => {
     const p = await newPage(); await start(p, 'classique'); for (let i = 0; i < 4; i++) await answer(p, 4);
     const before = await p.evaluate(() => ({ i: S.i, ids: S.ids.slice(0, 6) })); await p.click('#quit'); await p.reload(); await p.waitForSelector('#start');
-    ok(await p.isVisible('#resume'), 'bouton reprendre'); ok((await p.textContent('#resume')).includes('4/40'));
+    ok(await p.isVisible('#resume'), 'bouton reprendre'); ok((await p.textContent('#resume')).includes('4/60'));
     await p.click('#resume'); await p.waitForSelector('.card3d'); const after = await p.evaluate(() => ({ i: S.i, ids: S.ids.slice(0, 6) }));
     eq(after.i, before.i); eq(after.ids.join(), before.ids.join()); noIssues(p); await p._ctx.close();
   });
   await T('Reprise aussi proposée depuis l\'écran des modes', async () => {
-    const p = await newPage(); await start(p, 'express'); await answer(p, 4); await p.click('#quit'); await p.click('#start'); ok(await p.isVisible('#resume')); await p._ctx.close();
+    const p = await newPage(); await start(p, 'quick'); await answer(p, 4); await p.click('#quit'); await p.click('#start'); ok(await p.isVisible('#resume')); await p._ctx.close();
   });
 
   group('5. Résultats');
   async function playFull(p, mode, f) { await start(p, mode); const n = await p.evaluate(() => S.ids.length); for (let i = 0; i < n; i++) { const v = f(i); if (typeof v === 'number') await answer(p, v); else await ignore(p, v); } await toResults(p); }
   await T('Écran d\'analyse puis podium de 3 candidats avec avatars, pourcentages animés et carte', async () => {
-    const p = await newPage(); await start(p, 'express'); for (let i = 0; i < 20; i++) await answer(p, [1, 2, 4, 5, 4][i % 5]);
+    const p = await newPage(); await start(p, 'quick'); for (let i = 0; i < 21; i++) await answer(p, [1, 2, 4, 5, 4][i % 5]);
     await p.waitForSelector('.spin'); ok((await p.textContent('body')).includes('Analyse de tes réponses')); await toResults(p);
     eq((await p.$$('.pod')).length, 3); eq((await p.$$('.pod svg.av')).length, 3, 'avatars'); await p.waitForFunction(() => [...document.querySelectorAll('.pc')].every(e => e.textContent === e.getAttribute('data-v') + '%'), null, { timeout: 5000 });
     ok(await p.$('.mapwrap'), 'carte'); ok(await p.$('.me'), 'point Toi'); const dots = (await p.$$('.mapwrap .dot')).length; ok(dots >= 10, 'candidats sur la carte: ' + dots);
@@ -331,7 +343,9 @@ function group(t) { console.log('\n' + t); }
   });
   await T('Deux classements : onglet « Affinité » (chacun sur 100) et onglet « Répartition » (total 100 %)', async () => {
     const p = await newPage(); await playFull(p, 'classique', i => [1, 2, 4, 5, 4, 'fiche', 3][i % 7]);
-    await p.waitForSelector('.tab'); eq((await p.$$('.tab')).length, 2); ok(!(await p.$eval('#pa', e => e.classList.contains('hide'))), 'A visible'); ok(await p.$eval('#pb', e => e.classList.contains('hide')), 'B caché');
+    await p.waitForSelector('.tab'); eq((await p.$$('.tab')).length, 2);
+    const ty = await p.$eval('.tabs', e => e.getBoundingClientRect().top), py = await p.$eval('.podium', e => e.getBoundingClientRect().top); ok(ty < py, 'les onglets doivent être au-dessus du podium'); ok(await p.$eval('.tabs', e => getComputedStyle(e).position === 'sticky'), 'onglets collants');
+    ok(await p.$eval('#pa .podium', e => !!e), 'podium dans l\'onglet 1'); ok(!(await p.$('#pb .podium')), 'pas de podium dans l\'onglet 2'); ok(!(await p.$eval('#pa', e => e.classList.contains('hide'))), 'A visible'); ok(await p.$eval('#pb', e => e.classList.contains('hide')), 'B caché');
     await p.click('#skipanim'); const a = await p.$$eval('#pa .bar .v', e => e.map(x => x.textContent)); ok(a.length === 11, 'barres A'); a.forEach(x => ok(/^(\d+%|–)$/.test(x), 'format ' + x));
     await p.click('.tab[data-p="b"]'); await p.waitForTimeout(300); ok(!(await p.$eval('#pb', e => e.classList.contains('hide'))), 'B visible'); ok(await p.$eval('#pa', e => e.classList.contains('hide')), 'A caché');
     const vals = (await p.$$eval('#pb .shv', e => e.map(x => parseInt(x.textContent)))); eq(vals.reduce((x, y) => x + y, 0), 100, 'somme des parts'); eq(parseInt(await p.textContent('#shtot')), 100, 'total affiché');
@@ -340,12 +354,12 @@ function group(t) { console.log('\n' + t); }
     await p.click('.tab[data-p="a"]'); ok(!(await p.$eval('#pa', e => e.classList.contains('hide')))); noIssues(p); await p._ctx.close();
   });
   await T('Les parts de la répartition correspondent bien aux pourcentages d\'affinité', async () => {
-    const p = await newPage(); await playFull(p, 'express', i => [5, 4, 1, 2][i % 4]); await p.click('#skipanim'); await p.click('.tab[data-p="b"]');
+    const p = await newPage(); await playFull(p, 'quick', i => [5, 4, 1, 2][i % 4]); await p.click('#skipanim'); await p.click('.tab[data-p="b"]');
     const r = await p.evaluate(() => { const R = compute(), sh = computeShares(R.list), tot = R.list.filter(x => x.raw != null).reduce((a, x) => a + x.raw, 0); return sh.every(x => Math.abs(x.share - 100 * x.raw / tot) < 1) && sh.reduce((a, x) => a + x.share, 0) === 100; });
     ok(r); await p._ctx.close();
   });
   await T('« Passer l\'animation » affiche tout de suite les valeurs finales', async () => {
-    const p = await newPage(); await start(p, 'express'); for (let i = 0; i < 20; i++) await answer(p, [1, 4, 5, 2][i % 4]); await p.waitForSelector('#skipanim'); await p.click('#skipanim');
+    const p = await newPage(); await start(p, 'quick'); for (let i = 0; i < 21; i++) await answer(p, [1, 4, 5, 2][i % 4]); await p.waitForSelector('#skipanim'); await p.click('#skipanim');
     const r = await p.$$eval('.pc', e => e.every(x => x.textContent === x.getAttribute('data-v') + '%')); ok(r); const w = await p.$$eval('#pa .bar .t i', e => e.every(x => x.style.width.endsWith('%'))); ok(w); ok(!(await p.$('#skipanim'))); await p._ctx.close();
   });
   await T('Sections de fin : profil par thème, avec le n°1, « Ce qui compte pour toi », « À creuser », révélation, méthode', async () => {
@@ -357,27 +371,27 @@ function group(t) { console.log('\n' + t); }
     const dk = await p.evaluate(() => compute().ign.dk.length); ok(t.includes('À creuser (' + dk + ')')); noIssues(p); await p._ctx.close();
   });
   await T('Tout « neutre » : avertissement d\'égalité, aucun plantage', async () => {
-    const p = await newPage(); await playFull(p, 'express', () => 3); ok((await p.textContent('body')).includes('Toutes tes réponses sont « neutre »')); noIssues(p); await p._ctx.close();
+    const p = await newPage(); await playFull(p, 'quick', () => 3); ok((await p.textContent('body')).includes('Toutes tes réponses sont « neutre »')); noIssues(p); await p._ctx.close();
   });
   await T('Résultat sur peu de réponses : avertissement de fiabilité', async () => {
     const p = await newPage(); await start(p, 'classique'); for (let i = 0; i < 5; i++) await answer(p, 5); await p.click('#stop'); await toResults(p); ok((await p.textContent('body')).includes('seulement')); await p._ctx.close();
   });
   await T('Copier le résultat : message affiché (texte copié ou texte de secours)', async () => {
-    const p = await newPage(); await playFull(p, 'express', i => [5, 1, 4][i % 3]); await p.click('#skipanim'); await p.click('#copy'); await p.waitForTimeout(300);
+    const p = await newPage(); await playFull(p, 'quick', i => [5, 1, 4][i % 3]); await p.click('#skipanim'); await p.click('#copy'); await p.waitForTimeout(300);
     ok((await p.textContent('#cmsg')).length > 3, 'message vide'); await p._ctx.close();
   });
   await T('Continuer à répondre depuis les résultats anticipés, puis Rejouer revient à l\'accueil et efface la sauvegarde', async () => {
-    const p = await newPage(); await start(p, 'express'); for (let i = 0; i < 5; i++) await answer(p, 4); await p.click('#stop'); await toResults(p); await p.click('#skipanim');
+    const p = await newPage(); await start(p, 'quick'); for (let i = 0; i < 5; i++) await answer(p, 4); await p.click('#stop'); await toResults(p); await p.click('#skipanim');
     await p.click('#cont'); await p.waitForSelector('.card3d'); eq(await p.evaluate(() => S.i), 5, 'reprise au même endroit');
     await p.click('#stop'); await toResults(p); await p.click('#skipanim'); await p.click('#again'); await p.waitForSelector('#start'); ok(!(await p.$('#resume')), 'plus de sauvegarde'); noIssues(p); await p._ctx.close();
   });
 
   group('6. Robustesse');
   await T('Stockage navigateur bloqué : la partie va jusqu\'aux résultats sans erreur', async () => {
-    const p = await newPage({ brokenStorage: true }); await playFull(p, 'express', i => [1, 4, 2, 5][i % 4]); noIssues(p); await p._ctx.close();
+    const p = await newPage({ brokenStorage: true }); await playFull(p, 'quick', i => [1, 4, 2, 5][i % 4]); noIssues(p); await p._ctx.close();
   });
   await T('Mouvement réduit : animation raccourcie, valeurs finales affichées', async () => {
-    const p = await newPage({ reduced: true }); await start(p, 'express'); for (let i = 0; i < 20; i++) await answer(p, [5, 1, 4][i % 3]); await toResults(p); await p.waitForTimeout(600);
+    const p = await newPage({ reduced: true }); await start(p, 'quick'); for (let i = 0; i < 21; i++) await answer(p, [5, 1, 4][i % 3]); await toResults(p); await p.waitForTimeout(600);
     ok(await p.$eval('body', e => e.classList.contains('rm'))); ok(await p.$$eval('.pc', e => e.every(x => x.textContent === x.getAttribute('data-v') + '%'))); ok(!(await p.$('#cf')), 'pas de confettis'); noIssues(p); await p._ctx.close();
   });
   await T('Sauvegarde ancienne ou corrompue : l\'accueil se charge quand même', async () => {
@@ -389,7 +403,7 @@ function group(t) { console.log('\n' + t); }
   });
   await T('Parties aléatoires (fuzz) : 18 parties complètes, tous modes et toutes réponses, sans erreur, répartition = 100', async () => {
     for (let g = 0; g < 18; g++) {
-      const p = await newPage(); const mode = ['express', 'classique', 'complet'][g % 3]; await start(p, mode);
+      const p = await newPage(); const mode = ['quick', 'classique', 'complet'][g % 3]; await start(p, mode);
       await p.evaluate(() => { const opts = ['.ab[data-v="1"]', '.ab[data-v="2"]', '.ab[data-v="3"]', '.ab[data-v="4"]', '.ab[data-v="5"]', '.ig[data-k="fiche"]', '.ig[data-k="nc"]', '.ig[data-k="dk"]'];
         let guard = 0; while (guard++ < 300) { const go = document.getElementById('go'); if (go) { go.click(); continue; } if (!document.getElementById('card')) break; if (Math.random() < .15) document.getElementById('imp').click(); document.querySelector(opts[Math.floor(Math.random() * opts.length)]).click(); } });
       await p.waitForSelector('.podium,#b', { timeout: 9000 });
@@ -402,12 +416,12 @@ function group(t) { console.log('\n' + t); }
   for (const [w, h] of [[320, 568], [360, 740], [390, 844], [430, 932], [768, 1024]]) {
     await T('Largeur ' + w + ' : accueil, modes, carte (recto/verso), pause, résultats (2 onglets)', async () => {
       const p = await newPage({ w, h }); const overflow = async (label) => { const o = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); ok(o <= 1, label + ' : débordement de ' + o + ' px'); };
-      await overflow('accueil'); await p.click('#start'); await overflow('modes'); await p.click('.mode[data-m="express"]'); await p.waitForSelector('.card3d'); await overflow('carte');
+      await overflow('accueil'); await p.click('#start'); await overflow('modes'); await p.click('.mode[data-m="classique"]'); await p.waitForSelector('.card3d'); await overflow('carte');
       const small = await p.$$eval('.ab,.ig,#imp,#prev', e => e.map(x => { const r = x.getBoundingClientRect(); return [r.width, r.height]; })); small.forEach(s => ok(s[0] >= 40 && s[1] >= 36, 'bouton trop petit ' + s));
       const clipped = await p.$$eval('.ab,.ig', e => e.filter(x => x.scrollWidth > x.clientWidth + 2).length); eq(clipped, 0, 'texte de bouton coupé');
       const frontOverflow = await p.$eval('.face.front', e => e.scrollHeight - e.clientHeight); ok(frontOverflow <= 2, 'le recto de la carte déborde de ' + frontOverflow + ' px');
       await p.click('#card'); await p.waitForTimeout(700); await overflow('verso'); for (let i = 0; i < 10; i++) { if (await p.$('#go')) break; if (i === 0) await p.click('#card'); await answer(p, 4); if (await p.$('#go')) break; }
-      for (let i = 0; i < 20; i++) { if (await p.$('.podium,.spin')) break; if (await p.$('#go')) await p.click('#go'); else await p.click('.ab[data-v="' + [1, 4, 5, 2][i % 4] + '"]'); }
+      for (let i = 0; i < 12; i++) { if (await p.$('#go')) await p.click('#go'); else await p.click('.ab[data-v="' + [1, 4, 5, 2][i % 4] + '"]'); } await p.click('#stop');
       await toResults(p); await p.click('#skipanim'); await overflow('résultats A'); await p.click('.tab[data-p="b"]'); await p.waitForTimeout(300); await overflow('résultats B'); noIssues(p); await p._ctx.close();
     });
   }

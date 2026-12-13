@@ -155,6 +155,7 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .ign .ig{flex:1;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:11px 3px;font-size:11.5px;font-family:inherit;cursor:pointer;line-height:1.15}
 .ign .ig.on{background:var(--acc2);color:#0e1424;border-color:var(--acc2);font-weight:700}
 .tabs{display:flex;gap:6px;margin:8px 0}
+.tabs.sticky{position:sticky;top:0;z-index:20;background:var(--bg);padding:8px 0;margin:4px 0 6px}
 .tab{flex:1;background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:12px;padding:10px 6px;font-size:13px;font-family:inherit;font-weight:600;cursor:pointer}
 .tab.on{background:var(--acc);border-color:var(--acc);color:#0e1424}
 .hide{display:none !important}
@@ -278,6 +279,17 @@ var Q = [
  ,{t:"pa",q:"Baisser la TVA sur l'énergie et les carburants (par exemple à 5,5 %).",p:"LP",c:""},
  {t:"so",q:"Interdire l'accès aux réseaux sociaux avant 15 ans.",p:"AT",c:""},
  {t:"eco",q:"Instaurer un impôt minimum de 2 % par an sur les patrimoines dépassant 100 millions d'euros.",p:"ME RO GL TO",c:"PH AT RE LI ZE"}
+ ,{t:"rs",q:"Indexer chaque année toutes les pensions de retraite sur l'inflation.",p:"LP ME RO GL",c:""},
+ {t:"rs",q:"Renforcer fortement la lutte contre la fraude sociale (contrôles, croisement de fichiers, sanctions).",p:"LP ZE RE LI PH AT",c:""},
+ {t:"sa",q:"Interdire les dépassements d'honoraires des médecins.",p:"ME RO",c:""},
+ {t:"sa",q:"Rembourser intégralement les soins dentaires, les lunettes et les appareils auditifs.",p:"ME RO GL TO",c:""},
+ {t:"sa",q:"Former beaucoup plus de médecins (davantage de places en études de médecine).",p:"ME RO GL TO LP",c:""},
+ {t:"sa",q:"Taxer davantage les produits ultra-transformés et très sucrés.",p:"TO",c:""},
+ {t:"de",q:"Envoyer des soldats français en Ukraine après un cessez-le-feu pour garantir la paix.",p:"PH AT GL",c:"LP ME ZE"},
+ {t:"de",q:"Quitter l'OTAN.",p:"ME",c:"PH LI TO GL AT RE LP"},
+ {t:"de",q:"Acheter en priorité des armes fabriquées en Europe.",p:"GL TO PH AT",c:""},
+ {t:"in",q:"Supprimer l'article 49.3 de la Constitution.",p:"ME GL TO RO",c:"AT"},
+ {t:"in",q:"Rendre le parquet indépendant du gouvernement.",p:"GL TO ME",c:""}
 ];
 Q.forEach(function(x,i){ x.id=i; x.P=x.p?x.p.split(" "):[]; x.C=x.c?x.c.split(" "):[]; });
 /* Infos neutres par proposition, dans le même ordre que Q : [contexte, argument des partisans, argument des opposants] */
@@ -361,7 +373,18 @@ var INFO = [
 ["Une association peut être dissoute par décret en Conseil des ministres ; la loi de 2021 a renforcé ces outils.","Cela permettrait de lutter plus vite contre les associations qui prônent la haine ou le séparatisme.","Des procédures trop rapides risqueraient de limiter la liberté d'association."],
 ["Le taux normal de TVA est de 20 % ; un taux réduit de 5,5 % s'applique par exemple aux produits alimentaires.","Cela réduirait vite la facture des ménages et des travailleurs qui roulent beaucoup.","Cela coûterait des milliards à l'État et encouragerait la consommation d'énergies fossiles."],
 ["Plusieurs pays réfléchissent à limiter les réseaux sociaux pour les mineurs ; l'Australie l'a fait en 2025 pour les moins de 16 ans.","Cela protégerait les jeunes du harcèlement, des contenus violents et de l'addiction aux écrans.","Une interdiction est difficile à faire respecter et pose des questions de vie privée (vérification d'âge) et de libertés."],
-["Idée portée par l'économiste Gabriel Zucman et débattue au Parlement en 2025.","Les plus grandes fortunes paient proportionnellement peu d'impôt ; un plancher rétablirait l'équité.","Elle risquerait de provoquer des départs de contribuables et de capitaux, et sa mise en œuvre est complexe (valeur des entreprises non cotées)."]
+["Idée portée par l'économiste Gabriel Zucman et débattue au Parlement en 2025.","Les plus grandes fortunes paient proportionnellement peu d'impôt ; un plancher rétablirait l'équité.","Elle risquerait de provoquer des départs de contribuables et de capitaux, et sa mise en œuvre est complexe (valeur des entreprises non cotées)."],
+["Les pensions de base sont en principe revalorisées chaque année selon l'inflation ; un gel de cette revalorisation a été proposé comme source d'économies.","Cela protège le pouvoir d'achat des retraités face à la hausse des prix.","Cela pèse sur les finances publiques et sur les actifs qui financent les pensions."],
+["La fraude sociale (aux prestations) et la fraude fiscale (aux impôts) sont deux sujets distincts, aux montants différents.","Chaque euro détourné est payé par les autres : lutter contre la fraude renforce la confiance dans le système.","Des contrôles trop intrusifs risquent de pénaliser des allocataires de bonne foi, et la fraude fiscale serait aussi un gisement à combattre."],
+["Certains médecins spécialistes facturent au-delà du tarif de la Sécurité sociale ; la différence est en partie remboursée par les mutuelles.","Cela garantirait l'accès aux soins sans surcoût, quel que soit le revenu.","Cela pourrait pousser des spécialistes à quitter le secteur ou à réduire leur activité, et allonger les délais."],
+["Un dispositif « 100 % santé » existe depuis 2021 pour certains équipements, avec une liste limitée.","Se soigner les dents, les yeux et les oreilles ne devrait pas dépendre de ses moyens.","Le coût serait élevé pour la Sécurité sociale et pourrait faire monter les prix des équipements."],
+["Le numerus clausus a été supprimé en 2020 ; les places sont désormais fixées par les universités et les ARS.","Plus de médecins formés réduirait les déserts médicaux à moyen terme.","Former prend plus de dix ans, et le problème vient aussi de la répartition et de l'attractivité du métier."],
+["Une taxe sur les boissons sucrées existe déjà en France depuis 2012.","Cela inciterait à mieux manger et financerait la prévention en santé.","Cela pèse surtout sur les ménages modestes, pour un effet incertain sur la santé."],
+["Une « coalition des volontaires » de pays européens, dont la France, a évoqué l'envoi de forces pour garantir un éventuel cessez-le-feu.","Une garantie de sécurité crédible dissuaderait une nouvelle attaque russe.","Cela risquerait d'entraîner la France dans une escalade directe avec la Russie."],
+["La France est membre fondateur de l'OTAN depuis 1949 ; elle a quitté son commandement intégré en 1966 avant d'y revenir en 2009.","La France retrouverait une pleine indépendance de décision face aux États-Unis.","L'OTAN garantit la défense collective ; la quitter isolerait la France et affaiblirait l'Europe."],
+["Une part importante des équipements achetés par des pays européens vient de fournisseurs américains.","Cela renforcerait l'industrie et l'indépendance militaire européennes.","Cela peut coûter plus cher ou retarder des achats urgents quand l'offre européenne manque."],
+["L'article 49.3 permet au gouvernement de faire adopter un texte sans vote des députés, sauf motion de censure.","Les lois doivent être votées par les députés : le 49.3 contourne le débat et le vote.","Sans 49.3, il est plus difficile de faire adopter un budget sans majorité claire, avec un risque de blocage."],
+["Les procureurs sont placés sous l'autorité hiérarchique du ministre de la Justice.","Cela renforcerait la confiance dans la justice en la protégeant des pressions politiques.","Cela retirerait au gouvernement la possibilité de conduire une politique pénale devant les électeurs."]
 ];
 if(INFO.length!==Q.length){ console.error("INFO/Q mismatch", INFO.length, Q.length); }
 Q.forEach(function(x,i){ var f=INFO[i]||[]; x.i=f[0]||""; x.a=f[1]||""; x.b=f[2]||""; });
@@ -448,12 +471,23 @@ var EXPL = [
 "Une association peut être fermée par le gouvernement. Il s'agit de simplifier cette procédure pour celles accusées de promouvoir un islam radical.",
 "La TVA est la taxe incluse dans le prix de ce que l'on achète. Le taux normal est de 20 % ; il s'agirait de passer à 5,5 % sur l'énergie et les carburants.",
 "Empêcher les enfants de créer un compte sur TikTok, Instagram, Snapchat, etc. avant 15 ans, avec une vérification d'âge.",
-"Un impôt minimum de 2 % par an sur la fortune des très riches (au-delà d'environ 100 millions d'euros de patrimoine), quel que soit leur montage fiscal."
+"Un impôt minimum de 2 % par an sur la fortune des très riches (au-delà d'environ 100 millions d'euros de patrimoine), quel que soit leur montage fiscal.",
+"À chaque hausse des prix, les pensions augmenteraient du même pourcentage, pour que les retraités ne perdent pas de pouvoir d'achat.",
+"Faire plus de vérifications sur les aides versées (RSA, allocations, arrêts maladie…), croiser les fichiers administratifs et sanctionner plus durement les fraudeurs.",
+"Un « dépassement d'honoraires » est la partie du prix d'une consultation qui dépasse le tarif de la Sécurité sociale. Il serait interdit.",
+"Aujourd'hui ces soins sont remboursés en grande partie par les mutuelles et il reste souvent une somme à payer. Ici, tout serait pris en charge.",
+"Augmenter le nombre d'étudiants admis en médecine pour avoir davantage de médecins dans dix ans.",
+"Ajouter une taxe sur certains aliments industriels (sodas, plats préparés, snacks) pour réduire leur consommation.",
+"Une fois les combats arrêtés, des troupes françaises et européennes seraient stationnées en Ukraine pour empêcher une reprise de la guerre.",
+"L'OTAN est l'alliance militaire entre pays occidentaux. Quitter l'OTAN, c'est sortir complètement de cette alliance (et pas seulement de son commandement commun).",
+"Quand la France et ses voisins achètent des avions, des missiles ou des chars, ils choisiraient d'abord des fabricants européens.",
+"Aujourd'hui, le gouvernement peut décider qu'une loi est adoptée sans vote, sauf si les députés le renversent. Cette possibilité serait supprimée.",
+"Les procureurs, qui décident des poursuites, dépendent aujourd'hui du ministre de la Justice. La proposition les rendrait indépendants du pouvoir politique."
 ];
 var TAGS = [[-1,0],[1,0],[1,0],[-1,0],[-1,0],[1,0],[1,0],[-1,0],[-1,0],[-1,0],[1,0],[-1,0],[-1,0],[1,0],[1,0],[-1,0],[-1,0],[-1,0],[1,0],[1,0],[1,0],[1,0],[-1,0],
  [0,1],[0,1],[0,-1],[0,1],[0,1],[0,0.5],[0,1],[0,1],[0,1],[0,0.5],[0,1],[0,1],[0,1],[0,-0.5],[0,1],[0,1],[0,0],
  [0,0],[0,0],[0,0.5],[0,0.5],[0,0.5],[-1,0],[1,0],[-1,0],[0.5,0],[-1,0],[-1,0],[-1,0],[0.5,0],[0,1],[-1,0],[0,0.5],[1,0.5],[-1,0],
- [0,0],[0,0],[0,1],[0,-1],[0,1],[0,1],[0,0.5],[0,1],[0,-0.5],[0,0],[0,0],[0,0],[0,0],[1,0],[0,-1],[0,1],[0,-1],[0,-1],[0,1],[0.5,0],[0,0.5],[-1,0]];
+ [0,0],[0,0],[0,1],[0,-1],[0,1],[0,1],[0,0.5],[0,1],[0,-0.5],[0,0],[0,0],[0,0],[0,0],[1,0],[0,-1],[0,1],[0,-1],[0,-1],[0,1],[0.5,0],[0,0.5],[-1,0],[-0.5,0],[0,0.5],[-1,0],[-1,0],[0,0],[-0.5,0],[0,0],[0,0],[0,-0.5],[0,0],[0,-0.5]];
 if(EXPL.length!==Q.length||TAGS.length!==Q.length){ console.error("EXPL/TAGS mismatch",EXPL.length,TAGS.length,Q.length); }
 Q.forEach(function(x,i){ x.e=EXPL[i]||""; x.tx=(TAGS[i]||[0,0])[0]; x.ty=(TAGS[i]||[0,0])[1]; });
 
@@ -463,10 +497,9 @@ var KINDS = {fiche:"je m'en fiche",nc:"ne me concerne pas",dk:"je ne sais pas"};
 var REDUCED = false; try{ REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
 if(REDUCED) document.body.classList.add("rm");
 var MODES = [
-  {id:"express",n:"Express",d:"20 propositions, tous thèmes mélangés",k:20,dur:"≈ 4 min",ic:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'},
-  {id:"classique",n:"Classique",d:"40 propositions, tous thèmes mélangés",k:40,dur:"≈ 8 min",ic:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'},
-  {id:"complet",n:"Complet",d:"60 propositions, tous thèmes mélangés",k:60,dur:"≈ 12 min",ic:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'},
-  {id:"theme",n:"Thématique",d:"Tu choisis 1 à 3 thèmes",k:0,dur:"à ta carte",ic:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/>'}
+  {id:"classique",n:"Classique",d:"60 propositions, 5 par thème, mélangées",k:60,dur:"≈ 12 min",ic:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'},
+  {id:"complet",n:"Complet",d:"Les "+Q.length+" propositions, tous thèmes",k:Q.length,dur:"≈ "+Math.round(Q.length/5)+" min",ic:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'},
+  {id:"theme",n:"Thématique",d:"1 à 3 thèmes, toutes leurs propositions",k:0,dur:"à ta carte",ic:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/>'}
 ];
 var S = null; var KEY="boussole2027_v2"; var TIMERS=[];
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
@@ -624,7 +657,7 @@ function chooseMode(id){
 function screenThemes(){
   var sel=[], counts={}; Q.forEach(function(x){counts[x.t]=(counts[x.t]||0)+1;});
   h('<div class="fade"><div class="nav">'+LOGO+'<div class="brand">Boussole 2027<small>Mode thématique</small></div></div>'+
-    '<h1>Choisis 1 à 3 thèmes</h1><p class="mut">Tu répondras à toutes les propositions de ces thèmes.</p><div class="chips" id="chips">'+
+    '<h1>Choisis 1 à 3 thèmes</h1><p class="mut">Tu répondras à toutes les propositions de ces thèmes (au moins 5 par thème).</p><div class="chips" id="chips">'+
     Object.keys(THEMES).map(function(k){return '<button class="chip" data-t="'+k+'">'+THEMES[k]+' <span class="mut">('+counts[k]+')</span></button>';}).join('')+
     '</div><button class="btn" id="go" disabled>Lancer</button><button class="btn ghost" id="back">← Retour</button></div>');
   document.getElementById("back").onclick=screenModes;
@@ -724,10 +757,20 @@ function renderResults(R,early){
   html+='<div class="nav">'+LOGO+'<div class="brand">Tes résultats<small>Boussole 2027</small></div><button class="iconbtn" id="skipanim" style="margin-left:auto">⏩ Passer l\'animation</button></div>';
   if(early||answered<15){ html+='<div class="warn">⚠️ Résultat basé sur seulement <b>'+answered+'</b> réponse'+(answered>1?'s':'')+' exprimée'+(answered>1?'s':'')+'. Plus tu réponds, plus c\'est fiable.</div>'; }
   if(R.strong===0){ html+='<div class="warn" style="margin-top:8px">😐 Toutes tes réponses sont « neutre » : aucun candidat ne se distingue, les scores sont à égalité.</div>'; }
-  // podium
+  // onglets en haut : 1) classement par affinité (podium + barres)  2) répartition (total 100 %)
   var pd={0:1700,1:900,2:200};
-  html+='<h2 style="margin-top:14px">🏆 Ton top 3</h2><div class="podium">'+top.map(function(x,i){
+  var podiumHtml='<h2 style="margin-top:6px">🏆 Ton top 3</h2><div class="podium">'+top.map(function(x,i){
     return '<div class="pod r'+(i+1)+'" style="animation-delay:'+pd[i]+'ms"><span class="m">'+medals[i]+'</span>'+avatar(x.id,i===0?60:52)+'<div><div class="nm">'+CANDS[x.id].n+'</div><div class="small mut">'+CANDS[x.id].p+' · '+x.n+' positions</div></div><div class="pc" data-v="'+x.pct+'" data-d="'+(pd[i]+300)+'">0%</div></div>';}).join('')+'</div>';
+  var shares=computeShares(list);
+  var barsHtml='<h2>📊 Classement complet</h2><div class="card"><p class="small mut" style="margin-top:0">Chaque candidat est noté sur 100 selon ton accord avec ses propositions : plusieurs peuvent avoir un score élevé.</p>'+list.map(function(x,i){
+    if(x.pct==null) return '<div class="bar low"><span class="l">'+CANDS[x.id].n+'</span><span class="t"></span><span class="v">–</span></div>';
+    return '<div class="bar'+(x.ok?'':' low')+'">'+avatar(x.id,24)+'<span class="l" style="width:34%">'+CANDS[x.id].n+'</span><span class="t"><i data-w="'+x.pct+'"></i></span><span class="v">'+x.pct+'%</span></div>';
+  }).join('')+'<p class="small mut">Fiabilité selon le nombre de positions comparées : 🟢 ≥15 · 🟡 8–14 · 🟠 &lt;8. Les candidats grisés ont trop peu de positions documentées sur tes réponses pour entrer dans le top 3.</p>'+
+   '<table style="margin-top:6px"><tr><th>Candidat</th><th>Parti</th><th>Fiabilité</th></tr>'+list.map(function(x){return '<tr><td>'+CANDS[x.id].n+'</td><td>'+CANDS[x.id].p+'</td><td>'+reliab(x.n)+' ('+x.n+')</td></tr>';}).join('')+'</table></div>';
+  var shareHtml='<h2>🍩 Répartition de ton affinité</h2><div class="card"><p class="small mut" style="margin-top:0">Ton affinité est répartie entre tous les candidats : le total fait toujours <b>100 %</b>. Plus la part est grande, plus le candidat est proche de toi par rapport aux autres.</p>'+
+   (shares.length&&shares[0].share>0?donut(shares)+'<div id="shl">'+shares.map(function(x){return '<div class="bar'+(x.ok?'':' low')+'">'+avatar(x.id,24)+'<span class="l" style="width:34%">'+CANDS[x.id].n+(x.ok?'':' ⚠️')+'</span><span class="t"><i data-w="'+Math.min(100,x.share*2.2)+'" style="background:hsl('+candHue(x.id)+',60%,52%)"></i></span><span class="v shv">'+x.share+'%</span></div>';}).join('')+'</div><p class="small mut">Total : <b id="shtot">'+shares.reduce(function(a,x){return a+x.share;},0)+'</b> %. ⚠️ = peu de positions documentées sur tes réponses : la part est moins fiable.</p>':'<p class="mut">Aucun candidat ne partage tes idées sur ces propositions : pas de répartition possible.</p>')+'</div>';
+  html+='<div class="tabs sticky"><button class="tab on" data-p="a">🏆 Classement</button><button class="tab" data-p="b">🍩 Répartition 100 %</button></div>'+
+    '<div id="pa">'+podiumHtml+barsHtml+'</div><div id="pb" class="hide">'+shareHtml+'</div>';
   var T=2700, st=function(){ T+=250; return T; };
   // carte
   html+='<div class="rv" style="animation-delay:'+st()+'ms"><h2>🧭 Où tu te situes</h2>';
@@ -753,17 +796,6 @@ function renderResults(R,early){
       '<p class="small mut">Position indicative, déduite de tes réponses aux propositions qui touchent à l\'économie (axe horizontal) et aux valeurs, à la sécurité et à la souveraineté (axe vertical). Les candidats sont placés d\'après leurs positions documentées sur ces mêmes propositions. Ce n\'est ni un « classement gauche-droite » officiel, ni un jugement.</p></div>';
   }
   html+='</div>';
-  // classements (2 vues)
-  var shares=computeShares(list);
-  html+='<div class="rv" style="animation-delay:'+st()+'ms"><h2>📊 Classements</h2>'+
-    '<div class="tabs"><button class="tab on" data-p="a">Affinité par candidat</button><button class="tab" data-p="b">Répartition · total 100 %</button></div>'+
-    '<div id="pa" class="card"><p class="small mut" style="margin-top:0">Chaque candidat est noté sur 100 selon ton accord avec ses propositions : plusieurs peuvent avoir un score élevé.</p>'+list.map(function(x,i){
-    if(x.pct==null) return '<div class="bar low"><span class="l">'+CANDS[x.id].n+'</span><span class="t"></span><span class="v">–</span></div>';
-    return '<div class="bar'+(x.ok?'':' low')+'">'+avatar(x.id,24)+'<span class="l" style="width:34%">'+CANDS[x.id].n+'</span><span class="t"><i data-w="'+x.pct+'"></i></span><span class="v">'+x.pct+'%</span></div>';
-  }).join('')+'<p class="small mut">Fiabilité selon le nombre de positions comparées : 🟢 ≥15 · 🟡 8–14 · 🟠 &lt;8. Les candidats grisés ont trop peu de positions documentées sur tes réponses pour entrer dans le top 3.</p>'+
-   '<table style="margin-top:6px"><tr><th>Candidat</th><th>Parti</th><th>Fiabilité</th></tr>'+list.map(function(x){return '<tr><td>'+CANDS[x.id].n+'</td><td>'+CANDS[x.id].p+'</td><td>'+reliab(x.n)+' ('+x.n+')</td></tr>';}).join('')+'</table></div>'+
-   '<div id="pb" class="card hide"><p class="small mut" style="margin-top:0">Ton affinité est répartie entre tous les candidats : le total fait toujours <b>100 %</b>. Plus la part est grande, plus le candidat est proche de toi par rapport aux autres.</p>'+
-   (shares.length&&shares[0].share>0?donut(shares)+'<div id="shl">'+shares.map(function(x){return '<div class="bar'+(x.ok?'':' low')+'">'+avatar(x.id,24)+'<span class="l" style="width:34%">'+CANDS[x.id].n+(x.ok?'':' ⚠️')+'</span><span class="t"><i data-w="'+Math.min(100,x.share*2.2)+'" style="background:hsl('+candHue(x.id)+',60%,52%)"></i></span><span class="v shv">'+x.share+'%</span></div>';}).join('')+'</div><p class="small mut">Total : <b id="shtot">'+shares.reduce(function(a,x){return a+x.share;},0)+'</b> %. ⚠️ = peu de positions documentées sur tes réponses : la part est moins fiable.</p>':'<p class="mut">Aucun candidat ne partage tes idées sur ces propositions : pas de répartition possible.</p>')+'</div></div>';
   // thèmes + alignement
   if(top.length){
     var themesUsed={}; S.ids.forEach(function(id){ var r=S.ans[id]; if(r&&!kindOf(r)&&r.a!=null) themesUsed[Q[id].t]=1; });
