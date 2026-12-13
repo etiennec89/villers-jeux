@@ -12,7 +12,8 @@ const PEOPLE = [
   ["anatole", "Anatole", "#ef233c"], ["aurelien", "Aurélien", "#8ac926"], ["lucie", "Lucie", "#ffca3a"], ["cyprien", "Cyprien", "#6a4c93"],
   ["guillaume", "Guillaume", "#1982c4"], ["ihab", "Ihab", "#ff924c"], ["benoit", "Benoît", "#52b788"], ["simon", "Simon", "#c9184a"],
   ["theophane", "Théophane", "#4361ee"], ["alix", "Alix", "#f72585"], ["ranto", "Ranto", "#06d6a0"],
-  ["dorian", "Dorian", "#bc6c25"], ["guillaumep", "Guillaume P.", "#588157"], ["malcolm", "Malcolm", "#e9c46a"], ["calvin", "Calvin", "#b6e000"]
+  ["dorian", "Dorian", "#bc6c25"], ["guillaumep", "Guillaume P.", "#588157"], ["malcolm", "Malcolm", "#e9c46a"],
+  ["melissa", "Mélissa", "#c08552"], ["julie", "Julie", "#7b2d3b"], ["jerome", "Jérôme", "#2d6a4f"], ["noa", "Noa", "#3d3d3d"], ["pierre", "Pierre", "#7aa6d8"], ["nanny", "Nanny", "#2e7d4f"], ["tatankoko", "Tata Nkoko", "#8fa6c9"], ["cesar", "César", "#e3b21f"], ["calvin", "Calvin", "#b6e000"]
 ].map(([id, name, color]) => ({ id, name, color, img: "persos/" + id + ".webp" }));
 const PBY = Object.fromEntries(PEOPLE.map((p) => [p.id, p]));
 // garage (esthétique) : carrosserie, roues, aile de vol
