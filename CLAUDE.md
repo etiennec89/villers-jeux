@@ -1,0 +1,56 @@
+# Villers Jeux — notes pour Claude Code
+
+Jeux web d'Etienne pour ses amis à Villers-sur-Mer. L'écran télé (ou l'ordi) affiche le jeu ; chaque joueur se sert de son téléphone comme manette (lien / QR code). Hébergé sur GitHub Pages (`etiennec89/villers-jeux`, branche `main`), salles en ligne via Supabase Realtime + WebRTC.
+
+Répondre en **français**.
+
+## Règles d'Etienne (à respecter à chaque changement)
+
+- Poser les questions sous forme de **choix**. Quand la demande est claire, **tout finir et publier** sans revenir demander une validation.
+- **Tester soi-même** avant de livrer, et montrer des captures (personnages, circuits, manette).
+- **Personnages et décors originaux uniquement** (pas de personnages ou marques existants).
+- Sons **pas forts**.
+- Kart : la caméra montre **toujours** le kart ; **aucun mur ne coupe la piste** ; une course dure **2 min 30 à 3 min 30**.
+- **Ne rien acheter**, aucune API payante.
+- **Garder** le dépôt GitHub, Supabase et l'adresse du lien / QR code.
+- `kart/config.js` et `atelier/config.js` contiennent la vraie config Supabase : **les garder tels quels dans le dépôt**. Pour tester en local sans Supabase, utiliser une copie où le fichier vaut `window.CONFIG={};` (mode local par BroadcastChannel).
+- Commits en français, puis `git push origin main` (GitHub Pages republie tout seul).
+
+## Structure
+
+| Dossier | Contenu |
+|---|---|
+| `index.html` | Menu d'accueil des jeux (tuiles, clavier) |
+| `kart/` | **Villers Kart** : `jeu.js` (écran télé, circuits, course), `manette.html` (téléphone), `pilots.js` (pilotes 3D), `galeries.js` (tunnels, salles), `music.js`, `persos/` (portraits .webp), `pilotes/` (modèles .glb), `vendor/` (Three.js r160) |
+| `atelier/` | **L'Atelier de Villers** : `index.html` (écran), `joueur.html` (téléphone), `persos/` (portraits plus petits) |
+| `boum/` | **Villers Boum !** (bomberman, contribution d'Aurel) : voir `REPRISE.md` et `boum/outils/` ; `npm test` (43 tests) |
+| `commun/` | `net2.js` (réseau v2 : canal rapide « d » + canal fiable « c », préfixes `villerskart-` / `atelier-`), `menu.js` (bouton Menu des jeux) |
+| `outils/` | Outils de fabrication des pilotes 3D, tests du kart et maquettes : voir `outils/README.md` |
+
+Boum réutilise sans copie `kart/vendor/`, `kart/config.js`, `kart/music.js`, `kart/persos/`, `kart/pilotes/` et `kart/pilots.js`.
+
+## Ajouter un personnage (ami)
+
+Liste des personnages, à garder dans le même ordre partout :
+1. `kart/jeu.js` → tableau `PEOPLE` : `["id", "Nom", "#couleur"]`
+2. `kart/manette.html` → `PEOPLE` : `["id","Nom"]`
+3. `atelier/index.html` et `atelier/joueur.html` → `PEOPLE`
+4. `boum/amis.js` → `AMIS`
+5. `kart/pilots.js` → ensemble `PILOTS` (sinon pas de modèle 3D, seulement le portrait)
+
+Fichiers : `kart/persos/<id>.webp` (buste détouré 622×680), `atelier/persos/<id>.webp` (311×340), `kart/pilotes/<id>.glb` (modèle 3D compressé meshopt). Fabrication du modèle : `outils/pilotes/` (Blender + visage MediaPipe).
+
+Pilotes actuels : 34 (Astrid … Christelle, plus Calvin le robot). César est un bébé (proportions de bébé, barboteuse jaune).
+
+## Tester
+
+- Serveur local à la racine : `python -m http.server 8765` puis `http://localhost:8765` (avec une config vide pour le mode local).
+- **Tests rapides** quand on ajoute seulement des personnages ou qu'on touche à la manette : `outils/tests-kart/kquick.sh id1,id2,...` (manette + course, pilotes en jeu, Boum debout/marche + `npm test`, atelier), en parallèle, ~1 min 30.
+- **Tests complets** seulement quand on touche aux circuits ou aux règles : caméra (`kt52`), incohérences (`kt58`), balayage géométrique (`kt80`), pilotes test par voie (`kt81`), durée des 12 courses (`kt2`), volume (`kt65`).
+- Crochets de test dans le jeu : `VK_want`, `VK_kb`, `VK_start`, `VK_sim(secondes)`, `VK.aerial` (caméra forcée), `VK_lanes`.
+
+## En attente / idées
+
+- Branche `origin/ccr-66cf7d48-g6ons5` (**Boussole**, d'un ami) : pas fusionnée.
+- Idée **style Lego** (personnages, circuits en tuiles, éditeur de circuits) et **map de Villers-sur-Mer** : maquettes dans `outils/maquettes/` (`maquette.html?v=perso|circuit|villers|detail|rue`, `rue2.html` = place de l'Église refaite d'après une photo Street View, caméra calée sur la photo).
+- Etienne a des planches face/profil/dos (PDF) de Théo, Antoine, Clément et Christelle, gardées de côté pour plus tard.
