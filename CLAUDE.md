@@ -40,7 +40,7 @@ Liste des personnages, à garder dans le même ordre partout :
 
 Fichiers : `kart/persos/<id>.webp` (buste détouré 622×680), `atelier/persos/<id>.webp` (311×340), `kart/pilotes/<id>.glb` (modèle 3D compressé meshopt). Fabrication du modèle : `outils/pilotes/` (Blender + visage MediaPipe).
 
-Pilotes actuels : 34 (Astrid … Christelle, plus Calvin le robot). César est un bébé (proportions de bébé, barboteuse jaune).
+35 personnages (Astrid … Christelle, plus Calvin le robot). César est un bébé (proportions de bébé, barboteuse jaune).
 
 ## Tester
 
