@@ -16,10 +16,11 @@ export const C = {
 const MATS = new Map();
 export function legoMat(color, o) {
   o = o || {};
-  const k = color + "|" + (o.t || 0) + "|" + (o.m || 0) + "|" + (o.ds ? 1 : 0) + "|" + (o.glow ? 1 : 0);
+  const k = color + "|" + (o.t || 0) + "|" + (o.m || 0) + "|" + (o.ds ? 1 : 0) + "|" + (o.glow ? 1 : 0) + "|" + (o.phys ? 1 : 0);
   let m = MATS.get(k);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color, roughness: o.t ? 0.12 : (o.m ? 0.35 : 0.3), metalness: o.m || 0, transparent: !!o.t, opacity: o.t || 1, side: o.ds ? THREE.DoubleSide : THREE.FrontSide });
+    const P = { color, roughness: o.t ? 0.12 : (o.m ? 0.35 : 0.3), metalness: o.m || 0, transparent: !!o.t, opacity: o.t || 1, side: o.ds ? THREE.DoubleSide : THREE.FrontSide };
+    m = o.phys ? new THREE.MeshPhysicalMaterial(Object.assign(P, { roughness: o.m ? 0.28 : 0.22, clearcoat: 1, clearcoatRoughness: 0.08 })) : new THREE.MeshStandardMaterial(P);
     if (o.glow) { m.emissive = new THREE.Color(color); m.emissiveIntensity = 0.55; }
     MATS.set(k, m);
   }
@@ -38,7 +39,7 @@ export class Lego {
     if (g.index) g = g.toNonIndexed();
     for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(k)) g.deleteAttribute(k);
     g.clearGroups();
-    const key = color + "|" + (o.t || 0) + "|" + (o.m || 0) + "|" + (o.ds ? 1 : 0) + "|" + (o.glow ? 1 : 0) + "|" + (o.noedge ? 1 : 0);
+    const key = color + "|" + (o.t || 0) + "|" + (o.m || 0) + "|" + (o.ds ? 1 : 0) + "|" + (o.glow ? 1 : 0) + "|" + (o.noedge ? 1 : 0) + "|" + (o.phys ? 1 : 0);
     let e = this.groups.get(key); if (!e) this.groups.set(key, e = { color, o, geos: [] });
     e.geos.push(g);
   }
@@ -142,6 +143,34 @@ function faceTex() {
 }
 
 /** figurine LEGO assise (regarde vers +x), origine = dessous du bassin. o : haut, bas, casque, peau, mains = point {x,y,z} du volant */
+/** tête LEGO commune : visage, lunettes, cheveux (boucles | longs | casque | court) ; yc = hauteur du centre de la tête */
+function teteLego(grp, o, yc) {
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.625, 0.625, 0.95, 20, 1, true, Math.PI / 2 - 0.85, 1.7), new THREE.MeshStandardMaterial({ map: faceTex(), transparent: true, roughness: 0.4 }));
+  face.position.y = yc; grp.add(face);
+  const hb = new Lego({ edges: false });
+  if (o.lunettes) { [-1, 1].forEach((s) => hb.put(new THREE.TorusGeometry(0.21, 0.035, 6, 16), C.noir, 0.66, yc + 0.1, s * 0.27, 0, Math.PI / 2, 0, 1, 1, 1)); hb.deco(0.66, yc + 0.1, 0, 0.04, 0.04, 0.2, C.noir); }
+  const cw = typeof o.cheveux === "string" ? { type: "court", color: o.cheveux } : o.cheveux;
+  if (cw && !o.casque) {
+    if (cw.type === "boucles") for (let i = 0; i < 70; i++) { const a = Math.acos(1 - 2 * ((i + 0.5) / 140)), b = i * 2.399; const dx = Math.sin(a) * Math.cos(b), dz = Math.sin(a) * Math.sin(b), dy = Math.cos(a); if (dy < 0.12 && dx > 0.45) continue; hb.sph(dx * 0.62, yc + 0.15 + dy * 0.62, dz * 0.62, 0.25, cw.color); }
+    else { const hm = { color: cw.color };
+      hb.sph(0, yc + 0.18, 0, 0.7, cw.color, null, 1, 0.9, 1); hb.deco(-0.45, yc - (cw.type === "long" ? 0.75 : 0.1), 0, 0.35, cw.type === "long" ? 2.5 : 1.0, 1.4, cw.color);
+      if (cw.type === "long") [-1, 1].forEach((s) => hb.deco(-0.05, yc - 0.35, s * 0.68, 0.7, 1.7, 0.2, cw.color)); }
+  }
+  grp.add(hb.build());
+}
+/** figurine LEGO debout (regarde vers +x) : origine = sous les pieds */
+export function legoDebout(o) {
+  o = o || {}; const b = new Lego(), skin = o.peau || C.peau, haut = o.haut || C.rouge, bas = o.bas || C.bleu;
+  [-1, 1].forEach((s) => { b.deco(0, 1.2, s * 0.5, 1.0, 2.3, 0.95, bas); b.deco(0.15, 0.2, s * 0.5, 1.4, 0.45, 0.97, C.noir); });
+  b.deco(0, 2.5, 0, 1.0, 0.4, 2.0, bas);
+  if (o.robe) { b.put(new THREE.CylinderGeometry(1.15, 1.45, 2.2, 4, 1, true), haut, 0, 1.6, 0, 0, Math.PI / 4, 0, 1, 1, 0.8, { ds: 1 }); }
+  b.deco(0, 3.7, 0, 1.0, 2.0, 2.0, haut); if (!o.robe) b.deco(0, 2.65, 0, 1.04, 0.2, 2.04, C.noir);
+  if (o.motif) o.motif(b);
+  [-1, 1].forEach((s) => { b.tube([0, 4.5, s * 1.15], [0.2, 2.9, s * 1.35], 0.38, o.manches || haut); b.sph(0.2, 2.75, s * 1.35, 0.42, skin); });
+  b.lay(0, 4.85, 0, 0.3, 0.3, "y", skin, null, 0.38); b.lay(0, 5.35, 0, 0.62, 0.95, "y", skin); b.studAt(0, 5.83, 0, skin);
+  const g = b.build(); teteLego(g, o, 5.35); return g;
+}
+
 export function legoMinifig(o) {
   o = o || {}; const b = new Lego(), skin = o.peau || C.peau, haut = o.haut || C.rouge, bas = o.bas || C.bleu;
   const hand = o.main || { x: 1.7, y: 1.5, z: 0 };
@@ -158,15 +187,14 @@ export function legoMinifig(o) {
   b.lay(0, 2.65, 0, 0.3, 0.3, "y", skin, null, 0.38); b.studAt(0, 3.55 - 0.05, 0, skin);
   b.lay(0, 3.1, 0, 0.62, 0.95, "y", skin); b.studAt(0, 3.58, 0, skin);
   const grp = b.build();
-  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.625, 0.625, 0.95, 20, 1, true, Math.PI / 2 - 0.85, 1.7), new THREE.MeshStandardMaterial({ map: faceTex(), transparent: true, roughness: 0.4 }));
-  face.position.y = 3.1; grp.add(face);
+  teteLego(grp, o, 3.1);
   const hb = new Lego();
   if (o.casque) { // casque ouvert devant
     const hm = legoMat(o.casque, { ds: 1 });
     const sp = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 12, Math.PI + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.62), hm); sp.position.y = 3.2; sp.scale.y = 0.95; grp.add(sp);
     const vis = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 1.1), legoMat(o.visiere || "#05131d")); vis.position.set(0.58, 3.55, 0); vis.rotation.z = -0.2; grp.add(vis);
     const top = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 6, 0, Math.PI * 2, 0, 0.5), hm); top.position.y = 3.31; top.scale.y = 0.95; grp.add(top);
-  } else if (o.cheveux) {
+  } else if (false) {
     const hm = legoMat(o.cheveux, { ds: 1 });
     const sp = new THREE.Mesh(new THREE.SphereGeometry(0.68, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.46), hm); sp.position.y = 3.3; sp.scale.set(1, 0.9, 1); grp.add(sp);
     const bk = new THREE.Mesh(new THREE.SphereGeometry(0.67, 20, 10, Math.PI * 0.55, Math.PI * 0.9, Math.PI * 0.4, Math.PI * 0.35), hm); bk.position.y = 3.2; grp.add(bk);

@@ -2,7 +2,9 @@
 import * as THREE from "../../kart/vendor/three.module.min.js";
 import { KARTS } from "../../kart/lego-karts.js";
 import { legoMinifig, C } from "../../kart/lego.js";
-const Q = new URLSearchParams(location.search), V = Q.get("v") || "all", CAM = Q.get("cam") || "3q";
+import { cartoon } from "../../kart/lisse.js";
+import { LOOKS } from "./looks.js";
+const Q = new URLSearchParams(location.search), V = Q.get("v") || "all", CAM = Q.get("cam") || "3q", STYLE = Q.get("style") || "lego", PIL = Q.get("pilote") || (STYLE === "lisse" ? "cartoon" : "lego");
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(innerWidth, innerHeight); R.outputColorSpace = THREE.SRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; document.body.appendChild(R.domElement);
 const S = new THREE.Scene(); S.background = new THREE.Color("#cfe8f5");
 S.add(new THREE.HemisphereLight("#ffffff", "#9a8f80", 1.5));
@@ -13,8 +15,8 @@ const st = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 10)
 { let i = 0; const m = new THREE.Matrix4(); for (let x = 0; x < 80; x++) for (let z = 0; z < 50; z++) { m.makeTranslation(-39.5 + x, 0.1, -24.5 + z); st.setMatrixAt(i++, m); } st.receiveShadow = true; S.add(st); }
 const ids = V === "all" ? ["musique", "sport", "peinture"] : [V], karts = [];
 ids.forEach((id, i) => {
-  const k = KARTS[id](), x = ids.length === 1 ? 0 : (i - 1) * 21, root = new THREE.Group(); root.add(k.group);
-  const f = legoMinifig({ haut: { musique: C.noir, sport: C.blanc, peinture: C.orange }[id], bas: { musique: C.noir, sport: C.bleuF, peinture: C.bleu }[id], casque: { musique: C.rouge, sport: C.lime, peinture: C.blanc }[id] }); f.position.copy(k.seat); k.group.add(f);
+  const k = KARTS[id](null, STYLE), x = ids.length === 1 ? 0 : (i - 1) * 21, root = new THREE.Group(); root.add(k.group);
+  const L = LOOKS[{ musique: "etienne", sport: "astrid", peinture: "etienne" }[id]], f = PIL === "cartoon" ? cartoon(Object.assign({ pose: "assis" }, L)) : legoMinifig(Object.assign({}, L, { cheveux: L.cheveux })); f.position.copy(k.seat); k.group.add(f);
   root.position.set(x, 0, 0); root.rotation.y = ids.length === 1 ? 0 : (i === 0 ? 0.55 : i === 2 ? 0.2 : 0.4) * -1; S.add(root); karts.push(root);
 });
 const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.5, 400); window.cam = cam;

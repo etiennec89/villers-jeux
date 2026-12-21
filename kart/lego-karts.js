@@ -2,6 +2,7 @@
    Chaque fonction renvoie { group, wheels, seat } : wheels = groupes qui tournent (rotation.z), seat = bassin du pilote. */
 import * as THREE from "./vendor/three.module.min.js";
 import { Lego, C, PH, legoWheel, legoMat } from "./lego.js";
+import { Lisse, lisseWheel, chassisLisse } from "./lisse.js";
 
 const tex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 const ball = (r, t, x, y, z, rot) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), new THREE.MeshStandardMaterial({ map: t, roughness: 0.45 })); m.position.set(x, y, z); if (rot) m.rotation.set(...rot); m.castShadow = true; return m; };
@@ -61,9 +62,9 @@ function chassis(b, c) {
 function roues(g, c) {
   const wheels = [];
   [[5.0, 1.4, 1.3, 3.9], [-4.0, 2.1, 2.0, 4.25]].forEach(([x, r, w, zc]) => [-1, 1].forEach((s) => {
-    const wh = new THREE.Group(), sp = legoWheel(r, w, { rim: c.rim || C.blanc, hub: C.gris }); wh.add(sp); wh.userData.r = r; wh.position.set(x, r, s * zc); g.add(wh); wheels.push(wh);
+    const wh = new THREE.Group(), sp = c.lisse ? lisseWheel(r, w, { spoke: c.player }) : legoWheel(r, w, { rim: c.rim || C.blanc, hub: C.gris }); wh.add(sp); wh.userData.r = r; wh.position.set(x, r, s * zc); g.add(wh); wheels.push(wh);
   }));
-  const ax = new Lego({ edges: false }); ax.lay(5.0, 1.4, 0, 0.2, 7.2, "z", C.gris); ax.lay(-4.0, 2.1, 0, 0.3, 8.0, "z", C.gris); g.add(ax.build());
+  const ax = new Lisse(); ax.lay(5.0, 1.4, 0, 0.2, 7.2, "z", C.gris); ax.lay(-4.0, 2.1, 0, 0.3, 8.0, "z", C.gris); g.add(ax.build());
   return wheels;
 }
 const pal = (main, dark, player, extra) => Object.assign({ main, dark, player }, extra);
@@ -75,9 +76,9 @@ const finish = (b, c) => {
 };
 
 /* ---------- MUSIQUE : piano, guitare, micro, violon, enceintes, notes ---------- */
-export function kartMusique(player) {
-  const b = new Lego(), c = pal(C.rouge, C.noir, player || C.jaune);
-  chassis(b, c);
+export function kartMusique(player, style) {
+  const L = style === "lisse", b = L ? new Lisse() : new Lego(), c = pal(C.rouge, C.noir, player || C.jaune, { lisse: L });
+  (L ? chassisLisse : chassis)(b, c);
   // clavier de piano sur le capot : 7 touches blanches et 5 noires
   const kw = 3 / 7;
   for (let i = 0; i < 7; i++) b.tile(3.1, 6, -1.5 + i * kw + 0.02, 3.3, kw - 0.04, C.blanc);
@@ -88,7 +89,7 @@ export function kartMusique(player) {
     b.lay(1.9, 2.15, s * 3.03, 0.5, 0.12, "z", C.noir, { noedge: 1 }); b.lay(1.9, 2.15, s * 3.07, 0.32, 0.1, "z", C.grisF);
   });
   // guitare debout à l’arrière, décalée sur le côté pour ne pas cacher le pilote
-  const gt = new Lego();
+  const gt = new b.constructor();
   const gx = -6.6, wood = C.bois;
   gt.lay(gx, 4.9, 0, 1.45, 0.7, "x", wood); gt.lay(gx - 0.36, 4.9, 0, 0.5, 0.05, "x", C.noir, { noedge: 1 }); gt.lay(gx - 0.4, 4.9, 0, 0.3, 0.02, "x", C.rougeF, { noedge: 1 });
   gt.lay(gx, 6.35, 0, 1.05, 0.7, "x", wood);
@@ -120,9 +121,9 @@ export function kartMusique(player) {
 }
 
 /* ---------- SPORT : balles, raquette, filet, trophée ---------- */
-export function kartSport(player) {
-  const b = new Lego(), c = pal(C.bleu, C.bleuF, player || C.jaune);
-  chassis(b, c);
+export function kartSport(player, style) {
+  const L = style === "lisse", b = L ? new Lisse() : new Lego(), c = pal(C.bleu, C.bleuF, player || C.jaune, { lisse: L });
+  (L ? chassisLisse : chassis)(b, c);
   // bandes blanches sur le capot et les pontons
   b.tile(2, 6, -0.7, 3.2, 0.4, C.blanc); b.tile(2, 6, 0.3, 3.2, 0.4, C.blanc);
   [-1, 1].forEach((s) => { const z = s > 0 ? 2 : -3; b.tile(-3.5, 8, z, 6, 1, C.blanc, { }); b.deco(-0.5, 2.0, s * 3.02, 3.0, 0.45, 0.06, C.jaune, { noedge: 1 }); });
@@ -156,9 +157,9 @@ export function kartSport(player) {
 }
 
 /* ---------- PEINTURE : palette, rouleau, chevalet, pots, pinceau ---------- */
-export function kartPeinture(player) {
-  const b = new Lego(), c = pal(C.blanc, C.grisF, player || C.rouge, { nowing: 1 });
-  chassis(b, c);
+export function kartPeinture(player, style) {
+  const L = style === "lisse", b = L ? new Lisse() : new Lego(), c = pal(C.blanc, C.grisF, player || C.rouge, { nowing: 1, lisse: L });
+  (L ? chassisLisse : chassis)(b, c);
   const PAINT = [C.rouge, C.bleu, C.jaune, C.vert, C.orange, C.violet];
   // éclaboussures (petites tuiles rondes colorées) sur le capot, les pontons et le dossier
   [[2.5, 6, -1.2, 0], [4.5, 6, 1.4, 1], [5.4, 6, -0.4, 2], [3.4, 6, 1.6, 3], [-3.0, 8, 2.5, 4], [-1.2, 8, -2.5, 5], [0.9, 8, 2.5, 1], [1.8, 8, -2.5, 3], [-3.0, 8, -2.5, 0], [2.6, 8, 2.5, 2], [4.4, 8, -2.4, 4], [-4.9, 8, 0.9, 5], [-5.2, 8, -1.2, 2]].forEach(([x, y, z, k]) => b.cyl(x + 0.5, y, z + 0.5, 0.5, 1, PAINT[k], { nostud: 1 }));
@@ -179,7 +180,7 @@ export function kartPeinture(player) {
   b.lay(-3.3, 5.3, 2.6, 0.13, 4.8, "y", C.orange, null, 0.1); b.lay(-3.3, 8.0, 2.6, 0.2, 1.0, "y", C.argent, { m: 0.5 });
   b.lay(-3.3, 9.0, 2.6, 0.4, 1.3, "y", C.rouge, null, 0.05);
   // chevalet + toile en mosaïque de plots (8 x 3), couchée à plat sur l’arrière pour ne pas cacher le pilote
-  const p = 0.8, W = 8, H = 3, cv = new Lego();
+  const p = 0.8, W = 8, H = 3, cv = new b.constructor();
   const MOS = ["SSWWSYYS", "SSSSGGYS", "GGGGGGRG"].map((r) => r.split(""));
   const COL = { S: C.ciel, W: C.blanc, Y: C.jaune, G: C.vert, R: C.rouge };
   cv.deco(0.05, H * p / 2, 0, 0.3, H * p + 0.7, W * p + 0.7, C.brun);
