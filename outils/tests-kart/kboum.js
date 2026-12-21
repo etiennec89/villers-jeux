@@ -1,0 +1,11 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); const errs = [];
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push('PAGE ' + e.message)); p.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text().slice(0, 160)); });
+  await p.goto('http://localhost:8765/'); await p.waitForTimeout(1500); await p.screenshot({ path: '/tmp/b_menu.png' });
+  await p.goto('http://localhost:8765/boum/'); await p.waitForTimeout(4000); await p.screenshot({ path: '/tmp/b_salle.png' });
+  await p.goto('http://localhost:8765/boum/?demo=8&niveau=2'); await p.waitForTimeout(12000); await p.screenshot({ path: '/tmp/b_demo.png' });
+  await p.waitForTimeout(15000); await p.screenshot({ path: '/tmp/b_demo2.png' });
+  const st = await p.evaluate(() => { try { const e = window.VB && VB.S && VB.S.etat; return e ? JSON.stringify({ chrono: e.chrono, joueurs: (e.joueurs || []).length, vivants: (e.joueurs || []).filter((j) => j.vivant !== false).length, phase: e.phase }) : 'pas de VB'; } catch (x) { return 'err ' + x.message; } });
+  const m = await (await ctx.newPage()); m.on('pageerror', e => errs.push('MANETTE ' + e.message)); await m.goto('http://localhost:8765/boum/manette.html'); await m.waitForTimeout(2500); await m.setViewportSize({ width: 390, height: 844 }); await m.screenshot({ path: '/tmp/b_manette.png' });
+  console.log('etat', st); console.log(errs.length ? errs.slice(0, 12).join('\n') : 'aucune erreur'); await b.close(); })();

@@ -105,7 +105,7 @@ table.rk .em { font-size:4vh; }
 <div id="status"></div>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="net.js"></script>
+<script src="../commun/net2.js"></script>
 <script src="music.js"></script>
 <script src="orchestre.js"></script>
 <script src="mots.js"></script>
@@ -113,7 +113,7 @@ table.rk .em { font-size:4vh; }
 <script src="../commun/menu.js" data-jeu="atelier"></script>
 <script>
 "use strict";
-const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"]];
+const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"],["melissa","Mélissa"],["julie","Julie"],["jerome","Jérôme"],["noa","Noa"],["pierre","Pierre"],["nanny","Nanny"],["tatankoko","Tata Nkoko"],["cesar","César"],["theo","Théo"],["antoine","Antoine"],["clement","Clément"],["christelle","Christelle"]];
 const NAME = Object.fromEntries(PEOPLE);
 const GUEST_EM = ["🦊","🐸","🐼","🐙","🦄","🐧","🐯","🦁","🐨","🐵"];
 const MAXP = 20;
@@ -129,17 +129,17 @@ const G = { phase: "lobby", P: {}, order: [], rounds: Number(localStorage.getIte
 window.VILLERS_ETAT = () => G.phase === "lobby" ? "salle" : G.phase === "podium" ? "menu" : "jeu"; // bouton « Menu des jeux »
 
 /* ---------- réseau ---------- */
-const hub = window.KartHub(room, {
+const hub = window.Net2Hub(room, {
   onStatus: (st) => { $("#status").textContent = (hub && hub.kind === "local" ? "Mode local · " : "") + (st === "SUBSCRIBED" ? "Salle " + room + " prête" : "Connexion… " + st); },
   onJoin: (pid) => join(pid),
   onLeave: (pid) => { const p = G.P[pid]; if (!p) return; if (G.phase === "lobby" && !p.ident) { delete G.P[pid]; G.order = G.order.filter((x) => x !== pid); } else p.gone = true; render(); },
   onMsg: (pid, m) => onMsg(pid, m),
   onLink: () => {}
-}, { prefix: "atelier-", reliable: true });
+}, { prefix: "atelier-" });
 function join(pid) {
   let p = G.P[pid];
   if (!p) {
-    if (G.order.length >= MAXP) { hub.sendTo(pid, { t: "full", why: "L'atelier est complet (20 joueurs)." }); return; }
+    if (G.order.length >= MAXP) { hub.send(pid, { t: "full", why: "L'atelier est complet (20 joueurs)." }, true); return; }
     p = G.P[pid] = { pid, ident: false, char: null, name: "", em: null, total: 0, chosen: false, joinedRound: G.round };
     G.order.push(pid); Sound.sfx("pop");
   }
@@ -154,7 +154,7 @@ function onMsg(pid, m) {
   p.gone = false;
   if (m.t === "hello") { pushOne(pid); return; }
   if (m.t === "id") {
-    if (m.char) { if (takenChars().includes(m.char) && p.char !== m.char) { hub.sendTo(pid, { t: "toast", txt: "Déjà pris !" }); return; } p.char = m.char; p.name = NAME[m.char]; p.em = null; }
+    if (m.char) { if (takenChars().includes(m.char) && p.char !== m.char) { hub.send(pid, { t: "toast", txt: "Déjà pris !" }, true); return; } p.char = m.char; p.name = NAME[m.char]; p.em = null; }
     else if (m.guest) { p.char = null; p.name = String(m.guest).slice(0, 14); p.em = GUEST_EM[Math.floor(Math.random() * GUEST_EM.length)]; }
     else { p.char = null; p.name = ""; p.ident = false; pushAll(); render(); return; }
     p.ident = true; Sound.sfx("pop"); pushAll(); render(); return;
@@ -192,7 +192,7 @@ function stateFor(p) {
   }
   return base;
 }
-function pushOne(pid) { const p = G.P[pid]; if (p) hub.sendTo(pid, stateFor(p)); }
+function pushOne(pid) { const p = G.P[pid]; if (p) hub.send(pid, stateFor(p), true); }
 function pushAll() { G.order.forEach(pushOne); }
 
 /* ---------- déroulé ---------- */
@@ -236,7 +236,7 @@ function startDraw(w) {
 function endDraw() {
   if (G.phase !== "draw") return;
   clearInterval(G.tick); G.phase = "collect"; render(); pushAll();
-  G.order.forEach((pid) => hub.sendTo(pid, { t: "stop" }));
+  G.order.forEach((pid) => hub.send(pid, { t: "stop" }, true));
   setTimeout(() => { if (G.phase === "collect") toVote(); }, 9000);
 }
 function toVote() {
@@ -283,7 +283,7 @@ function render() {
   if (ph === "lobby") {
     const pls = named(), waiting = G.order.length - pls.length;
     const grid = h("div", { class: "players" }, Array.from({ length: MAXP }, (_, i) => { const p = pls[i];
-      return p ? h("div", { class: "pl on" }, h("span", { class: "x", title: "Retirer", onclick: () => { if (confirm("Retirer " + p.name + " ?")) { hub.sendTo(p.pid, { t: "full", why: "Vous avez été retiré de la partie." }); delete G.P[p.pid]; G.order = G.order.filter((x) => x !== p.pid); render(); pushAll(); } } }, "✕"), p.gone ? h("span", { class: "st" }, "📵") : null, avatar(p), h("b", null, p.name))
+      return p ? h("div", { class: "pl on" }, h("span", { class: "x", title: "Retirer", onclick: () => { if (confirm("Retirer " + p.name + " ?")) { hub.send(p.pid, { t: "full", why: "Vous avez été retiré de la partie." }, true); delete G.P[p.pid]; G.order = G.order.filter((x) => x !== p.pid); render(); pushAll(); } } }, "✕"), p.gone ? h("span", { class: "st" }, "📵") : null, avatar(p), h("b", null, p.name))
         : h("div", { class: "pl" }); }));
     app.append(titleEl("Le jeu de dessin du week-end"),
       h("div", { class: "row" },

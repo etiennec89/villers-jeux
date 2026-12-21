@@ -1,0 +1,793 @@
+{
+ "etienne": {
+  "seed": 7,
+  "faceW": 0.3,
+  "headWide": 1.1,
+  "torsoH": 0.5,
+  "hair": {
+   "style": "boucles",
+   "line": 0.62,
+   "vol": 1.12,
+   "n": 420,
+   "color": "#7a4a2a"
+  },
+  "glasses": {
+   "color": "#1f1a17",
+   "w": 1.9,
+   "h": 0.72,
+   "round": 0.7,
+   "thick": 0.013,
+   "off": 0.034
+  },
+  "top": {
+   "kind": "chemise",
+   "color": "#a9b4cf",
+   "dark": "#8794b3",
+   "sleeves": "retroussees"
+  },
+  "pants": "#2d3954",
+  "shoes": "#6b4428",
+  "sole": "#efe6da",
+  "acc": [
+   "violon"
+  ]
+ },
+ "alix": {
+  "seed": 11,
+  "fem": true,
+  "hair": {
+   "style": "long",
+   "color": "#7a5232",
+   "wave": 0.02,
+   "end": -0.42
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#1f2b4d",
+   "inner": "#f1ece2",
+   "innerKind": "chemise"
+  },
+  "pants": "#1f2b4d",
+  "shoes": "#2a2020",
+  "acc": [
+   "collier"
+  ]
+ },
+ "amance": {
+  "seed": 12,
+  "fem": true,
+  "hair": {
+   "style": "long",
+   "color": "#2e1d14",
+   "wave": 0.03,
+   "waves": 4,
+   "end": -0.32,
+   "vol": 1.12
+  },
+  "top": {
+   "kind": "tshirt",
+   "color": "#1d1d1f"
+  },
+  "pants": "#2f3640",
+  "shoes": "#1d1d1f",
+  "acc": [
+   "echarpe"
+  ],
+  "scarf": "#e6d6bd",
+  "scarf2": "#b0875a"
+ },
+ "anais": {
+  "seed": 13,
+  "fem": true,
+  "hair": {
+   "style": "long",
+   "color": "#8a5d36",
+   "wave": 0.008,
+   "end": -0.4
+  },
+  "top": {
+   "kind": "blouse",
+   "color": "#f4efe6",
+   "pattern": "dentelle"
+  },
+  "pants": "#3a4a66",
+  "shoes": "#c9b79a",
+  "acc": [
+   "stetho",
+   "creoles"
+  ]
+ },
+ "anatole": {
+  "seed": 14,
+  "hair": {
+   "style": "court",
+   "color": "#4a3020"
+  },
+  "hat": "casque",
+  "hatColor": "#e9edf1",
+  "hatStripe": "#c1272d",
+  "glasses": {
+   "color": "#2a2a2a",
+   "w": 1.6,
+   "h": 0.8,
+   "round": 0.9,
+   "thick": 0.009,
+   "off": 0.03
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#6b4a33",
+   "inner": "#c9b89a",
+   "vopen": 0.03,
+   "vtop": 0.06
+  },
+  "pants": "#3b3f45",
+  "shoes": "#3a2a20"
+ },
+ "arnaud": {
+  "seed": 15,
+  "hair": {
+   "style": "court",
+   "color": "#2b1d16",
+   "len": 0.07
+  },
+  "hat": "beret",
+  "hatColor": "#1b2236",
+  "top": {
+   "kind": "marin",
+   "color": "#1c2645",
+   "inner": "#ffffff",
+   "innerPattern": "rayures",
+   "innerC2": "#1c2645"
+  },
+  "pants": "#1c2645",
+  "shoes": "#1e1e1e"
+ },
+ "astrid": {
+  "seed": 16,
+  "fem": true,
+  "hair": {
+   "style": "long",
+   "color": "#a07548",
+   "wave": 0.022,
+   "end": -0.45
+  },
+  "top": {
+   "kind": "robe",
+   "color": "#2a4f8f",
+   "pattern": "fleurs",
+   "c2": "#e8eef7"
+  },
+  "pants": "#2a4f8f",
+  "shoes": "#8a5a3a",
+  "tights": "#e9c4a6",
+  "acc": [
+   "boucles_oreilles"
+  ]
+ },
+ "aurelien": {
+  "seed": 17,
+  "hair": {
+   "style": "boucles",
+   "color": "#2c1e17",
+   "vol": 1.04,
+   "n": 260,
+   "size": 0.85,
+   "line": 0.66
+  },
+  "top": {
+   "kind": "peignoir",
+   "color": "#f3f1ec",
+   "pattern": "eponge",
+   "inner": "#f3f1ec",
+   "vopen": 0.03,
+   "vtop": 0.11
+  },
+  "pants": "#d9d6cf",
+  "shoes": "#e8e4dc"
+ },
+ "benoit": {
+  "seed": 18,
+  "hair": {
+   "style": "boucles",
+   "color": "#2e2018",
+   "vol": 1.04,
+   "n": 260,
+   "size": 0.85,
+   "line": 0.68
+  },
+  "sunglassesOnHead": true,
+  "top": {
+   "kind": "veste",
+   "color": "#4a4c52",
+   "inner": "#f2f2f2",
+   "innerKind": "chemise",
+   "tie": "#2f3238"
+  },
+  "pants": "#4a4c52",
+  "shoes": "#1d1d1d"
+ },
+ "cyprien": {
+  "seed": 19,
+  "hair": {
+   "style": "court",
+   "color": "#2a1c14",
+   "sweep": 0.6,
+   "len": 0.1
+  },
+  "top": {
+   "kind": "sweat",
+   "color": "#1f4fc4",
+   "c2": "#ffffff"
+  },
+  "pants": "#2b2f3a",
+  "shoes": "#f0f0f0",
+  "acc": [
+   "appareil"
+  ]
+ },
+ "dorian": {
+  "seed": 20,
+  "hair": {
+   "style": "boucles",
+   "color": "#8a4a26",
+   "vol": 1.12,
+   "n": 320
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#1d1f26",
+   "inner": "#f4f4f4",
+   "innerKind": "chemise",
+   "tie": "#555a63"
+  },
+  "pants": "#1d1f26",
+  "shoes": "#121212"
+ },
+ "guillaume": {
+  "seed": 21,
+  "hair": {
+   "style": "court",
+   "color": "#b06a3a",
+   "len": 0.09,
+   "lift": 0.06,
+   "vol": 1.06
+  },
+  "glasses": {
+   "color": "#3a2a20",
+   "w": 1.5,
+   "h": 0.72,
+   "round": 0.85,
+   "thick": 0.008,
+   "off": 0.03
+  },
+  "top": {
+   "kind": "pull",
+   "color": "#1f2f52",
+   "pattern": "tricot",
+   "c2": "#c9ced6"
+  },
+  "pants": "#4a3a2a",
+  "shoes": "#3a2a20",
+  "acc": [
+   "guitare"
+  ]
+ },
+ "guillaumep": {
+  "seed": 22,
+  "hair": {
+   "style": "court",
+   "color": "#2a1d16",
+   "len": 0.1,
+   "lift": 0.07,
+   "vol": 1.08,
+   "sweep": 0.2
+  },
+  "glasses": {
+   "color": "#1d1d1d",
+   "w": 1.65,
+   "h": 0.78,
+   "round": 0.85,
+   "thick": 0.011,
+   "off": 0.03
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#1f2a3d",
+   "inner": "#5f6f55",
+   "vopen": 0.05,
+   "vtop": 0.09
+  },
+  "pants": "#2a3140",
+  "shoes": "#2a2a2a"
+ },
+ "ihab": {
+  "seed": 23,
+  "hair": {
+   "style": "boucles",
+   "color": "#241811",
+   "vol": 1.06,
+   "n": 280,
+   "size": 0.9,
+   "line": 0.68
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#232428",
+   "inner": "#3a3b40",
+   "vopen": 0.03,
+   "vtop": 0.07
+  },
+  "pants": "#2d2f36",
+  "shoes": "#1a1a1a"
+ },
+ "judith": {
+  "seed": 24,
+  "fem": true,
+  "hair": {
+   "style": "long",
+   "color": "#a3532a",
+   "wave": 0.03,
+   "waves": 4,
+   "end": -0.4,
+   "vol": 1.1
+  },
+  "top": {
+   "kind": "pull",
+   "color": "#8f8c88",
+   "pattern": "tricot"
+  },
+  "pants": "#2f3442",
+  "shoes": "#5a3a2a",
+  "acc": [
+   "creoles"
+  ]
+ },
+ "luc": {
+  "seed": 25,
+  "hair": {
+   "style": "court",
+   "color": "#b8935a",
+   "len": 0.08,
+   "lift": 0.06,
+   "vol": 1.05,
+   "sweep": 0.3
+  },
+  "top": {
+   "kind": "chemise",
+   "color": "#f2efe8",
+   "dark": "#d9d4c8",
+   "sleeves": "courtes",
+   "pocket": true
+  },
+  "pants": "#c9b58f",
+  "shoes": "#8a6a4a"
+ },
+ "lucie": {
+  "seed": 26,
+  "fem": true,
+  "hair": {
+   "style": "chignon",
+   "color": "#8a6440",
+   "loose": 2
+  },
+  "top": {
+   "kind": "blouse",
+   "color": "#efe3cf",
+   "pattern": "dentelle"
+  },
+  "pants": "#5a4a3a",
+  "shoes": "#6a4a30",
+  "acc": [
+   "tablier",
+   "collier"
+  ],
+  "apron": "#4c5157"
+ },
+ "malcolm": {
+  "seed": 27,
+  "hair": {
+   "style": "ras",
+   "color": "#141010",
+   "line": 0.66
+  },
+  "top": {
+   "kind": "tshirt",
+   "color": "#1b1b1d"
+  },
+  "pants": "#2a2d33",
+  "shoes": "#f2f2f2"
+ },
+ "ranto": {
+  "seed": 28,
+  "hair": {
+   "style": "court",
+   "color": "#1a1412",
+   "len": 0.11,
+   "lift": 0.07,
+   "vol": 1.1,
+   "sweep": 0.5
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#1b1d24",
+   "inner": "#f4f4f4",
+   "innerKind": "chemise",
+   "tie": "#1b2a4a"
+  },
+  "pants": "#1b1d24",
+  "shoes": "#111111"
+ },
+ "simon": {
+  "seed": 29,
+  "hair": {
+   "style": "boucles",
+   "color": "#6a4528",
+   "vol": 1.15,
+   "n": 340
+  },
+  "top": {
+   "kind": "tshirt",
+   "color": "#8fa391"
+  },
+  "pants": "#3a3f48",
+  "shoes": "#6a4a30"
+ },
+ "theophane": {
+  "seed": 30,
+  "hair": {
+   "style": "boucles",
+   "color": "#4a2e1c",
+   "vol": 1.1,
+   "n": 320
+  },
+  "top": {
+   "kind": "sweat",
+   "color": "#1c2238",
+   "c2": "#d0d0d0"
+  },
+  "pants": "#3a3f48",
+  "shoes": "#2a2a2a"
+ },
+ "vinciane": {
+  "seed": 31,
+  "fem": true,
+  "hair": {
+   "style": "long",
+   "color": "#5e3d26",
+   "wave": 0.025,
+   "end": -0.44
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#f6f6f4",
+   "inner": "#6f8a52",
+   "innerPattern": "fleurs",
+   "innerC2": "#e8d9a8",
+   "length": 0.12,
+   "vopen": 0.06,
+   "vtop": 0.11
+  },
+  "pants": "#3b4a6a",
+  "shoes": "#e8e4dc",
+  "acc": [
+   "boucles_oreilles",
+   "collier"
+  ]
+ },
+ "melissa": {
+  "seed": 41,
+  "fem": true,
+  "hair": {
+   "style": "boucles",
+   "color": "#3a2416",
+   "vol": 1.32,
+   "n": 420,
+   "size": 1.15,
+   "line": 0.64,
+   "nape": -0.75
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#1b1b1f",
+   "inner": "#f4f1ea",
+   "innerKind": "chemise",
+   "vopen": 0.05,
+   "vtop": 0.1
+  },
+  "pants": "#1f1f24",
+  "shoes": "#f2f0ea",
+  "sole": "#ffffff",
+  "acc": [
+   "sac",
+   "collier"
+  ],
+  "bag": "#e8dcc0"
+ },
+ "julie": {
+  "seed": 42,
+  "fem": true,
+  "hair": {
+   "style": "boucles",
+   "color": "#6b3a20",
+   "vol": 1.15,
+   "n": 380,
+   "size": 1.05,
+   "line": 0.63,
+   "nape": -0.7
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#8c7766",
+   "inner": "#6e1f2e",
+   "vopen": 0.06,
+   "vtop": 0.1,
+   "pattern": "tricot",
+   "buttons": false
+  },
+  "pants": "#2b3a58",
+  "shoes": "#5a3a24"
+ },
+ "jerome": {
+  "seed": 43,
+  "hair": {
+   "style": "court",
+   "color": "#2a1a12",
+   "len": 0.08,
+   "lift": 0.05,
+   "vol": 1.1,
+   "sweep": 0.25
+  },
+  "glasses": {
+   "color": "#c9ccd0",
+   "w": 1.55,
+   "h": 0.75,
+   "round": 0.85,
+   "thick": 0.008,
+   "off": 0.03
+  },
+  "top": {
+   "kind": "tshirt",
+   "color": "#24452e"
+  },
+  "pants": "#1f2740",
+  "shoes": "#2a2d33"
+ },
+ "noa": {
+  "seed": 44,
+  "fem": true,
+  "hair": {
+   "style": "chignon",
+   "color": "#7a4a2a",
+   "loose": 1
+  },
+  "top": {
+   "kind": "pull",
+   "color": "#1b1b1d",
+   "pattern": "tricot",
+   "colRoule": true,
+   "ourletBlanc": true
+  },
+  "pants": "#1a1a1c",
+  "shoes": "#151515",
+  "acc": [
+   "creoles",
+   "pinceau"
+  ]
+ },
+ "pierre": {
+  "seed": 45,
+  "hair": {
+   "style": "boucles",
+   "color": "#6a3f22",
+   "vol": 1.08,
+   "n": 320,
+   "size": 0.9,
+   "line": 0.66
+  },
+  "glasses": {
+   "color": "#2a2420",
+   "w": 1.55,
+   "h": 0.78,
+   "round": 0.85,
+   "thick": 0.01,
+   "off": 0.03
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#a9c3e0",
+   "inner": "#f6f6f4",
+   "innerKind": "chemise",
+   "tie": "#c7b3d6"
+  },
+  "pants": "#a9c3e0",
+  "shoes": "#6b4428",
+  "acc": [
+   "boutonniere"
+  ]
+ },
+ "nanny": {
+  "seed": 46,
+  "fem": true,
+  "hair": {
+   "style": "long",
+   "color": "#2e1f18",
+   "wave": 0.01,
+   "end": -0.26,
+   "vol": 1.06
+  },
+  "glasses": {
+   "color": "#3a3030",
+   "w": 1.6,
+   "h": 0.72,
+   "round": 0.8,
+   "thick": 0.009,
+   "off": 0.03
+  },
+  "top": {
+   "kind": "chemise",
+   "color": "#f4f1ea",
+   "dark": "#dcd6cc",
+   "sleeves": "longues",
+   "pocket": false
+  },
+  "pants": "#1f2a44",
+  "shoes": "#b8aa98",
+  "belt": false,
+  "acc": [
+   "pendentif"
+  ]
+ },
+ "tatankoko": {
+  "seed": 47,
+  "hair": {
+   "style": "court",
+   "color": "#8d8a86",
+   "len": 0.06,
+   "lift": 0.03,
+   "vol": 1.02,
+   "sweep": 0.15
+  },
+  "glasses": {
+   "color": "#3a3a40",
+   "w": 1.55,
+   "h": 0.72,
+   "round": 0.8,
+   "thick": 0.009,
+   "off": 0.03
+  },
+  "top": {
+   "kind": "chemise",
+   "color": "#d9e2ee",
+   "dark": "#aab8cc",
+   "pattern": "rayuresV",
+   "c2": "#8fa6c9",
+   "sleeves": "courtes"
+  },
+  "pants": "#cdb894",
+  "shoes": "#6b4428"
+ },
+ "cesar": {
+  "seed": 48,
+  "bebe": true,
+  "faceW": 0.36,
+  "headWide": 1.12,
+  "torsoH": 0.3,
+  "hair": {
+   "style": "ras",
+   "color": "#ab8c56",
+   "lift": 0.022,
+   "n": 700,
+   "line": 0.7
+  },
+  "top": {
+   "kind": "barboteuse",
+   "color": "#e3b21f",
+   "dark": "#c99a12"
+  },
+  "pants": "#e3b21f",
+  "shorts": true,
+  "barefoot": true,
+  "belt": false
+ },
+ "theo": {
+  "seed": 47,
+  "hair": {
+   "style": "court",
+   "color": "#2a1c14",
+   "len": 0.06,
+   "lift": 0.03,
+   "vol": 1.04,
+   "sweep": 0.1,
+   "line": 0.74
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#1f2a48",
+   "inner": "#f6f6f4",
+   "innerKind": "chemise",
+   "vopen": 0.06,
+   "vtop": 0.12
+  },
+  "pants": "#1f2a48",
+  "shoes": "#141414"
+ },
+ "antoine": {
+  "seed": 48,
+  "hair": {
+   "style": "boucles",
+   "color": "#5a3a24",
+   "vol": 1.08,
+   "n": 300,
+   "size": 0.8,
+   "line": 0.67
+  },
+  "glasses": {
+   "color": "#9a948c",
+   "w": 1.55,
+   "h": 0.8,
+   "round": 0.95,
+   "thick": 0.007,
+   "off": 0.03
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#1d2640",
+   "inner": "#f6f6f4",
+   "innerKind": "chemise",
+   "tie": "#1f4d2e"
+  },
+  "pants": "#1d2640",
+  "shoes": "#141414"
+ },
+ "clement": {
+  "seed": 49,
+  "hair": {
+   "style": "boucles",
+   "color": "#b08a4c",
+   "vol": 1.12,
+   "n": 360,
+   "size": 0.85,
+   "line": 0.64
+  },
+  "glasses": {
+   "color": "#6b3e22",
+   "w": 1.6,
+   "h": 0.78,
+   "round": 0.8,
+   "thick": 0.013,
+   "off": 0.03
+  },
+  "top": {
+   "kind": "pull",
+   "color": "#22304f",
+   "pattern": "tricot"
+  },
+  "pants": "#2a3a5c",
+  "shoes": "#efe6d2",
+  "sole": "#ffffff"
+ },
+ "christelle": {
+  "seed": 50,
+  "fem": true,
+  "hair": {
+   "style": "long",
+   "color": "#5a2e1a",
+   "end": -0.13,
+   "vol": 1.12,
+   "wave": 0.004
+  },
+  "top": {
+   "kind": "veste",
+   "color": "#d9c8b0",
+   "inner": "#4a2244",
+   "innerPattern": "fleurs",
+   "innerC2": "#ec8fb8",
+   "vopen": 0.08,
+   "vtop": 0.1,
+   "buttons": false
+  },
+  "pants": "#1f2744",
+  "shoes": "#8a7a6a"
+ }
+}

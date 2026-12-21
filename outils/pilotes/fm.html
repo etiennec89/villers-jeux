@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><script src="fm/face_mesh.js"></script><script>
+const Q = new URLSearchParams(location.search), DIR = Q.get("dir") || "persos/", EXT = Q.get("ext") || ".webp";
+const ids = Q.get("ids") ? Q.get("ids").split(",") : ["astrid","etienne","judith","arnaud","vinciane","luc","amance","anais","anatole","aurelien","lucie","cyprien","guillaume","ihab","benoit","simon","theophane","alix","ranto","dorian","guillaumep","malcolm"];
+window.out = {}; window.done = false;
+(async () => { const fm = new FaceMesh({ locateFile: (f) => "fm/" + f }); fm.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.2, minTrackingConfidence: 0.2, staticImageMode: true });
+  let cur = null, res = null; fm.onResults((r) => { res = r; });
+  for (const id of ids) { const im = new Image(); im.src = DIR + id + EXT; await im.decode();
+    // agrandi sur fond blanc pour aider la détection
+    out[id] = null;
+    for (const [cx0, cy0, cw, ch, s] of [[0, 0, 1, 1, 4], [0, 0, 1, 1, 2], [0.2, 0, 0.6, 0.7, 5], [0.25, 0, 0.5, 0.6, 6], [0.3, 0.05, 0.4, 0.5, 7], [0.15, 0, 0.7, 0.8, 3]]) {
+      const sx = cx0 * im.width, sy = cy0 * im.height, sw = cw * im.width, sh = ch * im.height, c = document.createElement("canvas"); c.width = sw * s; c.height = sh * s; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      res = null; await fm.send({ image: c }); const L = res && res.multiFaceLandmarks && res.multiFaceLandmarks[0];
+      if (L) { out[id] = { w: im.width, h: im.height, p: L.map((q) => [+(sx + q.x * sw).toFixed(2), +(sy + q.y * sh).toFixed(2), +(q.z * sw).toFixed(2)]) }; break; } } }
+  done = true; })();
+</script></body></html>

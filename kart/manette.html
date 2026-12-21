@@ -116,11 +116,11 @@ html, body { position:fixed; inset:0; overflow:hidden; }
 <div id="toast"></div>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="net.js"></script>
+<script src="../commun/net2.js"></script>
 <script src="../commun/salon.js" data-manette="kart"></script>
 <script>
 "use strict";
-const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"],["calvin","Calvin"]];
+const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"],["melissa","Mélissa"],["julie","Julie"],["jerome","Jérôme"],["noa","Noa"],["pierre","Pierre"],["nanny","Nanny"],["tatankoko","Tata Nkoko"],["cesar","César"],["theo","Théo"],["antoine","Antoine"],["clement","Clément"],["christelle","Christelle"],["calvin","Calvin"]];
 const NAME = Object.fromEntries(PEOPLE);
 const EMO = { banane:"🍌", banane3:"🍌", vert:"🟢", vert3:"🟢", rouge:"🔴", rouge3:"🔴", bleu:"🔵", turbo:"🔥", turbo3:"🔥", etoile:"⭐", eclair:"⚡", bombe:"💣", encre:"🦑", fusee:"🚀", turboOr:"✨", boomerang:"🪃", feu:"☄️", klaxon:"📯", fausse:"🎁", geant:"💪", "?":"❔" };
 const $ = (s) => document.querySelector(s);
@@ -128,7 +128,7 @@ const h = (tag, a, ...k) => { const e = document.createElement(tag); if (a) for 
 let pid = localStorage.getItem("vk_pid"); if (!pid) { pid = "p" + Math.random().toString(36).slice(2, 9); localStorage.setItem("vk_pid", pid); }
 const room = (new URLSearchParams(location.search).get("r") || "").toUpperCase();
 const S = { lobby: null, hud: null, full: null, link: "…", auto: localStorage.getItem("vk_auto") === "1", screen: "" };
-const inp = { t: "in", s: 0, y: 0, a: 0, b: 0, d: 0, i: 0, ih: 0, tk: 0, auto: S.auto ? 1 : 0 };
+const inp = { t: "in", q: 0, s: 0, y: 0, a: 0, b: 0, d: 0, i: 0, ih: 0, tk: 0, auto: S.auto ? 1 : 0 };
 // boutons de volume (quand le navigateur les transmet : Android/Chrome avec clavier ou télécommande Bluetooth) = lancer l'objet
 addEventListener("keydown", (e) => { const k = e.key || e.code; if (/^(AudioVolume(Up|Down)|VolumeUp|VolumeDown|MediaPlayPause|MediaTrackNext)$/.test(k)) { e.preventDefault(); if (e.repeat) return; inp.i++; inp.ih = 1; if (typeof send === "function") send(true); } });
 addEventListener("keyup", (e) => { const k = e.key || e.code; if (/^(AudioVolume(Up|Down)|VolumeUp|VolumeDown|MediaPlayPause|MediaTrackNext)$/.test(k)) { e.preventDefault(); inp.ih = 0; if (typeof send === "function") send(true); } });
@@ -148,7 +148,7 @@ let link = null;
 
 function toast(t) { const e = $("#toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = "none"), 1800); }
 function connect() {
-  link = window.KartLink(room, pid, {
+  link = window.Net2Link(room, pid, {
     onStatus: (st) => { if (st !== "SUBSCRIBED") S.link = "connexion…"; render(); },
     onLink: (m) => { S.link = m; const e = $(".lk"); if (e) e.textContent = m === "direct" ? "⚡ connexion directe" : "📶 relais"; },
     onMsg: (m) => {
@@ -157,8 +157,10 @@ function connect() {
       else if (m.t === "buzz") { if (navigator.vibrate) navigator.vibrate(m.p); }
       else if (m.t === "full") { S.full = m.why; render(); }
       else if (m.t === "toast") toast(m.txt);
-    }
-  });
+    },
+    onRtt: (ms) => { S.rtt = ms; }
+  }, { prefix: "villerskart-" });
+  window.KM = { link, pid }; // pour les tests réseau
   setInterval(() => { if (!S.lobby && !S.full) link.rejoin(); }, 3000);
 }
 function screenName() {
@@ -271,7 +273,8 @@ let lastSend = 0, sendT = null;
 function send(important) {
   const now = performance.now();
   if (!important && now - lastSend < 33) { if (!sendT) sendT = setTimeout(() => { sendT = null; send(); }, 34); return; }
-  lastSend = now; if (link) link.send(Object.assign({}, inp), important);
+  lastSend = now; inp.q = (inp.q + 1) & 255; inp.i &= 255; inp.tk &= 255;
+  if (link) link.send(Object.assign({}, inp), false); // toujours le canal rapide : chaque paquet porte l'état complet et un numéro de séquence
 }
 setInterval(() => { if (S.screen === "pad") send(true); }, 300);
 function bindPad(pad) {

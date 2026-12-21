@@ -1,0 +1,27 @@
+# Outils (pilotes 3D, tests du kart, maquettes)
+
+Ces scripts viennent de l'environnement cloud où ils ont été écrits : beaucoup de chemins sont en dur (`/home/claude/...`, `/tmp/...`, ports 8765/8770/8780). Sur un autre ordinateur, il faut les adapter avant de les lancer (Claude Code peut le faire).
+
+Dépendances : Node + `npm i playwright` (Chrome sans interface ; variable `CHROME` pour donner le chemin de Chrome si besoin), Python 3 avec numpy, Pillow, opencv ; **Blender 4+** (gratuit) pour les pilotes ; `npx @gltf-transform/cli` pour la compression.
+
+## `pilotes/` : fabriquer un pilote 3D à partir d'une photo
+
+1. **Portrait** : `portraits.py <repères.json> "<image source avec {}>" source=id ...` détoure un buste 622×680 dans `kart/persos/<id>.webp` (à partir d'une image pleine pied et des repères du visage).
+2. **Repères du visage** : `fm.html` (MediaPipe Face Mesh, 478 points) ouvert par `kfm.js "?dir=...&ext=...&ids=..." sortie.json` dans Chrome sans interface. Les fichiers MediaPipe ne sont pas dans le dépôt : `npm i @mediapipe/face_mesh` et copier le dossier à côté de `fm.html` sous le nom `fm/`. Les repères des portraits sont fusionnés dans `landmarks.json`.
+3. **Tenue** : une entrée par personnage dans `looks.json` (coiffure `court` / `boucles` / `long` / `chignon` / `ras`, couleur des cheveux, lunettes, haut `veste` / `pull` / `chemise` / `barboteuse`, motifs `fleurs` / `tricot` / `rayuresV`, accessoires, `bebe`, `fem`…).
+4. **Modèle** : `blender -b -P build_pilot.py -- <id>` (via `runall.sh id1 id2 …`, 2 en parallèle). `build_pilot.py` construit la tête à partir de la photo et des repères, puis exécute `build_body.py` pour le corps, les vêtements et les articulations nommées que `kart/pilots.js` anime (`bassin`, `torse`, `tete`, `epaule_L/R`, `coude`, `poignet`, `doigts`, `pouce`, `hanche`, `genou`, `cheville`, `paupiere_L/R`…).
+5. **Compression** : `compress.sh <ids>` (meshopt), puis copier dans `kart/pilotes/`.
+
+Astuce couleurs de cheveux : le script éclaircit la couleur (×1,3). Pour un blond, partir d'une teinte assez foncée (ex. `#b08a4c`), sinon le résultat tourne au jaune-vert.
+
+## `tests-kart/`
+
+- `kquick.sh id1,id2,…` : tests rapides en parallèle (`kq_phone.js` manette + course, `kmine.js` pilotes en jeu caméra rapprochée, `kstand.js` Boum debout/marche, `katl.js` atelier, `npm test` de Boum).
+- `kturn.js` (rotation 8 angles), `kclose.js` (gros plans de la tête), `kgal.js` (galerie).
+- Tests complets : `kt52` caméra, `kt58` incohérences, `kt80` balayage géométrique, `kt81` pilotes par voie, `kt2` courses, `kt65` tenue/volume, `kshot` captures (`AER=1` vue aérienne), `kperf` coût d'une image.
+- `srv.sh` lançait les serveurs locaux (copie du kart avec config vide sur 8770).
+
+## `maquettes/`
+
+- `maquette.html?v=perso|circuit|villers|detail|rue` : esquisses du style Lego (rendu par `kmaq.js`).
+- `rue2.html` : la place de l'Église de Villers refaite en Lego, avec la caméra calée sur une photo Street View (positions données en pixels de la photo, fonctions `At`, `G`) ; rendu par `krue.js`.

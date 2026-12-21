@@ -71,12 +71,12 @@ html { overflow:hidden; } body { position:fixed; inset:0; overflow:auto; }
 <div id="toast"></div>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="net.js"></script>
+<script src="../commun/net2.js"></script>
 <script src="../commun/salon.js" data-manette="atelier"></script>
 <script src="mots.js"></script>
 <script>
 "use strict";
-const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"]];
+const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"],["melissa","Mélissa"],["julie","Julie"],["jerome","Jérôme"],["noa","Noa"],["pierre","Pierre"],["nanny","Nanny"],["tatankoko","Tata Nkoko"],["cesar","César"],["theo","Théo"],["antoine","Antoine"],["clement","Clément"],["christelle","Christelle"]];
 const $ = (s) => document.querySelector(s);
 const h = (tag, a, ...k) => { const e = document.createElement(tag); if (a) for (const x in a) { if (x.startsWith("on")) e[x] = a[x]; else if (x === "style") e.style.cssText = a[x]; else if (a[x] != null) e.setAttribute(x, a[x]); } k.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
 let pid = localStorage.getItem("at_pid"); if (!pid) { pid = "a" + Math.random().toString(36).slice(2, 9); localStorage.setItem("at_pid", pid); }
@@ -89,7 +89,7 @@ const fmt = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 
 /* ---------- connexion ---------- */
 function connect() {
-  link = window.KartLink(room, pid, {
+  link = window.Net2Link(room, pid, {
     onStatus: () => {},
     onLink: () => {},
     onMsg: (m) => {
@@ -107,7 +107,7 @@ function connect() {
       else if (m.t === "full") { S.full = m.why; render(); }
       else if (m.t === "toast") toast(m.txt);
     }
-  }, { prefix: "atelier-", reliable: true });
+  }, { prefix: "atelier-" });
   setInterval(() => { if (!S.st && !S.full) link.rejoin(); }, 3000);
 }
 function screenName() {

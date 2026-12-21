@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+  const p = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(); p.on('pageerror', e => console.log('ERR', e.message));
+  await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800);
+  const track = +(process.argv[2] || 9);
+  await p.evaluate((track) => { VK_want(1); VK_kb(); VK.slots[0].char = 'astrid'; VK.track = track; VK_start(true); VK_sim(0.1); window.VK_autopilot = true; }, track);
+  await p.waitForTimeout(6000);
+  const r = await p.evaluate(() => new Promise((ok) => { const ts = []; let n = 0; const f = (t) => { ts.push(t); if (++n < 40) requestAnimationFrame(f); else { const inf = VK_renderer.info.render; let pil = 0; VK.karts.forEach((k) => { if (k.mesh.userData.pil) pil++; });
+    const d = ts.slice(1).map((x, i) => x - ts[i]); ok({ ms_image: +(d.reduce((a, b) => a + b) / d.length).toFixed(1), calls: inf.calls, tris: inf.triangles, pilotes3D: pil, karts: VK.karts.length }); } }; requestAnimationFrame(f); }));
+  console.log(JSON.stringify(r)); await b.close(); })();
