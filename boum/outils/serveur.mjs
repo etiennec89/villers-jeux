@@ -7,7 +7,8 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 createServer(async (req, rep) => {
   try {
     let chemin = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "");
-    let f = resolve(racine, chemin); if (!f.startsWith(racine)) { rep.writeHead(403).end(); return; }
+    let f = resolve(racine, chemin); if (!f.startsWith(racine) || /(^|[/\\])\./.test(chemin)) { // ni .env ni .git
+      rep.writeHead(403).end(); return; }
     if ((await stat(f)).isDirectory()) f = join(f, "index.html");
     const d = await readFile(f); rep.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream", "cache-control": "no-store" }).end(d);
   } catch { rep.writeHead(404).end("introuvable"); }

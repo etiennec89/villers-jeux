@@ -1,1 +1,6 @@
 .claude/
+
+# Informations privées : jamais dans le dépôt (modèle : .env.exemple)
+.env
+.env.*
+!.env.exemple
