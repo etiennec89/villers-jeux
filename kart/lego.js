@@ -70,6 +70,11 @@ export class Lego {
     const g = new THREE.CylinderGeometry(rt == null ? r : rt, r, len, 14);
     this.put(g, color, x, yw, z, axis === "z" ? Math.PI / 2 : 0, 0, axis === "x" ? Math.PI / 2 : 0, 1, 1, 1, o);
   }
+  /** garde-boue : morceau de cylindre d'axe z (t0 = départ, 0 = vers le haut, positif = vers l'avant) */
+  arc(x, yw, z, r, len, t0, tl, color, o) {
+    const g = new THREE.CylinderGeometry(r, r, len, 22, 1, true, t0, tl);
+    this.put(g, color, x, yw, z, -Math.PI / 2, 0, 0, 1, 1, 1, Object.assign({ ds: 1 }, o));
+  }
   sph(x, yw, z, r, color, o, sx, sy, sz) { this.put(geo("sph", () => new THREE.SphereGeometry(1, 18, 12)), color, x, yw, z, 0, 0, 0, r * (sx || 1), r * (sy || 1), r * (sz || 1), o); }
   /** tube entre deux points (monde) */
   tube(a, b, r, color, o) {
