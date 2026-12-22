@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#14304f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Manette · Le Dico des menteurs</title>
+<link rel="stylesheet" href="../commun/style.css">
+<style>
+.fiche { width:100%; max-width:560px; background:#fdf4de; color:#2b1c14; border-radius:12px; padding:12px 16px 14px; box-shadow:0 5px 0 #d6c394; font-family:Georgia,"Times New Roman",serif; text-align:left; }
+.v-app .fiche h2 { font:700 30px/1.12 Georgia,"Times New Roman",serif; text-align:left; } .v-app .fiche.longue h2 { font-size:19px; line-height:1.34; } .v-app .fiche p { text-align:left; font:italic 400 16px/1.3 Georgia,serif; color:#6d4a33; margin-top:3px; }
+.trou { display:inline-block; min-width:3em; text-align:center; border-bottom:3px solid var(--rouge); color:var(--rouge); line-height:1; }
+.alerte { width:100%; max-width:560px; border-radius:14px; padding:12px 14px; font-weight:900; font-size:17px; line-height:1.3; background:var(--rouge); color:#fff; } .alerte.double { background:var(--manche-fonce); } .alerte strong { display:block; font-size:19px; }
+.v-app .ligne2 { display:flex; width:100%; max-width:560px; gap:12px; align-items:center; justify-content:space-between; } .ligne2 .compte { font-weight:800; font-size:16px; font-variant-numeric:tabular-nums; }
+.v-app textarea.reponse { min-height:92px; font-family:Georgia,"Times New Roman",serif; max-width:560px; } .v-app .envoi { width:100%; max-width:560px; }
+.mienne { font:700 22px/1.3 Georgia,serif; text-align:center; overflow-wrap:anywhere; }
+.liste { display:grid; gap:12px; width:100%; max-width:620px; } .rep { font:700 18px/1.25 Georgia,"Times New Roman",serif; text-align:left; display:flex; align-items:center; gap:12px; min-height:64px; padding:10px 14px 10px 10px; border:0; border-radius:16px; background:#fdf4de; color:#2b1c14; box-shadow:0 5px 0 #d6c394; touch-action:manipulation; min-width:0; } .rep > span { flex:1; min-width:0; overflow-wrap:anywhere; } .rep > b { flex:none; width:44px; height:44px; border-radius:12px; display:grid; place-items:center; background:var(--manche-fonce); color:#fff; font:400 25px/1 var(--police-titre); padding-top:4px; } .rep:active { transform:translateY(4px); box-shadow:0 1px 0 #d6c394; }
+.liste.fait .rep:not(.oui) { opacity:.6; } .rep.oui { background:var(--jaune); box-shadow:0 0 0 4px var(--encre); } .rep.oui > b { background:var(--vert); }
+.rep > .v-portrait { --p:48px; flex:none; } .rep small { display:block; font:900 15px/1.2 var(--police); color:var(--rouge-fonce); } .rep .n { flex:none; min-width:52px; text-align:right; font:900 18px/1 var(--police); }
+.colle { position:sticky; top:-18px; z-index:2; width:100%; background:var(--sable); padding:10px 0 8px; margin-top:-10px; text-align:center; } .mains { font-size:27px; letter-spacing:3px; } .mains .vide { opacity:.2; filter:grayscale(1); }
+.bien { background:radial-gradient(circle at 50% 42%, #ffe58c, #0000 62%); }
+@media (orientation:landscape) and (max-height:480px) { .liste { grid-template-columns:1fr 1fr; max-width:none; } .fiche, .alerte, .v-app .ligne2, .v-app .envoi, .v-app textarea.reponse { max-width:none; } .v-app .fiche { padding:8px 14px; } .v-app .fiche h2 { font-size:23px; } .v-app .fiche.longue h2 { font-size:17px; } .v-app textarea.reponse { min-height:64px; } .colle { top:-10px; } }
+</style>
+</head><body>
+<script src="../kart/config.js"></script>
+<script src="../kart/vendor/supabase.js"></script>
+<script src="../commun/net2.js"></script>
+<script src="../commun/salon.js" data-manette="menteurs"></script>
+<script type="module">
+/* Le Dico des menteurs : téléphone. Vues envoyées par jeu.js : regarde, ecrire, ecrit, voter, applaudir. */
+import { creerManette, el, portrait } from "../commun/manette-kit.js";
+/* pour les pannes d'idées : des débuts de phrase à compléter */
+const AMORCES = {
+  rare: ["Petit outil qui sert à ", "Peur de ", "Manie de ", "Danse où l'on ", "Qui ne supporte pas ", "Très vieux nom du ", "Bruit que fait "],
+  normand: ["Pluie qui ", "Bout de fromage que l'on ", "Voisin qui ", "Dire du mal de ", "Panier pour ", "Reste de ", "Chemin où "],
+  oublie: ["Personne payée pour ", "Vendeur ambulant de ", "Boîte où l'on rangeait ", "Outil pour ", "Chapeau que l'on portait pour ", "Gardien de "],
+  anecdote: ["Un concours de ", "Un âne nommé ", "Trois tonnes de ", "Le droit de ", "Une armée de ", "Un maire qui "],
+  proverbe: ["N'a pas besoin de ", "Finit toujours par ", "Le voisin de ", "Celui qui ", "Mais pas ", "Sait où dort "]
+};
+const garde = { lire: (cle) => { try { const g = JSON.parse(sessionStorage.getItem("menteurs_brouillon")); return g && g.cle === cle ? g.texte : null; } catch (e) { return null; } }, ecrire: (cle, texte) => { try { sessionStorage.setItem("menteurs_brouillon", JSON.stringify({ cle, texte })); } catch (e) { /* navigation privée */ } } };
+function fiche(v) {
+  const [a, b] = v.trou ? v.titre.split("___") : [v.titre, ""];
+  return el("div", { class: "fiche" + (v.trou ? " longue" : "") }, el("h2", null, a, v.trou ? el("span", { class: "trou" }, "?") : null, b), v.trou ? null : el("p", null, v.nature));
+}
+creerManette({
+  jeu: "menteurs", titre: "Le Dico des menteurs", orientation: "portrait",
+  vues: {
+    regarde(zone, v) { zone.classList.add("milieu"); if (v.ton === "bien") zone.classList.add("bien"); zone.append(el("div", { class: "v-icone" }, v.icone || "📖"), el("h1", null, v.titre), el("p", null, v.texte || "")); },
+
+    ecrire(zone, v, envoyer, o) {
+      if (o.memo.essai !== v.essai) { o.memo.essai = v.essai; if (v.etat === "proche") { o.memo.touche = false; o.memo.texte = ""; garde.ecrire(v.cle, ""); } } // refusée : on repart d'une page blanche
+      if (!o.memo.touche) o.memo.texte = garde.lire(v.cle) ?? v.texte ?? ""; // tant qu’il n’a rien tapé, la télé peut lui rendre son brouillon
+      if (!o.memo.demande) { o.memo.demande = true; if (!o.memo.texte && !o.memo.touche) envoyer({ t: "rendre", cle: v.cle }); }
+      let t = null; const envoiBrouillon = () => { t = null; envoyer({ t: "brouillon", cle: v.cle, texte: o.memo.texte }); };
+      const champ = el("textarea", { class: "reponse", name: "reponse", maxlength: v.max, rows: 2, placeholder: v.trou ? "Ce qui va dans le trou…" : "Ta fausse définition…", autocomplete: "off", autocapitalize: "sentences", enterkeyhint: "send", "aria-label": v.aide, value: o.memo.texte });
+      const compte = el("span", { class: "compte" }), maj = () => { o.memo.touche = true; o.memo.texte = champ.value; compte.textContent = Array.from(champ.value).length + " / " + v.max; garde.ecrire(v.cle, champ.value); if (!t) t = setTimeout(envoiBrouillon, 900); };
+      const go = (garder) => { const texte = champ.value.replace(/\s+/g, " ").trim(); if (texte.length < 2) { o.avis("Écris quelque chose d’abord"); champ.focus(); return; } clearTimeout(t); t = null; o.vibrer(15); envoyer({ t: "ecrit", cle: v.cle, texte, garder: garder === true }); };
+      champ.addEventListener("input", maj); champ.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); champ.blur(); go(); } });
+      const idee = el("button", { class: "v-bouton petit blanc", id: "idee", onclick: () => { const l = AMORCES[v.genre] || AMORCES.rare; o.memo.k = ((o.memo.k ?? Math.floor(Math.random() * l.length)) + 1) % l.length; champ.value = l[o.memo.k]; maj(); champ.focus(); champ.setSelectionRange(champ.value.length, champ.value.length); } }, "Panne d’idée ?");
+      zone.append(...[v.etat === "proche" ? el("div", { class: "alerte v-secoue", id: "proche" }, el("strong", null, "Trop proche de la vérité !"), "Invente autre chose, et garde ça pour toi.") : null, v.etat === "vide" ? el("div", { class: "alerte v-secoue" }, "Il faut au moins un petit mot.") : null,
+        v.etat === "doublon" ? el("div", { class: "alerte double", id: "doublon" }, el("strong", null, "Un ami a eu presque la même idée."), "Change-la, ou gardez le mensonge à deux.") : null,
+        fiche(v), champ, el("div", { class: "ligne2" }, idee, compte), el("button", { class: "v-bouton grand rouge envoi", id: "envoyer", onclick: () => go() }, "Envoyer"), v.etat === "doublon" ? el("button", { class: "v-bouton blanc envoi", id: "garder", onclick: () => go(true) }, "Garder quand même") : null].filter(Boolean));
+      compte.textContent = Array.from(champ.value).length + " / " + v.max; return () => { if (t) { clearTimeout(t); envoiBrouillon(); } };
+    },
+    ecrit(zone, v, envoyer) {
+      zone.classList.add("milieu");
+      zone.append(el("div", { class: "v-envoye", role: "status" }, "✓ C’est enregistré"), el("div", { class: "fiche" }, el("div", { class: "mienne" }, v.texte)), el("p", null, v.reste ? "Encore " + v.reste + (v.reste > 1 ? " amis qui cherchent…" : " ami qui cherche…") : "Tout le monde a fini !"),
+        el("button", { class: "v-bouton blanc", id: "modifier", onclick: () => envoyer({ t: "modifier", cle: v.cle }) }, "Modifier"));
+    },
+    voter(zone, v, envoyer, o) {
+      const choisi = o.memo.i !== undefined ? o.memo.i : v.choisi;
+      zone.append(fiche(v), el("h2", null, "Laquelle est vraie ?"), el("div", { class: "liste" + (choisi !== undefined ? " fait" : "") }, v.choix.map((c) => el("button", { class: "rep" + (c.i === choisi ? " oui" : ""), "data-i": c.i, "aria-pressed": String(c.i === choisi), onclick: () => { if (c.i === choisi) return; o.memo.i = c.i; o.vibrer(15); envoyer({ t: "vote", cle: v.cle, i: c.i }); o.redessiner(); } }, el("b", null, c.lettre), el("span", null, c.texte)))),
+        el("p", { class: "petit" }, choisi !== undefined ? "Vote enregistré, tu peux encore changer." : "Ta réponse n’est pas dans la liste."));
+    },
+    applaudir(zone, v, envoyer, o) {
+      const m = o.memo; if (m.reste === undefined) { m.reste = v.restants; m.n = {}; }
+      const mains = el("div", { class: "mains", "aria-hidden": "true" }), dessinerMains = () => mains.replaceChildren(...Array.from({ length: v.max }, (_, k) => el("span", { class: k < m.reste ? "" : "vide" }, "👏"))); dessinerMains();
+      zone.append(el("div", { class: "colle" }, el("h2", null, "Applaudis les plus beaux mensonges"), mains), el("div", { class: "liste" }, v.choix.map((c) => { const n = el("span", { class: "n" }, m.n[c.i] ? "👏 " + m.n[c.i] : ""); return el("button", { class: "rep", "data-i": c.i, onclick: () => { if (m.reste <= 0) return; m.reste--; m.n[c.i] = (m.n[c.i] || 0) + 1; n.textContent = "👏 " + m.n[c.i]; dessinerMains(); o.vibrer(12); envoyer({ t: "bravo", cle: v.cle, i: c.i }); } }, portrait(c), el("span", null, el("small", null, c.auteurs), c.texte), n); })));
+    }
+  }
+});
+</script>
+</body></html>
