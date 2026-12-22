@@ -4,7 +4,7 @@ Jeux web d'Etienne pour ses amis à Villers-sur-Mer. L'écran télé (ou l'ordi)
 
 Répondre en **français**.
 
-Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **Infos privées** (mariage) : uniquement dans `.env`, jamais dans le dépôt.
+Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **À chaque changement visible, ajouter une ligne sous « En cours » dans `CHANGELOG.md`.** `AGENTS.md` est la porte d'entrée des autres agents (Codex…) et explique comment revenir aux anciens visages. **Infos privées** (mariage) : uniquement dans `.env`, jamais dans le dépôt.
 
 ## Règles d'Etienne (à respecter à chaque changement)
 
@@ -25,7 +25,12 @@ Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **Infos 
 | `index.html` | Menu d'accueil des jeux (tuiles, clavier) |
 | `kart/` | **Villers Kart** : `jeu.js` (écran télé, circuits, course), `manette.html` (téléphone), `pilots.js` (pilotes 3D), `galeries.js` (tunnels, salles), `music.js`, `persos/` (portraits .webp), `pilotes/` (modèles .glb), `vendor/` (Three.js r160) |
 | `atelier/` | **L'Atelier de Villers** : `index.html` (écran), `joueur.html` (téléphone), `persos/` (portraits plus petits) |
-| `boum/` | **Villers Boum !** (bomberman, contribution d'Aurel) : voir `REPRISE.md` et `boum/outils/` ; `npm test` (43 tests) |
+| `boum/` | **Villers Boum !** (bomberman, contribution d'Aurel) : voir `REPRISE.md` et `boum/outils/` ; `npm test` (63 tests) |
+| `bagarre/` | **La Bagarre des Cabines** : plateformes sur la digue, 2 à 8 joueurs |
+| `quiz/` | **Le Grand Quiz de la Digue** : 8 épreuves, 420 questions |
+| `probable/` | **Le Plus probable** : votes, paris, duels |
+| `villers/` | **Villers en 3D** : la ville (`monde.js`), sert de décor aux autres |
+| `serveur/` | Serveur local pour jouer sans Internet (`Lancer Villers Jeux.bat`) |
 | `commun/` | `net2.js` (réseau v2 : canal rapide « d » + canal fiable « c », préfixes `villerskart-` / `atelier-`), `menu.js` (bouton Menu des jeux) |
 | `outils/` | Outils de fabrication des pilotes 3D, tests du kart et maquettes : voir `outils/README.md` |
 

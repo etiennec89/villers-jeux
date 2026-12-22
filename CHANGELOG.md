@@ -1,0 +1,56 @@
+# Journal des changements
+
+Ce qui change pour les joueurs et pour ceux qui codent, du plus récent au plus ancien. Le détail est dans `git log`.
+
+**Règle :** chaque commit qui change quelque chose de visible ajoute une ligne sous « En cours », dans la bonne rubrique, avec qui l'a fait. À la mise en ligne sur `main`, « En cours » prend la date du jour. Jamais d'information privée ici (dépôt public).
+
+Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À savoir**
+
+## En cours (branche `contributions`, pas encore sur `main`)
+
+### Nouveau
+- **Le Plus probable** : 150 questions, votes secrets ou montrés, paris, duels, titres ; 3 à 20 joueurs. *(Aurel, 22/12/2026)*
+- **Le Grand Quiz de la Digue** : huit épreuves, 420 questions, buzzers justes même avec du retard réseau ; 2 à 24 joueurs. *(Aurel, 22/12)*
+- **La Bagarre des Cabines** : jeu de plateformes sur la digue, 6 styles, 5 scènes ; 2 à 8 joueurs et robots. *(Aurel, 22/12)*
+- **Villers en 3D** : église, digue, plage, falaises, environ 285 bâtiments, quatre heures du jour ; visite solo pour l'instant. *(Aurel, 22/12)*
+- **Personnages simplifiés** pour 34 amis : expressions, objets fétiches, créateur d'avatar pour les invités. *(Aurel, 22/12)*
+- **Boum** : cinq nouvelles arènes (digue, marché, falaises, casino, église), modes équipes et couronne. *(Aurel, 22/12)*
+- **Jouer sans Internet** : l'ordinateur sert les jeux aux téléphones du même Wi-Fi (`serveur/`, double-clic sur `Lancer Villers Jeux.bat`). *(Aurel, 22/12)*
+
+### Mieux
+- **Kart** : salle d'attente, choix du circuit et résultats refaits, décors allégés, ciel, ombres et eau, bouton « Commencer sans attendre ». *(Aurel, 22/12)*
+- **Atelier** : écrans agrandis, classement final, galerie des dessins, 62 mots de plus. *(Aurel, 22/12)*
+
+### Corrigé
+- **Kart** : départ du chef, places jamais libérées, téléphone qui arrive en pleine course, robots qui changeaient pendant un Grand Prix. *(Aurel, 22/12)*
+- **Atelier** : un joueur parti ne bloque plus la partie. *(Aurel, 22/12)*
+
+### Technique
+- Kit commun aux nouveaux jeux (`commun/partie.js`, `commun/manette-kit.js`), règles dans `ARCHITECTURE.md`, 83 décors 3D. *(Aurel, 22/12)*
+- QR code dessiné sur place : plus de service extérieur dans le kart, Boum et les nouveaux jeux. *(Aurel, 22/12)*
+- Fusion du travail d'Etienne : réseau v2 pour le kart et l'atelier, 12 pilotes, maquettes. *(Aurel, 22/12)*
+
+### À savoir
+- **On peut garder les anciens visages** : voir « Changer les visages » dans `AGENTS.md`. Les anciens modèles 3D restent dans `kart/pilotes/`.
+- Les informations privées ne sont plus dans le code : elles viennent d'un fichier `.env` non enregistré (modèle : `.env.exemple`).
+- Rien n'a encore été essayé sur de vrais téléphones ni sur une vraie télé.
+
+## 21/12/2026
+- **Nouveau** : maquettes de karts en briques, de karts lisses et de personnages en trois styles. *(Etienne)*
+
+## 17 au 20/12/2026
+- **Nouveau** : Théo, Antoine, Clément et Christelle. *(Etienne)*
+- **Technique** : `CLAUDE.md`, fabrication des pilotes 3D, tests du kart. *(Etienne)*
+
+## 13/12/2026
+- **Nouveau** : Mélissa, Julie, Jérôme, Noa, Pierre, Nanny, Tata Nkoko et César. *(Etienne)*
+- **Nouveau** : un seul scan pour la soirée, les téléphones suivent la télé d'un jeu à l'autre. *(Aurel)*
+- **Technique** : réseau v2 (`commun/net2.js`), reconnexion et place gardée. *(Aurel et Etienne)*
+
+## 12/12/2026
+- **Nouveau** : Villers Boum !, 2 à 32 joueurs et robots, mort subite, crabes. *(Aurel)*
+- **Nouveau** : menu d'accueil des jeux et bouton « Menu des jeux ». *(Aurel)*
+- **Mieux** : pistes du kart enrichies : anti-gravité, montées en mur, tunnels. *(Etienne)*
+
+## 9 et 10/12/2026
+- **Nouveau** : Villers Kart et L'Atelier de Villers, 22 pilotes en 3D, montures et Calvin le robot. *(Etienne)*
