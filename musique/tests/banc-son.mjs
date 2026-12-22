@@ -1,0 +1,20 @@
+// Banc d'essai du synthétiseur dans un vrai Chrome : node musique/tests/banc-son.mjs [dossier où écrire quelques .wav]
+// Pour les 60 airs et tous les arrangements : temps de rendu, volume égalisé, pas de saturation, justesse des notes jouées.
+import { writeFileSync } from "node:fs"; import { join } from "node:path"; import { lancer } from "../../commun/kit/tests/pilote.mjs";
+const dir = process.argv[2], l = await lancer(), p = await l.page("musique/tests/", { w: 400, h: 300 }); await p.ev("1");
+const r = JSON.parse(await p.ev(`(async () => {
+  const [{ AIRS }, { rendre }, { ARRANGEMENTS, arranger }, S] = await Promise.all(["airs", "synthe", "partition", "sonie"].map((f) => import("/musique/" + f + ".js")));
+  const styles = Object.keys(ARRANGEMENTS), res = [];
+  const force = (x, t, f) => { let a = 0, b = 0; const n = 4096, d = Math.floor((t + 0.06) * 44100); for (let i = 0; i < n; i++) { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n), v = (x[d + i] || 0) * w; a += v * Math.cos(2 * Math.PI * f * i / 44100); b += v * Math.sin(2 * Math.PI * f * i / 44100); } return Math.hypot(a, b); };
+  for (const [k, a] of AIRS.entries()) for (const s of k < 12 ? styles : [styles[k % styles.length]]) {
+    const t0 = performance.now(), b = await rendre(a, s), ms = performance.now() - t0, x = b.getChannelData(0), l = S.sonie([x], 44100), pic = S.crete([x]), g = S.gainPour(l, pic); let juste = 0, n = 0;
+    if (s !== "envers") for (const e of arranger(a, s).evts.filter((e) => e.melodie && e.d > 0.16 && e.t < 14)) { const f = 440 * 2 ** ((e.m - 69) / 12), c = force(x, e.t + 0.03, f), v = Math.max(force(x, e.t + 0.03, f * 2 ** (1 / 12)), force(x, e.t + 0.03, f / 2 ** (1 / 12))); n++; if (c > v) juste++; }
+    res.push({ id: a.id, s, ms: Math.round(ms), d: +b.duration.toFixed(1), lufs: +l.toFixed(1), apres: +(l + 20 * Math.log10(g)).toFixed(1), pic: +(pic * g).toFixed(2), juste: n ? +(juste / n).toFixed(2) : null, nan: x.some((v) => !isFinite(v)) });
+  } return JSON.stringify(res); })()`));
+let echecs = 0; const par = {}; for (const x of r) { (par[x.s] = par[x.s] || []).push(x); const ok = !x.nan && x.pic <= 0.96 && Math.abs(x.apres + 20) < 2.5 && (x.juste == null || x.juste >= 0.85) && x.ms < 3000; if (!ok) { echecs++; console.log("  ÉCHEC", JSON.stringify(x)); } }
+for (const s in par) { const q = par[s]; console.log(`  ${s.padEnd(10)} ${String(q.length).padStart(3)} rendus   ${Math.round(q.reduce((a, x) => a + x.ms, 0) / q.length)} ms en moyenne (max ${Math.max(...q.map((x) => x.ms))})   volume brut ${Math.min(...q.map((x) => x.lufs))} à ${Math.max(...q.map((x) => x.lufs))}, égalisé ${Math.min(...q.map((x) => x.apres))} à ${Math.max(...q.map((x) => x.apres))} LUFS   justesse min ${Math.min(...q.map((x) => x.juste ?? 1))}`); }
+if (dir) for (const [id, s] of [["auclair", "boite"], ["cancan", "fanfare"], ["elise", "bits"], ["drunken", "accordeon"], ["susanna", "ukulele"], ["ode", "ralenti"], ["jingle", "envers"]]) {
+  const b64 = await p.ev(`(async () => { const { rendre } = await import("/musique/synthe.js"), { AIR } = await import("/musique/airs.js"), x = (await rendre(AIR["${id}"], "${s}", 12)).getChannelData(0), o = new Uint8Array(x.length * 2), v = new DataView(o.buffer); x.forEach((y, i) => v.setInt16(i * 2, Math.max(-1, Math.min(1, y)) * 32000, true)); let t = ""; for (let i = 0; i < o.length; i += 8192) t += String.fromCharCode(...o.subarray(i, i + 8192)); return btoa(t); })()`);
+  const d = Buffer.from(b64, "base64"), h = Buffer.alloc(44); h.write("RIFF", 0); h.writeUInt32LE(36 + d.length, 4); h.write("WAVEfmt ", 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(44100, 24); h.writeUInt32LE(88200, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write("data", 36); h.writeUInt32LE(d.length, 40); writeFileSync(join(dir, id + "-" + s + ".wav"), Buffer.concat([h, d]));
+}
+console.log(echecs ? "BANC ÉCHEC : " + echecs : "BANC OK"); if (l.erreurs && l.erreurs.length) console.log(l.erreurs); await l.fermer(); process.exit(echecs ? 1 : 0);

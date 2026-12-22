@@ -1,0 +1,148 @@
+/* Les 60 airs du blind test, écrits en notes à la main. Aucun enregistrement : c'est notre synthétiseur qui les joue.
+   Tous sont dans le domaine public : airs traditionnels anonymes, ou compositeur mort depuis plus de 70 ans (« mort » = année).
+
+   n     : la mélodie, dans une notation proche de l'ABC : C D E = do ré mi (octave du milieu), c d e = octave du dessus,
+           C, = octave du dessous, c' = deux au-dessus ; ^ dièse, _ bémol (valables pour CETTE note seulement) ;
+           un nombre multiplie la durée, / la divise par deux ; z = silence, - = liaison, | = barre de mesure.
+   u     : durée d'une lettre seule, en noires (1 = noire, 0.5 = croche…)      m   : unités par mesure (vérifié par les tests)
+   bpm   : noires par minute        ton : tonalité, pour l'accompagnement      acc : accords imposés, un groupe par mesure
+   pas   : mots qui, dans une réponse écrite, désignent un autre air
+   dif   : 1 tout le monde, 2 ça se discute, 3 connaisseurs                    ecrit : false = jamais en « réponse écrite » */
+const x2 = (s) => s + s;
+const NOEL = "noel", ENFANCE = "enfance", MARINS = "marins", CLASSIQUE = "classique", MONDE = "monde";
+export const CATEGORIES = { enfance: "Chanson d'enfance", marins: "Chant de marins", noel: "Chant de Noël", classique: "Classique", monde: "Air du monde" };
+
+export const AIRS = [
+  /* ---------- France ---------- */
+  { id: "auclair", titre: "Au clair de la lune", alias: ["Mon ami Pierrot"], pas: ["sonate", "sonata"], auteur: "Traditionnel français", date: "XVIIIe siècle", cat: ENFANCE, dif: 1, ton: "C", u: 1, m: 4, bpm: 112,
+    n: x2("C C C D|E2 D2|C E D D|C4|") + "D D D D|A,2 A,2|D C B, A,|G,4|C C C D|E2 D2|C E D D|C4|" },
+  { id: "frere", titre: "Frère Jacques", alias: ["Dormez-vous"], auteur: "Traditionnel français", date: "vers 1780", cat: ENFANCE, dif: 1, ton: "C", u: 0.5, m: 8, bpm: 120,
+    n: x2("C2D2E2C2|") + x2("E2F2G4|") + x2("GAGFE2C2|") + x2("C2G,2C4|") },
+  { id: "avignon", titre: "Sur le pont d'Avignon", alias: ["Le pont d'Avignon"], auteur: "Traditionnel français", date: "XIXe siècle", cat: ENFANCE, dif: 1, ton: "C", u: 0.5, m: 4, bpm: 104,
+    n: x2("C C C2|D D D2|E F G C|B, C D G,|C C C2|D D D2|E F G C|D B, C2|") },
+  { id: "tabac", titre: "J'ai du bon tabac", alias: ["J'ai du bon tabac dans ma tabatière"], auteur: "Traditionnel français", date: "XVIIIe siècle", cat: ENFANCE, dif: 1, ton: "C", u: 0.5, m: 8, bpm: 132,
+    n: "C2D2E2C2|D4D2E2|F4F4|E4E4|C2D2E2C2|D4D2E2|F4G4|C8|" },
+  { id: "ahvous", titre: "Ah ! vous dirai-je, maman", alias: ["Twinkle twinkle little star", "L'alphabet", "A B C D"], auteur: "Traditionnel français", date: "1761", cat: ENFANCE, dif: 1, ton: "C", u: 1, m: 4, bpm: 120,
+    n: "C C G G|A A G2|F F E E|D D C2|" + x2("G G F F|E E D2|") + "C C G G|A A G2|F F E E|D D C2|" },
+  { id: "malbrough", titre: "Malbrough s'en va-t-en guerre", alias: ["Malbrough", "Marlbrough", "Mironton mirontaine", "For he's a jolly good fellow"], auteur: "Traditionnel français", date: "XVIIIe siècle", cat: ENFANCE, dif: 2, ton: "C", u: 0.5, m: 6, bpm: 165,
+    n: "C|E2EEDE|F3E2E|D2DDCD|E3C2D|E2EEDE|F3A2A|G2GF2D|C3z2|" },
+  { id: "alouette", titre: "Alouette", alias: ["Alouette gentille alouette", "Gentille alouette", "Alouette je te plumerai"], auteur: "Traditionnel canadien français", date: "1879", cat: ENFANCE, dif: 1, ton: "C", u: 0.5, m: 8, bpm: 138,
+    n: x2("C3DE2E2|DCDEC2G,2|C3DE2E2|DCDEC4|") },
+  { id: "marseillaise", titre: "La Marseillaise", alias: ["Hymne français", "L'hymne national", "Allons enfants de la patrie"], auteur: "Claude Joseph Rouget de Lisle", mort: 1836, date: "1792", cat: MONDE, dif: 1, ton: "G", u: 0.25, m: 16, bpm: 112,
+    n: "DD3D|G4G4A4A4|d6B2z3GB3G|E4c8A3^F|G8z4G3A|B4B4B4c3B|B4A4z4A3B|c4c4c4d3c|B8z8|" },
+
+  /* ---------- marins ---------- */
+  { id: "drunken", titre: "Drunken Sailor", alias: ["What shall we do with the drunken sailor", "Le marin ivre", "Hooray and up she rises"], auteur: "Traditionnel irlandais", date: "XIXe siècle", cat: MARINS, dif: 1, ton: "Dm", u: 0.5, m: 8, bpm: 168,
+    n: "A2AAA2AA|A2D2F2A2|G2GGG2GG|G2C2E2G2|A2AAA2AA|A2B2c2d2|c2A2G2E2|D4D4|A4A3A|A2D2F2A2|G4G3G|G2C2E2G2|A4A3A|A2B2c2d2|c2A2G2E2|D4D4|" },
+  { id: "bonnie", titre: "My Bonnie", alias: ["My Bonnie lies over the ocean", "Bring back my Bonnie to me"], auteur: "Traditionnel écossais", date: "1881", cat: MARINS, dif: 2, ton: "C", u: 1, m: 3, bpm: 168,
+    n: "G,|E D C|D C A,|G, E,2-|E,2 G,|E D C|C B, C|D3-|D2 G,|E D C|D C A,|G, E,2-|E,2 G,|A, D C|B, A, B,|C3-|C3|G,3|C3|A,3|D2 C|B, B, B,|B, A, B,|C D E-|E3|G,3|C3|A,3|D2 C|B, B, B,|B, A, B,|C3-|C2|" },
+
+  /* ---------- Noël ---------- */
+  { id: "jingle", titre: "Jingle Bells", alias: ["Vive le vent", "Vive le vent d'hiver"], auteur: "James Lord Pierpont", mort: 1893, date: "1857", cat: NOEL, dif: 1, ton: "C", u: 0.5, m: 8, bpm: 196,
+    n: "E2E2E4|E2E2E4|E2G2C3D|E8|F2F2F3F|F2E2E2EE|E2D2D2E2|D4G4|E2E2E4|E2E2E4|E2G2C3D|E8|F2F2F3F|F2E2E2EE|G2G2F2D2|C8|" },
+  { id: "doucenuit", titre: "Douce nuit", alias: ["Douce nuit sainte nuit", "Stille Nacht", "Silent night"], auteur: "Franz Xaver Gruber", mort: 1863, date: "1818", cat: NOEL, dif: 1, ton: "C", u: 0.5, m: 6, bpm: 104,
+    n: x2("G3AG2|E6|") + "d4d2|B6|c4c2|G6|" + x2("A4A2|c3BA2|G3AG2|E6|") + "d4d2|f3dB2|c6|e6|c2G2E2|G3FD2|C6|" },
+  { id: "anges", titre: "Les anges dans nos campagnes", alias: ["Gloria in excelsis Deo", "Gloria"], auteur: "Traditionnel français", date: "XIXe siècle", cat: NOEL, dif: 1, ton: "C", u: 0.5, m: 8, bpm: 126,
+    n: x2("E2E2E2G2|G3FE4|E2D2E2G2|E3DC4|") + "G4AGFE|F4GFED|E4FEDC|D3G,G,4|C2D2E2F2|E4D4|G4AGFE|F4GFED|E4FEDC|D3G,G,4|C2D2E2F2|E4D4|C8|" },
+  { id: "sapin", titre: "Mon beau sapin", alias: ["O Tannenbaum", "Mon beau sapin roi des forêts"], auteur: "Traditionnel allemand", date: "XVIIIe siècle", cat: NOEL, dif: 1, ton: "C", u: 0.25, m: 12, bpm: 98,
+    n: "G,4|C3CC6D2|E3EE6E2|D2E2F4B,4|D4C4G,4|C3CC6D2|E3EE6E2|D2E2F4B,4|D4C4z2G2|G2E2A6G2|G2F2F6F2|F2D2G6F2|F2E2E4G,4|C3CC6D2|E3EE6E2|D2E2F4B,4|D4C4|" },
+  { id: "wewish", titre: "We Wish You a Merry Christmas", alias: ["Merry Christmas"], auteur: "Traditionnel anglais", date: "XIXe siècle", cat: NOEL, dif: 1, ton: "C", u: 0.5, m: 6, bpm: 176,
+    n: "G,2|C2CDCB,|A,2A,2A,2|D2DEDC|B,2G,2G,2|E2EFED|C2A,2G,G,|A,2D2B,2|C4G,2|C2C2C2|B,4B,2|C2B,2A,2|G,4D2|E2D2C2|G2G,2G,G,|A,2D2B,2|C4|" },
+  { id: "adeste", titre: "Adeste Fideles", alias: ["O come all ye faithful", "Ô peuple fidèle", "Venite adoremus"], auteur: "John Francis Wade (attribué à)", mort: 1786, date: "vers 1743", cat: NOEL, dif: 2, ton: "G", u: 0.5, m: 8, bpm: 116,
+    n: "G2|G4D2G2|A4D4|B2A2B2c2|B4A2G2|G4^F2E2|^F2G2A2B2|^F4E3D|D6z2|d4c2B2|c4B4|A2B2G2A2|^F3ED2G2|G2^F2G2A2|G4D2B2|B2A2B2c2|B4A2B2|c2B2A2G2|^F4G2c2|B4A3G|G6|" },
+  { id: "deck", titre: "Deck the Halls", alias: ["Nos Galan", "Fa la la la la"], auteur: "Traditionnel gallois", date: "XVIIIe siècle", cat: NOEL, dif: 2, ton: "C", u: 0.5, m: 8, bpm: 152,
+    n: x2("G3FE2D2|C2D2E2C2|DEFDE3D|C2B,2C4|") + "D3EF2D2|E3FG2D2|E^FG2ABc2|B2A2G4|G3FE2D2|C2D2E2C2|AAAAG3F|E2D2C4|" },
+  { id: "carol", titre: "Carol of the Bells", alias: ["Chtchedryk", "Shchedryk", "Le chant des cloches"], auteur: "Mykola Leontovytch", mort: 1921, date: "1916", cat: NOEL, dif: 2, ton: "Gm", u: 0.5, m: 6, bpm: 168, ecrit: false, acc: "Gm|Dm|Eb|Gm",
+    n: x2(x2("_B2A_BG2|")) + x2(x2("d2cd_B2|")) + x2(x2("_B2A_BG2|")) },
+
+  /* ---------- airs du monde ---------- */
+  { id: "aurevoir", titre: "Ce n'est qu'un au revoir", alias: ["Auld Lang Syne", "Au revoir mes frères"], auteur: "Traditionnel écossais", date: "1799", cat: MONDE, dif: 1, ton: "C", u: 0.5, m: 8, bpm: 108,
+    n: "G,2|C3CC2E2|D3CD2E2|C3CE2G2|A6A2|G3EE2C2|D3CD2E2|C3A,A,2G,2|C6A2|G3EE2C2|D3CD2A2|G3EE2G2|A6c2|G3EE2C2|D3CD2E2|C3A,A,2G,2|C6|" },
+  { id: "anniversaire", titre: "Joyeux anniversaire", alias: ["Happy birthday to you", "Happy birthday", "Bon anniversaire"], auteur: "Mildred et Patty Hill", mort: 1946, date: "1893", cat: MONDE, dif: 1, ton: "C", u: 0.25, m: 12, bpm: 108,
+    n: "G,3G,|A,4G,4C4|B,8G,3G,|A,4G,4D4|C8G,3G,|G4E4C4|B,4A,4F3F|E4C4D4|C8|" },
+  { id: "greensleeves", titre: "Greensleeves", alias: ["What child is this", "Les manches vertes"], auteur: "Traditionnel anglais", date: "1580", cat: MONDE, dif: 2, ton: "Am", u: 0.25, m: 12, bpm: 104,
+    n: "A2|c4d2e3fe2|d4B2G3AB2|c4A2A3^GA2|B4^G2E4A2|c4d2e3fe2|d4B2G3AB2|c3BA2^G3^F^G2|A6A6|g6g3fe2|d4B2G3AB2|c4A2A3^GA2|B4^G2E6|g6g3fe2|d4B2G3AB2|c3BA2^G3^F^G2|A6A4|" },
+  { id: "amazing", titre: "Amazing Grace", alias: ["Grâce infinie"], auteur: "Traditionnel américain", date: "1829", cat: MONDE, dif: 1, ton: "C", u: 0.5, m: 6, bpm: 92,
+    n: "G,2|C4EC|E4D2|C4A,2|G,4G,2|C4EC|E4D2|G6-|G4E2|G4EC|E4D2|C4A,2|G,4G,2|C4EC|E4D2|C6-|C4|" },
+  { id: "susanna", titre: "Oh! Susanna", alias: ["Susanna", "Oh Suzanna"], auteur: "Stephen Foster", mort: 1864, date: "1848", cat: MONDE, dif: 1, ton: "C", u: 0.25, m: 8, bpm: 112,
+    n: "CD|E2G2G3A|G2E2C3D|E2E2D2C2|D6CD|E2G2G3A|G2E2C3D|E2E2D2D2|C6z2|F4F4|A2A4A2|G2G2E2C2|D6CD|E2G2G3A|G2E2C3D|E2E2D2D2|C6|" },
+  { id: "cucaracha", titre: "La Cucaracha", alias: ["Le cafard"], auteur: "Traditionnel mexicain", date: "XIXe siècle", cat: MONDE, dif: 1, ton: "C", u: 0.5, m: 8, bpm: 144,
+    n: "G,G,G,|C3E2G,G,G,|C3E3z2|C3CB,B,A,A,|G,5G,G,G,|B,3D2G,G,G,|B,3D3z2|G3AGFED|C5|" },
+  { id: "korobeiniki", titre: "Korobeïniki", alias: ["Korobuchka"], auteur: "Traditionnel russe", date: "1861", cat: MONDE, dif: 1, ton: "Am", u: 0.5, m: 8, bpm: 150, ecrit: false,
+    n: x2("e2Bcd2cB|A2Ace2dc|B3cd2e2|c2A2A4|zd2fa2gf|e3ce2dc|B2Bcd2e2|c2A2A4|") },
+  { id: "saints", titre: "When the Saints Go Marching In", alias: ["Oh when the saints", "When the saints"], auteur: "Traditionnel américain", date: "XIXe siècle", cat: MONDE, dif: 1, ton: "C", u: 1, m: 4, bpm: 184,
+    n: "C E F|G4|z C E F|G4|z C E F|G2 E2|C2 E2|D4|z E E D|C3 C|E2 G G|F2 E F|G2 E2|C2 D2|C4|" },
+  { id: "mathurin", titre: "Dans la ferme de Mathurin", alias: ["Old MacDonald had a farm", "Old MacDonald", "La ferme à Mathurin", "Hya hya ho"], auteur: "Traditionnel anglais", date: "XVIIIe siècle", cat: ENFANCE, dif: 1, ton: "C", u: 0.5, m: 8, bpm: 188,
+    n: "C2C2C2G,2|A,2A,2G,4|E2E2D2D2|C6G,2|C2C2C2G,2|A,2A,2G,4|E2E2D2D2|C6G,G,|C2C2C2G,G,|C2C2C4|CCC2CCC2|CCCCC2C2|C2C2C2G,2|A,2A,2G,4|E2E2D2D2|C8|" },
+  { id: "fermier", titre: "Le fermier dans son pré", alias: ["The farmer in the dell", "Le fermier dans le pré"], auteur: "Traditionnel allemand", date: "XIXe siècle", cat: ENFANCE, dif: 2, ton: "C", u: 0.5, m: 6, bpm: 172,
+    n: "G,|C2CC2C|C3z2D|E2EE2E|E3z3|G3G2A|G2EC2D|E2ED2D|C3z2|" },
+  { id: "glory", titre: "Glory, Glory, Hallelujah", alias: ["The Battle Hymn of the Republic", "John Brown", "Glory hallelujah"], auteur: "William Steffe (attribué à)", mort: 1890, date: "vers 1856", cat: MONDE, dif: 2, ton: "C", u: 0.5, m: 8, bpm: 126,
+    n: x2("G3FEGcd|e4c4|A3BcBcA|G4E4|G3FEGcd|e4c2c2|d2d2c2B2|c8|") },
+  { id: "godsave", titre: "God Save the King", alias: ["God save the queen", "Hymne anglais", "Hymne britannique"], auteur: "Anonyme, Angleterre", date: "1744", cat: MONDE, dif: 1, ton: "C", u: 0.5, m: 6, bpm: 104,
+    n: "C2C2D2|B,3CD2|E2E2F2|E3DC2|D2C2B,2|C6|G2G2G2|G3FE2|F2F2F2|F3ED2|E2FEDC|E3FG2|AFE2D2|C6|" },
+  { id: "canada", titre: "Ô Canada", alias: ["Hymne canadien"], auteur: "Calixa Lavallée", mort: 1891, date: "1880", cat: MONDE, dif: 3, ton: "C", u: 0.5, m: 8, bpm: 96,
+    n: "E4G3G|C6D2|E2F2G2A2|D8|E4^F3^F|G6A2|B2B2A2A2|G6z2|" },
+  { id: "westminster", titre: "Le carillon de Westminster", alias: ["Big Ben", "Les cloches de Big Ben", "Westminster"], auteur: "William Crotch (attribué à)", mort: 1847, date: "1793", cat: MONDE, dif: 2, ton: "C", u: 1, m: 3, bpm: 92,
+    n: "C E D|G,3|C D E|C3|E C D|G,3|G, D E|C3|" },
+
+  /* ---------- classique ---------- */
+  { id: "ode", titre: "L'Hymne à la joie", alias: ["Ode à la joie", "9e symphonie", "Neuvième symphonie", "Hymne européen"], auteur: "Ludwig van Beethoven", mort: 1827, date: "1824", cat: CLASSIQUE, dif: 1, ton: "C", u: 0.5, m: 8, bpm: 138,
+    n: "E2E2F2G2|G2F2E2D2|C2C2D2E2|E3DD4|E2E2F2G2|G2F2E2D2|C2C2D2E2|D3CC4|D2D2E2C2|D2EFE2C2|D2EFE2D2|C2D2G,4|E2E2F2G2|G2F2E2D2|C2C2D2E2|D3CC4|" },
+  { id: "elise", titre: "La Lettre à Élise", alias: ["Für Elise", "Pour Élise"], auteur: "Ludwig van Beethoven", mort: 1827, date: "1810", cat: CLASSIQUE, dif: 1, ton: "Am", u: 0.25, m: 6, bpm: 72,
+    n: "e^d|e^deBdc|A2zCEA|B2zE^GB|c2zEe^d|e^deBdc|A2zCEA|B2zEcB|A2zBcd|e3Gfe|d3Fed|c3Edc|B4e^d|e^deBdc|A2zCEA|B2zE^GB|c2zEe^d|e^deBdc|A2zCEA|B2zEcB|A4|" },
+  { id: "cinquieme", titre: "La Cinquième Symphonie", alias: ["5e symphonie", "Symphonie n° 5", "Pom pom pom pom", "La cinquième de Beethoven"], auteur: "Ludwig van Beethoven", mort: 1827, date: "1808", cat: CLASSIQUE, dif: 1, ton: "Cm", u: 0.5, m: 4, bpm: 200, acc: "-",
+    n: "zGGG|_E4-|_E4|zFFF|D4-|D4-|D4|zGGG|_E_A_A_A|G_e_e_e|c4-|cGGG|D_A_A_A|Gfff|d4-|d4|" },
+  { id: "clairlune", titre: "Sonate au clair de lune", alias: ["Sonate clair de lune", "Moonlight sonata"], auteur: "Ludwig van Beethoven", mort: 1827, date: "1801", cat: CLASSIQUE, dif: 2, ton: "Am", u: 1 / 3, m: 12, bpm: 58, ecrit: false, acc: "Am|Am|F Bb|E Am E E|Am",
+    n: x2("E,A,CE,A,CE,A,CE,A,C|") + "F,A,CF,A,CF,_B,DF,_B,D|E,^G,DE,A,CE,A,B,D,^G,B,|C,E,A,E,A,CE,A,CE,A,C|" },
+  { id: "quarantieme", titre: "La Quarantième Symphonie", alias: ["40e symphonie", "Symphonie n° 40", "Quarantième de Mozart"], auteur: "Wolfgang Amadeus Mozart", mort: 1791, date: "1788", cat: CLASSIQUE, dif: 2, ton: "Gm", u: 0.5, m: 8, bpm: 208,
+    n: "_ed|d2_edd2_ed|d2_b2z2_ba|g2gf_e2_ed|c2c2z2dc|c2dcc2dc|c2a2z2ag|^f2^f_ed2dc|_B2_B2|" },
+  { id: "petitemusique", titre: "La Petite Musique de nuit", alias: ["Petite musique de nuit", "Eine kleine Nachtmusik"], auteur: "Wolfgang Amadeus Mozart", mort: 1791, date: "1787", cat: CLASSIQUE, dif: 1, ton: "G", u: 0.5, m: 8, bpm: 138,
+    n: x2("G2zDG2zD|GDGBd2z2|c2zAc2zA|cA^FAD2z2|") },
+  { id: "turque", titre: "La Marche turque", alias: ["Rondo alla turca", "Marche turque"], auteur: "Wolfgang Amadeus Mozart", mort: 1791, date: "vers 1783", cat: CLASSIQUE, dif: 1, ton: "Am", u: 0.25, m: 8, bpm: 126,
+    n: "BA^GA|c4dcBc|e4fe^de|ba^gaba^ga|c'4a2c'2|b2a2g2a2|b2a2g2a2|b2a2g2^f2|e4BA^GA|c4dcBc|e4fe^de|ba^gaba^ga|c'4a2c'2|b2a2g2a2|b2a2g2a2|b2a2g2^f2|e4|" },
+  { id: "printemps", titre: "Le Printemps", alias: ["Les Quatre Saisons", "Le Printemps de Vivaldi", "4 saisons"], auteur: "Antonio Vivaldi", mort: 1741, date: "1725", cat: CLASSIQUE, dif: 1, ton: "C", u: 0.5, m: 8, bpm: 108,
+    n: "C2|E2E2E2DC|G6GF|E2E2E2DC|G6GF|E2FGF2E2|D4z2C2|E2E2E2DC|G6GF|E2E2E2DC|G6GF|E2FGF2E2|D4|" },
+  { id: "danube", titre: "Le Beau Danube bleu", alias: ["Danube bleu", "An der schönen blauen Donau"], auteur: "Johann Strauss fils", mort: 1899, date: "1867", cat: CLASSIQUE, dif: 1, ton: "C", u: 1, m: 3, bpm: 172,
+    n: "C|C E G|G z g|g z e|e z C|C E G|G z g|g z f|f z B,|B, D A|A z a|a z f|f z B,|B, D A|A z a|a z e|e z C|C E G|c z c'|c' z g|g z C|C E G|c z c'|c' z a|a z|" },
+  { id: "toreador", titre: "L'Air du toréador", alias: ["Toréador", "Carmen", "Toréador en garde"], auteur: "Georges Bizet", mort: 1875, date: "1875", cat: CLASSIQUE, dif: 1, ton: "C", u: 0.5, m: 8, bpm: 112,
+    n: x2("G4A3G|E4E4|E3DE3F|E8|F4D3G|E8|C4A,3D|G,8|") },
+  { id: "gymnopedie", titre: "Gymnopédie n° 1", alias: ["Gymnopédie", "Première gymnopédie"], auteur: "Erik Satie", mort: 1925, date: "1888", cat: CLASSIQUE, dif: 2, ton: "D", u: 1, m: 3, bpm: 82, ecrit: false, acc: "G|D|G|D|G|D|G|D",
+    n: x2("z ^f a|g ^f ^c|B ^c d|A3|^F3-|^F3-|^F3-|^F3|") },
+  { id: "cygnes", titre: "Le Lac des cygnes", alias: ["Lac des cygnes", "Swan Lake"], auteur: "Piotr Ilitch Tchaïkovski", mort: 1893, date: "1876", cat: CLASSIQUE, dif: 1, ton: "Am", u: 0.5, m: 8, bpm: 92,
+    n: "e4ABcd|e3ce3c|e3AcAFc|A4zdcB|e4ABcd|e3ce3c|e3AcAFc|A8|" },
+  { id: "antre", titre: "Dans l'antre du roi de la montagne", alias: ["Le roi de la montagne", "L'antre du roi de la montagne", "In the hall of the mountain king"], auteur: "Edvard Grieg", mort: 1907, date: "1876", cat: CLASSIQUE, dif: 1, ton: "Am", u: 0.5, m: 8, bpm: 138,
+    n: "A,B,CDECE2|^DB,^D2D_B,D2|A,B,CDECEA|GECEG4|ABcdece2|^dB^d2d_Bd2|ABcdecea|gecea4|" },
+  { id: "matin", titre: "Au matin", alias: ["Le matin", "Peer Gynt", "Morning mood"], auteur: "Edvard Grieg", mort: 1907, date: "1876", cat: CLASSIQUE, dif: 2, ton: "C", u: 0.5, m: 6, bpm: 92,
+    n: x2("GEDCDE|GEDCD/E/D/E/|GEGAEA|GEDC3|") },
+  { id: "berceuse", titre: "La Berceuse de Brahms", alias: ["Berceuse", "Wiegenlied", "Bonne nuit cher enfant"], auteur: "Johannes Brahms", mort: 1897, date: "1868", cat: CLASSIQUE, dif: 1, ton: "C", u: 0.5, m: 6, bpm: 88,
+    n: "EE|G3EE2|G4EG|c2B3A|A2G2DE|F2D2DE|F4DF|BAG2B2|c4CC|c4AF|G4EC|F2G2A2|G4CC|c4AF|G4EC|F2E2D2|C4|" },
+  { id: "fiancailles", titre: "Le Chœur des fiançailles", alias: ["La marche nuptiale", "Marche nuptiale de Wagner", "Lohengrin", "Here comes the bride"], auteur: "Richard Wagner", mort: 1883, date: "1850", cat: CLASSIQUE, dif: 1, ton: "C", u: 0.25, m: 8, bpm: 76,
+    n: "G4c3c|c8|G4d3B|c8|G4c3f|f4e3d|c4B3c|d8|G4c3c|c8|G4d3B|c8|G4c3e|g4e3c|A4d3e|c8|" },
+  { id: "pachelbel", titre: "Le Canon de Pachelbel", alias: ["Canon", "Canon en ré", "Pachelbel"], auteur: "Johann Pachelbel", mort: 1706, date: "vers 1690", cat: CLASSIQUE, dif: 1, ton: "C", u: 1, m: 4, bpm: 72, acc: "C G|Am Em|F C|F G",
+    n: "e d c B|A G A B|c B A G|F E F D|C/E/G/F/ E/C/E/D/|C/A,/C/G/ F/A/G/F/|E/C/D/B/ c/e/g/G/|A/F/G/E/ C/c B/|c4|" },
+  { id: "toccata", titre: "Toccata et fugue en ré mineur", alias: ["Toccata", "Toccata et fugue", "Toccata de Bach"], auteur: "Johann Sebastian Bach", mort: 1750, date: "vers 1704", cat: CLASSIQUE, dif: 1, ton: "Dm", u: 0.5, m: 0, bpm: 76, acc: "-",
+    n: "a/g/a5 z g/f/e/d/ ^c2 d4 z2 A/G/A4 z E F ^C D4 z2 A,/G,/A,5 z G,/F,/E,/D,/ ^C,2 D,6" },
+  { id: "menuet", titre: "Le Menuet en sol", alias: ["Menuet", "Menuet de Bach", "Menuet en sol majeur"], auteur: "Christian Petzold", mort: 1733, date: "vers 1725", cat: CLASSIQUE, dif: 2, ton: "G", u: 0.5, m: 6, bpm: 138,
+    n: "d2GABc|d2G2G2|e2cde^f|g2G2G2|c2dcBA|B2cBAG|^F2GABG|A6|d2GABc|d2G2G2|e2cde^f|g2G2G2|c2dcBA|B2cBAG|A2BAG^F|G6|" },
+  { id: "badinerie", titre: "La Badinerie", alias: ["Badinerie de Bach", "Badinerie"], auteur: "Johann Sebastian Bach", mort: 1750, date: "vers 1738", cat: CLASSIQUE, dif: 3, ton: "Am", u: 0.25, m: 8, bpm: 112,
+    n: "a2c'a|e2aec2ec|A4EAcA|BABA^GBdB|c2A2a2c'a|e2aec2ec|A4EAcA|BABA^GBdB|c2A2|" },
+  { id: "tell", titre: "Guillaume Tell", alias: ["Ouverture de Guillaume Tell", "William Tell"], auteur: "Gioachino Rossini", mort: 1868, date: "1829", cat: CLASSIQUE, dif: 1, ton: "C", u: 0.25, m: 8, bpm: 150,
+    n: "GG|G2GGG2GG|c2d2e2GG|G2GGc2ee|d2B2G2GG|G2GGG2GG|c2d2e2ce|g4fedc|e2c2z2GG|G2GGG2GG|c2d2e2GG|G2GGc2ee|d2B2G2GG|G2GGG2GG|c2d2e2ce|g4fedc|e2c2z2|" },
+  { id: "cancan", titre: "Le French Cancan", alias: ["Cancan", "Le galop infernal", "Orphée aux Enfers"], auteur: "Jacques Offenbach", mort: 1880, date: "1858", cat: CLASSIQUE, dif: 1, ton: "C", u: 0.5, m: 4, bpm: 160,
+    n: x2("C4|DFED|G2G2|GAEF|D2D2|DFED|CcBA|GFED|C4|DFED|G2G2|GAEF|D2D2|DFED|CGDE|C2C2|") },
+  { id: "donna", titre: "La donna è mobile", alias: ["Rigoletto", "Comme la plume au vent"], auteur: "Giuseppe Verdi", mort: 1901, date: "1851", cat: CLASSIQUE, dif: 2, ton: "C", u: 0.25, m: 6, bpm: 76,
+    n: x2("E2E2E2|G3FD2|D2D2D2|F3EC2|") },
+  { id: "nouveaumonde", titre: "La Symphonie du Nouveau Monde", alias: ["Symphonie du nouveau monde", "Nouveau monde", "Goin' home"], auteur: "Antonín Dvořák", mort: 1904, date: "1893", cat: CLASSIQUE, dif: 2, ton: "C", u: 0.5, m: 8, bpm: 84,
+    n: "E3GG4|E3DC4|D3EG3E|D8|E3GG4|E3DC4|D2E2D3C|C8|A3cc4|B2G2A4|A2c2B2G2|A8|E3GG4|E3DC4|D2E2D3C|C8|" },
+  { id: "nocturne", titre: "Nocturne de Chopin", alias: ["Nocturne", "Nocturne opus 9 n° 2"], auteur: "Frédéric Chopin", mort: 1849, date: "1832", cat: CLASSIQUE, dif: 3, ton: "C", u: 0.5, m: 12, bpm: 72,
+    n: "G|e4ded3c2G|e2Aa2eg3f2e|d3e2Bc3A3|G6z5G|e4ded3c2G|e2Aa2eg3f2e|d3e2Bc3A3|G6z5|" },
+  { id: "walkyries", titre: "La Chevauchée des Walkyries", alias: ["Les Walkyries", "Walkyrie", "La chevauchée des Valkyries"], auteur: "Richard Wagner", mort: 1883, date: "1870", cat: CLASSIQUE, dif: 2, ton: "Am", u: 0.25, m: 18, bpm: 126,
+    n: x2("A3EA2c6A6|c3Ac2e6c6|e3ce2g6G6|c3Gc2e12|") },
+  { id: "entertainer", titre: "The Entertainer", alias: ["L'Arnaque", "Entertainer", "Ragtime"], auteur: "Scott Joplin", mort: 1917, date: "1902", cat: CLASSIQUE, dif: 1, ton: "C", u: 0.25, m: 8, bpm: 80,
+    n: "D^D|Ec2Ec2Ec-|c4zcd^d|ecde-eBd2|c4z2D^D|Ec2Ec2Ec-|c4zAG^F|Ace3dcA|d4z2D^D|Ec2Ec2Ec-|c4zcd^d|ecde-eBd2|c4|" },
+  { id: "bourdon", titre: "Le Vol du bourdon", alias: ["Vol du bourdon", "Flight of the bumblebee"], auteur: "Nikolaï Rimski-Korsakov", mort: 1908, date: "1900", cat: CLASSIQUE, dif: 1, ton: "Am", u: 0.25, m: 8, bpm: 156, acc: "Am|Am|Am|Am|Dm|Am|Dm|Am",
+    n: x2(x2("e^dd^ccfe^d|e^dd^cc^cd^d|") + x2("e^dd^cd^ccB|c^cd^defe^d|")) }
+];
+/* Les airs joués à l'échauffement : les plus connus, aux mélodies les plus sûres. Les autres servent de titres à fredonner et de fausses réponses. */
+export const ECHAUFFEMENT = ["auclair", "frere", "ahvous", "marseillaise", "jingle", "doucenuit", "sapin", "aurevoir", "anniversaire", "saints", "drunken", "ode", "elise", "cinquieme", "turque", "printemps", "danube", "toreador", "cygnes", "antre", "fiancailles", "cancan", "tell", "entertainer"];
+export const AIR = Object.fromEntries(AIRS.map((a) => [a.id, a]));
