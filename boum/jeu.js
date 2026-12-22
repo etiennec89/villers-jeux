@@ -4,6 +4,7 @@ import { R } from "./regles.js";
 import { creerPartie, step, ajouterJoueur, pointsManche } from "./sim.js";
 import { creerBot, penserBot } from "./bots.js";
 import { creerRendu } from "./rendu.js";
+import { LIEUX, LIEU } from "./arenes.js";
 import { AMIS, AMI } from "./amis.js";
 import { sons } from "./sons.js";
 
@@ -15,19 +16,43 @@ const SFX = (n, o) => { try { sons.ui(n, o); } catch (e) { /* */ } };
 /* ================= salle ================= */
 const salle = (new URLSearchParams(location.search).get("salle") || "").toUpperCase() || (window.VillersSalon && window.VillersSalon.code()) || sessionStorage.getItem("vb_room") || Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
 sessionStorage.setItem("vb_room", salle);
-const urlManette = () => location.href.replace(/[^/]*([?#].*)?$/, "") + "manette.html?r=" + salle;
+/* sur la télé ouverte en « localhost », urlPublique met l'adresse Wi-Fi de l'ordinateur */
+const urlManette = () => (window.VillersSalon && window.VillersSalon.urlPublique ? window.VillersSalon.urlPublique("boum/manette.html?r=" + salle) : location.href.replace(/[^/]*([?#].*)?$/, "") + "manette.html?r=" + salle);
 
 /* J : tous les joueurs de la soirée. type "tel" (téléphone), "clavier" ou "bot" */
 const J = [];
 let numeroSuivant = 1;
 /* manche : compteur global (graine, musique) ; mancheDePartie : numéro dans la partie en cours (0 = pas de partie) ;
    podium : la partie est finie, le podium final est (ou va être) affiché */
-const S = { phase: "salle", etat: null, part: [], prec: [], manche: 0, mancheDePartie: 0, podium: false, minuteur: null, bots: 0, niveauBots: 1, finT: 0, dernierChiffre: null };
+const S = { phase: "salle", etat: null, part: [], prec: [], manche: 0, mancheDePartie: 0, podium: false, minuteur: null, bots: 0, niveauBots: 1, finT: 0, dernierChiffre: null, lieu: null, victoires: [0, 0, 0, 0] };
+/* réglages de la partie, choisis dans la salle d'attente (télé ou premier téléphone) et gardés d'une soirée à l'autre */
+const REG = { lieu: "alea", mode: "solo", equipes: 2 };
+const CHOIX = { lieu: ["alea", ...LIEUX.map((l) => l.id)], mode: R.MODES.map((m) => m.id), equipes: [2, 3, 4] };
+try { const g = JSON.parse(localStorage.getItem("vb_reglages")) || {}; for (const k in CHOIX) if (CHOIX[k].includes(g[k])) REG[k] = g[k]; } catch (e) { /* premier lancement */ }
+const MODE = () => R.MODES.find((m) => m.id === REG.mode);
+function regler(cle, v) {
+  if (S.phase !== "salle" || !CHOIX[cle] || !CHOIX[cle].includes(v)) return;
+  REG[cle] = v; try { localStorage.setItem("vb_reglages", JSON.stringify(REG)); } catch (e) { /* navigation privée */ }
+  equilibrer(); majReglages(); majSalle(); diffuserSalle(); SFX("ui");
+}
+/* équipes : chacun rejoint la moins nombreuse ; en équipes, la couleur et la forme sont celles de l'équipe, le numéro reste personnel */
+const effectif = (e, sauf) => J.filter((x) => x !== sauf && x.equipe === e).length;
+function equipeLibre(j) { let b = 0; for (let e = 1; e < REG.equipes; e++) if (effectif(e, j) < effectif(b, j)) b = e; return b; }
+function habiller(j) { const q = REG.mode === "equipes" ? R.EQUIPES[j.equipe] : null; j.couleur = q ? q.couleur : j.couleurPerso; j.forme = q ? q.forme : j.formePerso; }
+function equilibrer() {
+  for (const j of J) if (!(j.equipe < REG.equipes)) { j.equipe = -1; j.equipe = equipeLibre(j); }
+  if (REG.mode === "equipes") for (let g = 0; g < 40; g++) { // écart d'un joueur au plus après un changement du nombre d'équipes
+    const t = Array.from({ length: REG.equipes }, (_, e) => effectif(e)), M = t.indexOf(Math.max(...t)), m = t.indexOf(Math.min(...t)); if (J.length < 2 || t[m] > 0 || t[M] < 2) break;
+    J.filter((x) => x.equipe === M).pop().equipe = m;
+  }
+  J.forEach(habiller);
+}
+function changerEquipe(j) { if (S.phase !== "salle" || REG.mode !== "equipes") return; j.equipe = (j.equipe + 1) % REG.equipes; habiller(j); majSalle(); diffuserSalle(); SFX("ui"); }
 function identite(j) {
   j.numero = numeroSuivant++;
   const k = j.numero - 1;
-  j.couleur = R.COULEURS[R.ORDRE_COULEURS[k % 8]];
-  j.forme = R.FORMES[Math.floor(k / 8) % R.FORMES.length];
+  j.couleurPerso = R.COULEURS[R.ORDRE_COULEURS[k % 8]]; j.formePerso = R.FORMES[Math.floor(k / 8) % R.FORMES.length];
+  j.equipe = -1; j.equipe = equipeLibre(j); habiller(j);
   j.score = 0; j.tuesTotal = 0; j.entree = { dir: 0, bombes: 0 };
 }
 const charsPris = () => J.filter((j) => j.char).map((j) => j.char);
@@ -88,6 +113,8 @@ function recevoir(pid, m) {
   if (!j) { inconnu(pid); return; }
   if (m.t === "quitter") { j.char = null; diffuserSalle(); majSalle(); return; }
   if (m.t === "ou") { const i = S.part.indexOf(j); if (i >= 0) rendu.ouSuisJe(i, 1.2); return; }
+  if (m.t === "equipe") { changerEquipe(j); return; }
+  if (m.t === "reglage" && j === chef()) { regler(m.cle, m.v); return; }
   if (m.t === "go" && j === chef()) { if (S.phase === "salle" || S.phase === "finManche") demarrerManche(); return; }
 }
 const dernierInconnu = {};
@@ -103,7 +130,8 @@ function moiDe(j) { // ce que la manette doit savoir ; lit l'état de façon dé
   const vit = p ? nb(p.vitesse, null) : null;
   return { t: "moi", numero: j.numero, couleur: j.couleur, forme: j.forme, nom: j.nom, char: j.char, phase: S.phase, enJeu: !!p, vivant: p ? p.vivant : null, chef: chef() === j, score: j.score, pris: charsPris(),
     crabe: !!c, recharge: c ? Math.max(0, nb(c.recharge, 0)) : 0,
-    portee: p ? nb(p.portee, null) : null, bombesMax: p ? nb(p.bombesMax, null) : null, vitesse: vit, vitesseNiv: vit != null ? Math.max(0, Math.round((vit - R.VITESSE_BASE) / R.VITESSE_BONUS)) : null, pouvoirs: pouv };
+    portee: p ? nb(p.portee, null) : null, bombesMax: p ? nb(p.bombesMax, null) : null, vitesse: vit, vitesseNiv: vit != null ? Math.max(0, Math.round((vit - R.VITESSE_BASE) / R.VITESSE_BONUS)) : null, pouvoirs: pouv,
+    mode: REG.mode, equipe: REG.mode === "equipes" ? R.EQUIPES[j.equipe].nom : null, reg: Object.assign({}, REG), retour: !!p && !p.vivant && REG.mode === "couronne", roi: !!(S.etat && S.etat.couronne && i >= 0 && S.etat.couronne.porteur === i), regne: p ? Math.floor(p.regne || 0) : 0 };
 }
 const lastMoi = {}; // pid -> { sig, fin } : dernier état envoyé, pour ne renvoyer que ce qui change
 function envoyerMoi(j) {
@@ -112,7 +140,7 @@ function envoyerMoi(j) {
   lastMoi[j.pid] = { sig: sigMoi(m), fin: m.recharge > 0 ? Date.now() + m.recharge * 1000 : 0 };
   hub.send(j.pid, m, true);
 }
-const sigMoi = (m) => JSON.stringify([m.numero, m.phase, m.enJeu, m.vivant, m.chef, m.score, m.crabe, m.recharge > 0, m.portee, m.bombesMax, m.vitesse, m.pouvoirs, m.pris]);
+const sigMoi = (m) => JSON.stringify([m.numero, m.phase, m.enJeu, m.vivant, m.chef, m.score, m.crabe, m.recharge > 0, m.portee, m.bombesMax, m.vitesse, m.pouvoirs, m.pris, m.couleur, m.equipe, m.reg, m.retour, m.roi, m.roi ? m.regne : 0]);
 function diffuserSalle() { J.forEach((j) => { if (j.type === "tel" && j.connecte) envoyerMoi(j); }); }
 const buzz = (j, motif) => { if (j && j.type === "tel" && j.connecte) hub.send(j.pid, { t: "buzz", p: motif }, false); };
 /* Les bonus, le mode crabe et la jauge de recharge changent pendant la manche sans événement dédié : on compare
@@ -150,6 +178,10 @@ const tenues = [[], []];
 addEventListener("keydown", (e) => {
   if (e.code === "F3") { e.preventDefault(); $("#f3").hidden = !$("#f3").hidden; return; }
   if (e.code === "Enter" && (S.phase === "salle" || S.phase === "finManche")) { demarrerManche(); return; }
+  if (S.phase === "salle" && /^Arrow/.test(e.code) && !/SELECT|INPUT/.test(document.activeElement.tagName)) { // flèches : arène et mode
+    const cle = e.code === "ArrowLeft" || e.code === "ArrowRight" ? "lieu" : "mode", l = CHOIX[cle], sens = e.code === "ArrowRight" || e.code === "ArrowDown" ? 1 : -1;
+    e.preventDefault(); regler(cle, l[(l.indexOf(REG[cle]) + sens + l.length) % l.length]); return;
+  }
   if (e.code === "Escape" && S.phase !== "salle") { retourSalle(); return; }
   CLAV.forEach((c, k) => {
     const j = J.find((x) => x.type === "clavier" && x.k === k); if (!j) return;
@@ -164,7 +196,9 @@ function ajouter(type, extra) { const j = Object.assign({ type, cle: type + Math
 function majSalle() {
   if (S.phase !== "salle") { majHud(); return; }
   const L = $("#joueurs"); L.innerHTML = "";
-  J.forEach((j) => L.append(carte(j, true)));
+  const enEquipes = REG.mode === "equipes"; L.classList.toggle("equipes", enEquipes); L.classList.toggle("serre", J.length > 14);
+  if (enEquipes) R.EQUIPES.slice(0, REG.equipes).forEach((q, e) => L.append(el("div", { class: "camp", style: "--c:" + q.couleur }, el("h3", null, el("i", { class: "num forme-" + q.forme }), q.nom), el("div", { class: "membres" }, J.filter((j) => j.equipe === e).map((j) => carte(j, true))))));
+  else J.forEach((j) => L.append(carte(j, true)));
   $("#nb").textContent = J.length + " joueur" + (J.length > 1 ? "s" : "");
   $("#go").disabled = J.length < 1;
 }
@@ -174,18 +208,33 @@ function carte(j, salleAttente) {
   const c = el("div", { class: "carte" + (j.connecte ? "" : " off"), style: "--c:" + j.couleur },
     el("div", { class: "num forme-" + j.forme }, String(j.numero)), img, el("div", { class: "nom" }, j.nom || "…"),
     el("div", { class: "stats" }),
-    j.type === "tel" ? el("div", { class: "lien" }, j.lien === "direct" ? "⚡" : "📶") : null);
+    j.type === "tel" ? el("div", { class: "lien" }, j.lien === "direct" ? "⚡" : "📶") : salleAttente && j.type === "bot" && j.char ? el("div", { class: "robot" }, "🤖") : null);
   if (salleAttente && j.type !== "tel") c.append(el("button", { class: "x", onclick: () => { J.splice(J.indexOf(j), 1); majSalle(); } }, "✕"));
+  if (salleAttente && REG.mode === "equipes") { c.classList.add("clic"); c.title = "Changer d'équipe"; c.addEventListener("click", (e) => { if (e.target.tagName !== "BUTTON") changerEquipe(j); }); }
   return c;
 }
+/* QR code dessiné sur place (commun/qr.js) ; à défaut, par un service en ligne */
+function majQR() {
+  const u = urlManette(); $("#url").textContent = u.replace(/^https?:\/\//, "");
+  try { $("#qr").src = window.VillersQR.image(u, { marge: 2 }); } catch (e) { $("#qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=" + encodeURIComponent(u); }
+}
+function majReglages() {
+  const M = $("#modes"), A = $("#lieux"); M.innerHTML = A.innerHTML = "";
+  for (const m of R.MODES) M.append(el("button", { class: "mode" + (REG.mode === m.id ? " on" : ""), "data-v": m.id, onclick: () => regler("mode", m.id) }, m.icone + " " + m.nom));
+  if (REG.mode === "equipes") M.append(el("span", { class: "nbEq" }, CHOIX.equipes.map((n) => el("button", { class: "mode" + (REG.equipes === n ? " on" : ""), onclick: () => regler("equipes", n) }, String(n))), " équipes"));
+  for (const id of CHOIX.lieu) { const l = LIEU[id];
+    A.append(el("button", { class: "lieu" + (REG.lieu === id ? " on" : ""), "data-v": id, onclick: () => regler("lieu", id), style: l ? `background-image:url(vignettes/${id}.webp)` : null }, el("span", { class: "ic" }, l ? "" : "🔀"), el("span", { class: "nl" }, l ? l.nom : "Au hasard"))); }
+  $("#regle").innerHTML = ""; $("#regle").append(el("div", null, MODE().icone + " " + MODE().regle), el("div", null, (LIEU[REG.lieu] ? LIEU[REG.lieu].icone : "🔀") + " " + (LIEU[REG.lieu] ? LIEU[REG.lieu].regle : "Une arène différente à chaque manche.")));
+}
 function construireSalle() {
-  $("#qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=" + encodeURIComponent(urlManette());
-  $("#code").textContent = salle; $("#url").textContent = urlManette();
-  $("#plusBot").onclick = () => { const a = AMIS.filter((x) => !charsPris().includes(x.id)); const c = a.length ? a[Math.floor(Math.random() * a.length)] : null; ajouter("bot", { char: c ? c.id : null, nom: c ? c.nom + " (bot)" : "Bot " + numeroSuivant, mem: null }); };
+  majQR(); document.addEventListener("villers-adresse", majQR); // l'ordinateur a changé de réseau
+  $("#code").textContent = salle;
+  $("#plusBot").onclick = () => { const a = AMIS.filter((x) => !charsPris().includes(x.id)); const c = a.length ? a[Math.floor(Math.random() * a.length)] : null; ajouter("bot", { char: c ? c.id : null, nom: c ? c.nom : "Bot " + numeroSuivant, mem: null }); };
   $("#plus5").onclick = () => { for (let k = 0; k < 5; k++) $("#plusBot").onclick(); };
   $("#niveau").onchange = (e) => { S.niveauBots = +e.target.value; };
   $("#clav").onclick = () => { const k = [0, 1].find((k) => !J.some((x) => x.type === "clavier" && x.k === k)); if (k == null) return; ajouter("clavier", { k, nom: "Clavier " + (k + 1) }); };
   $("#go").onclick = () => demarrerManche();
+  majReglages();
   majSalle();
 }
 
@@ -199,9 +248,10 @@ function demarrerManche() {
   }
   const part = J.filter((j) => j.connecte || j.type !== "tel").slice(0, R.MAX_JOUEURS);
   if (!part.length) return;
-  if (S.mancheDePartie === 0) J.forEach((j) => { j.score = 0; j.tuesTotal = 0; }); // nouvelle partie
+  if (S.mancheDePartie === 0) { J.forEach((j) => { j.score = 0; j.tuesTotal = 0; }); S.victoires = [0, 0, 0, 0]; if (REG.mode === "equipes" && part.length > 1 && new Set(part.map((j) => j.equipe)).size < 2) part.forEach((j, i) => { j.equipe = i % REG.equipes; habiller(j); }); } // nouvelle partie
   S.part = part; S.manche++; S.mancheDePartie++;
-  S.etat = creerPartie(part.map((j) => ({ id: j.cle })), (Date.now() & 0xffffff) + S.manche);
+  if (REG.lieu !== "alea") S.lieu = REG.lieu; else { const l = LIEUX.filter((x) => x.id !== S.lieu); S.lieu = l[Math.floor(Math.random() * l.length)].id; }
+  S.etat = creerPartie(part.map((j) => ({ id: j.cle, equipe: j.equipe })), (Date.now() & 0xffffff) + S.manche, { lieu: S.lieu, mode: REG.mode });
   S.prec = S.etat.joueurs.map((p) => [p.x, p.y]);
   part.forEach((j) => { j.entree = { dir: 0, bombes: 0 }; if (j.type === "bot") j.mem = creerBot(S.niveauBots); });
   tenues[0] = []; tenues[1] = [];
@@ -209,14 +259,18 @@ function demarrerManche() {
   S.phase = "jeu"; S.dernierChiffre = null;
   $("#salle").hidden = true; $("#fin").hidden = true; $("#podium").hidden = true; $("#hud").hidden = false;
   construireHud(); diffuserSalle();
+  // carton du lieu, pendant le compte à rebours : une phrase pour l'arène, une pour le mode
+  const L = LIEU[S.lieu], prive = S.lieu === "eglise" && window.VILLERS_MARIAGE ? window.VILLERS_MARIAGE.phrase() : "", ci = $("#carton"); ci.innerHTML = "";
+  ci.append(el("b", { class: "F" }, L.icone + " " + L.nom), el("span", null, L.regle), REG.mode !== "solo" ? el("span", { class: "md" }, MODE().icone + " " + MODE().regle) : "", prive ? el("span", { class: "md" }, prive) : ""); ci.hidden = false;
+  clearTimeout(ci._t); ci._t = setTimeout(() => (ci.hidden = true), (R.COMPTE_A_REBOURS + 1.2) * 1000);
   // repérage : chacun voit où il est pendant le compte à rebours
   part.forEach((j, i) => rendu.ouSuisJe(i, R.COMPTE_A_REBOURS));
   try { sons.nouvelleManche(S.manche); } catch (e) { /* */ }
 }
 function retourSalle() {
   S.phase = "salle"; S.etat = null; S.mancheDePartie = 0; S.podium = false; clearTimeout(S.minuteur);
-  $("#hud").hidden = true; $("#fin").hidden = true; $("#podium").hidden = true; $("#salle").hidden = false;
-  try { sons.musiqueSalle(); } catch (e) { /* */ } majSalle(); diffuserSalle();
+  $("#carton").hidden = true; $("#hud").hidden = true; $("#fin").hidden = true; $("#podium").hidden = true; $("#salle").hidden = false;
+  try { sons.musiqueSalle(); } catch (e) { /* */ } equilibrer(); majReglages(); majSalle(); diffuserSalle();
 }
 
 /* fin de manche : points (place + éliminations, voir pointsManche dans sim.js), puis podium après la dernière manche */
@@ -227,7 +281,9 @@ function finManche(gagnant) {
   S.podium = S.mancheDePartie >= R.MANCHES_PAR_PARTIE;
   const g = gagnant >= 0 ? S.part[gagnant] : null;
   // mise en page : vainqueur (et son gros plan 3D à gauche), podium du classement de la partie, puis tous les autres
-  $("#finTitre").textContent = g ? g.nom + " gagne la manche !" : "Manche nulle !";
+  const eq = s.equipeGagnante; if (eq != null) S.victoires[eq]++;
+  $("#finTitre").textContent = eq != null ? R.EQUIPES[eq].nom + " gagnent la manche !" : g ? g.nom + (REG.mode === "couronne" ? " règne sur la manche !" : " gagne la manche !") : "Manche nulle !";
+  $("#finEquipes").innerHTML = ""; if (REG.mode === "equipes") $("#finEquipes").append(...pucesEquipes());
   $("#finPhoto").innerHTML = ""; if (g) $("#finPhoto").append(el("div", { class: "couronne" }, "👑"), carte(g));
   $("#finManche").textContent = `Manche ${S.mancheDePartie}/${R.MANCHES_PAR_PARTIE}`;
   const tri = scoresPartie();
@@ -244,13 +300,18 @@ function finManche(gagnant) {
   SFX("finish"); diffuserSalle();
 }
 
+/* équipes de la partie : manches gagnées, puis total des points */
+function classementEquipesPartie() { return R.EQUIPES.slice(0, REG.equipes).map((q, e) => ({ q, v: S.victoires[e], p: J.filter((j) => j.equipe === e).reduce((a, j) => a + j.score, 0) })).sort((a, b) => b.v - a.v || b.p - a.p); }
+const pucesEquipes = () => classementEquipesPartie().map(({ q, v, p }) => el("div", { class: "pEq", style: "--c:" + q.couleur }, el("i", { class: "num forme-" + q.forme }), el("b", null, q.nom), el("span", null, v + (v > 1 ? " manches" : " manche") + " · " + p + " pts")));
 /* classement de la partie : points, puis éliminations */
 const scoresPartie = () => [...J].sort((a, b) => b.score - a.score || b.tuesTotal - a.tuesTotal);
 
 /* podium final de la partie, puis retour automatique à la salle d'attente */
 function afficherPodium() {
   const tri = scoresPartie();
-  $("#fin").hidden = true; $("#podium").hidden = false;
+  $("#fin").hidden = true; $("#podium").hidden = false; const ce = REG.mode === "equipes" ? classementEquipesPartie() : null;
+  $("#podiumTitre").textContent = !ce ? (tri[0] ? tri[0].nom + " remporte la partie !" : "Fin de la partie !") : ce[1] && ce[0].v === ce[1].v && ce[0].p === ce[1].p ? "Égalité parfaite !" : ce[0].q.nom + " remportent la partie !";
+  $("#podiumEquipes").innerHTML = ""; if (ce) $("#podiumEquipes").append(...pucesEquipes());
   const m = $("#podiumMarches"); m.innerHTML = "";
   tri.slice(0, 3).forEach((j, k) => m.append(el("div", { class: "marche marche" + (k + 1), style: "order:" + [2, 1, 3][k] },el("div", { class: "rang F" }, ["1er", "2e", "3e"][k]), carte(j), el("div", { class: "pts F" }, j.score + " pts"))));
   const l = $("#podiumListe"); l.innerHTML = "";
@@ -262,18 +323,21 @@ function afficherPodium() {
 /* ================= interface en jeu ================= */
 /* deux colonnes de portraits qui tiennent jusqu'à 32 joueurs : grandes cartes jusqu'à 12, lignes compactes au-delà */
 function construireHud() {
+  const rangEq = S.part.slice().sort((a, b) => a.equipe - b.equipe);
   const g = $("#colG"), d = $("#colD"); g.innerHTML = ""; d.innerHTML = "";
   // bandes en haut : une rangée jusqu'à 5 joueurs par côté (10 en tout), sinon deux rangées
-  const n = S.part.length, parCote = Math.max(1, Math.ceil(n / 2)), rangees = parCote <= 5 ? 1 : 2, parRang = Math.max(3, Math.ceil(parCote / rangees));
+  const enEq = REG.mode === "equipes", cote = (j, i) => (!enEq ? i % 2 : REG.equipes === 2 ? j.equipe : +(rangEq.indexOf(j) >= S.part.length / 2)); // en équipes : regroupées, une ou deux de chaque côté
+  const nd = S.part.filter((j, i) => cote(j, i)).length, parCote = Math.max(1, nd, S.part.length - nd), rangees = parCote <= 5 ? 1 : 2, parRang = Math.max(3, Math.ceil(parCote / rangees));
   [g, d].forEach((c) => { c.classList.toggle("deux-rangs", rangees === 2); c.style.setProperty("--par-rang", parRang); });
-  S.part.forEach((j, i) => (i % 2 ? d : g).append(Object.assign(carte(j), { id: "hud" + i })));
+  S.part.map((j, i) => [j, i]).sort((a, b) => (enEq ? a[0].equipe - b[0].equipe : 0) || a[1] - b[1]).forEach(([j, i]) => (cote(j, i) ? d : g).append(Object.assign(carte(j), { id: "hud" + i })));
+  $("#camps").hidden = REG.mode === "solo"; $("#camps").innerHTML = ""; majHud();
   recadrer();
 }
 /* l'arène occupe tout l'espace que l'interface laisse libre : sous les bandes de cartes et le chrono, au-dessus de la ligne d'infos */
 function recadrer() {
   if (!rendu || !rendu.cadrage) return;
   const W = innerWidth, H = innerHeight, bord = (sel, f) => { let v = 0; document.querySelectorAll(sel).forEach((e) => { const r = e.getBoundingClientRect(); if (r.height) v = Math.max(v, f(r)); }); return v; };
-  rendu.cadrage({ g: 0, d: 0, h: bord("#colG .carte, #colD .carte, #chrono", (r) => r.bottom) + 4, b: bord("#fil", (r) => H - r.top) });
+  rendu.cadrage({ g: 0, d: 0, h: bord("#colG .carte, #colD .carte, #chrono, #camps", (r) => r.bottom) + 4, b: bord("#fil", (r) => H - r.top) });
 }
 addEventListener("resize", () => { if (S.etat) recadrer(); });
 let hudT = 0;
@@ -283,9 +347,13 @@ function majHud() {
     const c = document.getElementById("hud" + i); if (!c) return;
     c.classList.toggle("mort", !p.vivant); c.classList.toggle("crabe", !p.vivant && !!p.crabe);
     c.dataset.tues = p.tues ? "💥" + p.tues : "";
-    const st = c.querySelector(".stats"); if (st) { const txt = p.vivant ? `🔥${p.portee} 💣${p.bombesMax} ⚡${Math.round((p.vitesse - R.VITESSE_BASE) / R.VITESSE_BONUS)}` : p.crabe ? "🦀" : ""; if (st.textContent !== txt) st.textContent = txt; }
+    const st = c.querySelector(".stats"); if (st) { const txt = S.etat.couronne ? `👑 ${Math.floor(p.regne)} s${p.vivant ? "" : "  💤"}` : p.vivant ? `🔥${p.portee} 💣${p.bombesMax} ⚡${Math.round((p.vitesse - R.VITESSE_BASE) / R.VITESSE_BONUS)}` : p.crabe ? "🦀" : ""; if (st.textContent !== txt) st.textContent = txt; }
   });
-  const s = S.etat, ch = s.phase === "decompte" ? "" : Math.max(0, Math.ceil(s.chrono));
+  const s = S.etat, C = $("#camps");
+  if (s.couronne) { const roi = s.couronne.porteur; s.joueurs.forEach((p, i) => { const c = document.getElementById("hud" + i); if (c) { c.classList.toggle("roi", i === roi); c.style.setProperty("--regne", Math.min(100, 100 * p.regne / R.COURONNE_CIBLE) + "%"); } });
+    const txt = roi >= 0 ? `👑 ${S.part[roi].nom} ${Math.min(R.COURONNE_CIBLE, Math.floor(s.joueurs[roi].regne))}/${R.COURONNE_CIBLE}` : "👑 à prendre !"; if (C.textContent !== txt) C.textContent = txt; }
+  else if (s.mode === "equipes") { const t = R.EQUIPES.slice(0, REG.equipes).map((_, e) => s.joueurs.filter((p) => p.vivant && p.equipe === e).length), sig = t.join(); if (C.dataset.sig !== sig || !C.firstChild) { C.dataset.sig = sig; C.innerHTML = ""; t.forEach((n, e) => C.append(el("span", { class: "vie", style: "--c:" + R.EQUIPES[e].couleur }, el("i", { class: "num forme-" + R.EQUIPES[e].forme }), String(n)))); } }
+  const ch = s.phase === "decompte" ? "" : Math.max(0, Math.ceil(s.chrono));
   $("#chrono").textContent = ch === "" ? "" : Math.floor(ch / 60) + ":" + String(ch % 60).padStart(2, "0");
   $("#chrono").classList.toggle("urgent", ch !== "" && ch <= 30);
 }
@@ -320,10 +388,14 @@ function traiter(evts) {
     if (e.type === "partez") diffuserSalle();
     else if (e.type === "pose") buzz(j(e.par), 15);
     else if (e.type === "bonus") buzz(j(e.qui), [20, 40, 20]);
+    else if (e.type === "bouclier") { buzz(j(e.qui), [60, 40, 60]); bandeau(`🛡️ ${j(e.qui).nom} est sauvé par son bouclier`); }
+    else if (e.type === "couronne") { buzz(j(e.qui), [40, 40, 80]); if (e.vole != null) buzz(j(e.vole), [120, 40, 60]); const h = performance.now(); if (h - (S.infoCour || 0) > 4000 && (S.infoCour = h)) bandeau(e.vole != null ? `👑 ${j(e.qui).nom} vole la couronne à ${j(e.vole).nom}` : `👑 ${j(e.qui).nom} prend la couronne`); majHud(); }
+    else if (e.type === "teleporte") buzz(j(e.qui), 25);
+    else if (e.type === "retour") { buzz(j(e.qui), [30, 30, 30]); envoyerMoi(j(e.qui)); }
     else if (e.type === "mort") {
       buzz(j(e.qui), [80, 60, 200]);
       const v = j(e.qui), t = e.par >= 0 ? j(e.par) : null;
-      bandeau(t && t !== v ? `💥 ${t.nom} a soufflé ${v.nom}` : `💥 ${v.nom} s'est fait sauter`);
+      bandeau(t && t !== v ? `💥 ${t.nom} a soufflé ${v.nom}` : e.chute ? `🪨 ${v.nom} s'est fait écraser` : `💥 ${v.nom} s'est fait sauter`);
       envoyerMoi(v);
     }
     else if (e.type === "fin") finManche(e.gagnant);
@@ -341,7 +413,7 @@ function synchroniserJoueurs() {
   for (const j of J) if (!S.part.includes(j) && j.connecte && S.part.length < R.MAX_JOUEURS) arriveeEnManche(j);
 }
 function arriveeEnManche(j) {
-  const evts = ajouterJoueur(S.etat, { id: j.cle });
+  const evts = ajouterJoueur(S.etat, { id: j.cle, equipe: j.equipe });
   S.part.push(j);
   j.entree = { dir: 0, bombes: 0 }; if (j.type === "bot") j.mem = creerBot(S.niveauBots);
   const infos = S.part.map((x) => ({ nom: x.nom, couleur: x.couleur, forme: x.forme, numero: x.numero, char: x.char }));
@@ -386,11 +458,13 @@ construireSalle();
 try { sons.demarrer(); sons.musiqueSalle(); } catch (e) { /* */ } // écoute le premier geste ; la musique de salle démarre dès que le son est débloqué
 setInterval(() => { if (S.phase === "salle") majSalle(); }, 1000);
 requestAnimationFrame(boucle);
-/* mode démo / test : index.html?demo=12 lance directement une manche avec 12 bots (?niveau=0..2) */
+/* mode démo / test : index.html?demo=12 lance directement une manche avec 12 bots (?niveau=0..2, ?lieu=digue, ?mode=equipes, ?equipes=3) */
 const Q = new URLSearchParams(location.search);
+for (const k in CHOIX) if (Q.has(k)) { const v = k === "equipes" ? +Q.get(k) : Q.get(k); if (CHOIX[k].includes(v)) REG[k] = v; }
+equilibrer(); majReglages(); majSalle();
 if (Q.has("demo")) {
   S.niveauBots = +(Q.get("niveau") ?? 1);
   for (let k = 0; k < Math.min(R.MAX_JOUEURS, +Q.get("demo") || 8); k++) $("#plusBot").onclick();
   setTimeout(demarrerManche, 300);
 }
-window.VB = { S, J, R, sons, demarrer: () => demarrerManche() }; // accès console pour le débogage
+window.VB = { S, J, R, REG, regler, sons, demarrer: () => demarrerManche() }; // accès console pour le débogage

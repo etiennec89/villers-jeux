@@ -137,22 +137,43 @@ export function creerEffets(scene, calque = 0) {
     iDeb.count = n; iDeb.instanceMatrix.needsUpdate = true; if (iDeb.instanceColor) iDeb.instanceColor.needsUpdate = true;
   }
 
-  /* ---------- flammes : croix qui avance case par case, cœur jaune-blanc dans une gaine rouge-orangé ----------
-     Les couleurs du danger (rouge, jaune-blanc) ne sont jamais des couleurs de joueur. */
-  const geoF = new THREE.IcosahedronGeometry(0.5, 1);
-  // gaine rouge-orangé opaque (lisible sur le sable clair) autour d'un cœur jaune vif qui dépasse par-dessus
-  const matExt = new THREE.MeshBasicMaterial({ color: "#ffffff" });
-  const matInt = new THREE.MeshBasicMaterial({ color: "#ffffff" });
-  const iExt = surCalque(new THREE.InstancedMesh(geoF, matExt, MAXF)), iInt = surCalque(new THREE.InstancedMesh(geoF, matInt, MAXF));
-  iExt.renderOrder = 20; iInt.renderOrder = 21; iExt.frustumCulled = iInt.frustumCulled = false;
+  /* ---------- flammes : croix qui avance case par case. Une seule matière : le cœur est jaune-blanc, le bord rouge-orangé,
+     et la surface ondule. Les couleurs du danger (rouge, jaune-blanc) ne sont jamais des couleurs de joueur.
+     instanceColor sert de paramètres : r = âge (0 à 1), g = hasard. ---------- */
+  const matFeu = new THREE.ShaderMaterial({
+    uniforms: { t: { value: 0 } },
+    vertexShader: `uniform float t; varying vec3 vN; varying vec3 vV; varying float vU; varying float vB;
+      void main(){ vec3 p = position; float h = instanceColor.g * 6.283; vec4 o = instanceMatrix * vec4(p, 1.0);
+        vB = sin(o.x * 6.0 + t * 17.0 + h) * 0.45 + sin(o.z * 7.0 - t * 21.0) * 0.3 + sin(o.y * 9.0 - t * 27.0 + h) * 0.45; vU = instanceColor.r;
+        p *= 1.0 + vB * 0.12; p.y += max(0.0, p.y) * 0.3 * vB; vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0);
+        vN = mat3(instanceMatrix) * normal; vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `varying vec3 vN; varying vec3 vV; varying float vU; varying float vB;
+      void main(){ float k = dot(normalize(vN), normalize(vV)) + vB * 0.16 + 0.22 * (1.0 - smoothstep(0.0, 0.25, vU)) - 0.3 * smoothstep(0.45, 1.0, vU);
+        vec3 c = mix(vec3(0.72, 0.07, 0.02), vec3(1.0, 0.40, 0.02), smoothstep(0.18, 0.44, k));
+        c = mix(c, vec3(1.0, 0.80, 0.13), smoothstep(0.48, 0.70, k)); c = mix(c, vec3(1.0, 0.98, 0.82), smoothstep(0.80, 0.97, k));
+        gl_FragColor = vec4(mix(c, vec3(0.30, 0.19, 0.15), 0.6 * smoothstep(0.8, 1.0, vU)), 1.0); }`
+  });
+  const iFeu = surCalque(new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 2), matFeu, MAXF));
+  iFeu.renderOrder = 20; iFeu.frustumCulled = false; iFeu.setColorAt(0, new THREE.Color());
+  /* traces de brûlé au sol (elles s'effacent) et anneau de l'onde de choc : même astuce, instanceColor.r = opacité */
+  const matSol = (frag, add) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
+    vertexShader: "varying vec2 vP; varying float vA; varying float vH; void main(){ vP = uv * 2.0 - 1.0; vA = instanceColor.r; vH = instanceColor.g * 6.283; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }",
+    fragmentShader: "varying vec2 vP; varying float vA; varying float vH; void main(){ float r = length(vP), a = atan(vP.y, vP.x); " + frag + " }" });
+  const MAXS = 160, plan = () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const iSuie = surCalque(new THREE.InstancedMesh(plan(), matSol("float b = r + 0.06 * sin(a * 3.0 + vH); gl_FragColor = vec4(0.13, 0.09, 0.07, vA * (1.0 - smoothstep(0.15, 0.95, b)));"), MAXS));
+  const iOnde = surCalque(new THREE.InstancedMesh(plan(), matSol("float b = smoothstep(0.62, 0.86, r) * (1.0 - smoothstep(0.9, 1.0, r)); gl_FragColor = vec4(vec3(1.0, 0.86, 0.6) * b * vA, 1.0);", true), 40));
+  for (const [o, ordre] of [[iSuie, 0], [iOnde, 18]]) { o.renderOrder = ordre; o.frustumCulled = false; o.count = 0; o.setColorAt(0, new THREE.Color()); groupe.add(o); }
+  let suies = [];
+  /* éclair : une lumière qui suit la dernière explosion et éclaire les blocs voisins */
+  const eclair = new THREE.PointLight("#ff9a3c", 0, 9, 1.6); eclair.layers.enableAll(); groupe.add(eclair);
   // lueur au sol (additive) : éclaire le sable autour des flammes
   const lueurTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.5, "rgba(255,255,255,0.45)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     const t = new THREE.CanvasTexture(c); return t; })();
   const iSol = surCalque(new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: lueurTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), MAXF));
   iSol.renderOrder = 19; iSol.frustumCulled = false;
-  [iExt, iInt, iSol].forEach((o) => { o.count = 0; groupe.add(o); });
-  const COUL_EXT = new THREE.Color("#f2300c"), COUL_EXT2 = new THREE.Color("#ff8a00"), COUL_INT = new THREE.Color("#ffe12e"), COUL_BLANC = new THREE.Color("#ffffff"), COUL_SOL = new THREE.Color("#ff7a20");
+  [iFeu, iSol].forEach((o) => { o.count = 0; groupe.add(o); });
+  const COUL_SOL = new THREE.Color("#ff7a20");
   let explos = [], tNow = 0;
   function explosion(e) {
     const cases = (e.cases || [[e.x, e.y]]).map(([x, y]) => {
@@ -162,39 +183,41 @@ export function creerEffets(scene, calque = 0) {
     // les bouts de bras (dernière case de chaque direction) sont arrondis
     for (const c of cases) if (c.d > 0) c.bout = !cases.some((o) => o.axe === c.axe && Math.sign(o.x - e.x) === Math.sign(c.x - e.x) && Math.sign(o.y - e.y) === Math.sign(c.y - e.y) && o.d > c.d);
     explos.push({ t0: tNow, cx: e.x, cy: e.y, cases, emis: new Set() });
-    secousse(0.22 + Math.min(0.2, cases.length * 0.012));
+    for (const c of cases) if (c.d === 0 || c.d === 1 || Math.random() < 0.4) { suies.push({ x: c.x + 0.5, z: c.y + 0.5, t: tNow, k: c.d ? 0.95 : 1.7, h: Math.random() }); if (suies.length > MAXS) suies.shift(); }
+    eclair.position.set(e.x + 0.5, 1.3, e.y + 0.5); eclair.intensity = 26;
+    for (let k = 0; k < 10; k++) { const a = Math.random() * 6.283, v = rnd(1.5, 4.5); // braises qui retombent et rebondissent
+      emettre({ x: e.x + 0.5, y: 0.5, z: e.y + 0.5, vx: Math.cos(a) * v, vy: rnd(3, 6.5), vz: Math.sin(a) * v, vie: rnd(0.7, 1.2), t0: rnd(0.1, 0.17), t1: 0.04, c0: "#fff0a0", c1: "#ff4a10", a0: 0, e0: 1.5, e1: 0.8, grav: 13, sol: true }); }
+    secousse(0.24 + Math.min(0.22, cases.length * 0.012));
   }
   const col = new THREE.Color();
-  function majFlammes() {
-    let ne = 0, ni = 0, ns = 0;
+  function majFlammes(dt) {
+    let ne = 0, ns = 0, no = 0, nk = 0;
+    matFeu.uniforms.t.value = tNow; eclair.intensity = Math.max(0, eclair.intensity - dt * 70);
     explos = explos.filter((x) => tNow - x.t0 < FX.VIE_FLAMME + 0.4);
-    for (const ex of explos) for (let k = 0; k < ex.cases.length; k++) {
-      const c = ex.cases[k], u = (tNow - ex.t0 - c.d * FX.PROPAGATION) / FX.VIE_FLAMME;
-      if (u < 0 || u >= 1) continue;
-      const X = c.x + 0.5, Z = c.y + 0.5, h = (k * 7.13 + c.x * 3.1 + c.y * 1.7) % 6.283;
-      if (!ex.emis.has(k)) { // une fois par case : étincelles et fumée
-        ex.emis.add(k);
-        etincelles(X, 0.4, Z, c.d === 0 ? 14 : 4, "#ff8a1f", c.d === 0 ? 4 : 2.2);
-        if (c.d === 0 || c.bout || Math.random() < 0.35) fumee(X, Z, c.d === 0 ? 5 : 2, 0.5);
+    for (const ex of explos) {
+      const ue = (tNow - ex.t0) / 0.38;
+      if (ue < 1 && no < 40) { m4.compose(v3.set(ex.cx + 0.5, 0.035, ex.cy + 0.5), q.identity(), s3.setScalar(1 + 5.2 * (1 - (1 - ue) ** 2))); iOnde.setMatrixAt(no, m4); iOnde.setColorAt(no++, col.setRGB(0.85 * (1 - ue), 0, 0)); }
+      for (let k = 0; k < ex.cases.length && ne < MAXF; k++) {
+        const c = ex.cases[k], u = (tNow - ex.t0 - c.d * FX.PROPAGATION) / FX.VIE_FLAMME;
+        if (u < 0 || u >= 1) continue;
+        const X = c.x + 0.5, Z = c.y + 0.5, h = (k * 7.13 + c.x * 3.1 + c.y * 1.7) % 6.283;
+        if (!ex.emis.has(k)) { // une fois par case : étincelles et fumée
+          ex.emis.add(k);
+          etincelles(X, 0.4, Z, c.d === 0 ? 14 : 4, "#ff8a1f", c.d === 0 ? 4 : 2.2);
+        }
+        if (u > 0.5 && !ex.emis.has(~k)) { ex.emis.add(~k); if (c.d === 0 || c.bout || Math.random() < 0.35) fumee(X, Z, c.d === 0 ? 4 : 2, 0.7); } // la fumée monte quand la flamme retombe
+        const pop = u < 0.12 ? 0.55 + 0.85 * lisse(u / 0.12) : 1.4 - 0.4 * lisse((u - 0.12) / 0.3);  // jaillit, puis se tasse
+        const fin = u > 0.6 ? 1 - lisse((u - 0.6) / 0.4) : 1, s = pop * fin;
+        let lx = 1.2, lz = 1.2, ly = 1.15; // dimensions de la flamme
+        if (c.axe >= 0) { const long = c.bout ? 1.05 : 1.4, large = 0.86; lx = c.axe === 0 ? long : large; lz = c.axe === 0 ? large : long; ly = 0.8; }
+        const ox = c.bout && c.axe === 0 ? -Math.sign(c.x - ex.cx) * 0.08 : 0, oz = c.bout && c.axe === 1 ? -Math.sign(c.y - ex.cy) * 0.08 : 0;
+        m4.compose(v3.set(X + ox, 0.32 * s, Z + oz), q.identity(), s3.set(lx * s, ly * s, lz * s)); iFeu.setMatrixAt(ne, m4); iFeu.setColorAt(ne++, col.setRGB(u, h / 6.283, 0));
+        m4.compose(v3.set(X, 0.02, Z), q.identity(), s3.setScalar(2.2 * fin)); iSol.setMatrixAt(ns, m4); iSol.setColorAt(ns++, col.copy(COUL_SOL).multiplyScalar(0.34 * fin));
       }
-      const pop = u < 0.12 ? 0.55 + 0.75 * lisse(u / 0.12) : 1.3 - 0.3 * lisse((u - 0.12) / 0.3);  // jaillit, puis se tasse
-      const fin = u > 0.6 ? 1 - lisse((u - 0.6) / 0.4) : 1, tremble = 1 + 0.08 * Math.sin(tNow * 40 + h);
-      const s = pop * fin * tremble;
-      let lx, lz, ly; // dimensions de la gaine
-      if (c.axe < 0) { lx = lz = 1.12; ly = 0.8; }
-      else { const long = c.bout ? 1.0 : 1.3, large = 0.86; lx = c.axe === 0 ? long : large; lz = c.axe === 0 ? large : long; ly = 0.62; }
-      const ox = c.bout ? (c.axe === 0 ? -Math.sign(c.x - ex.cx) * 0.08 : 0) : 0, oz = c.bout ? (c.axe === 1 ? -Math.sign(c.y - ex.cy) * 0.08 : 0) : 0;
-      m4.compose(v3.set(X + ox, 0.28 * s, Z + oz), q.identity(), s3.set(lx * s, ly * s, lz * s)); iExt.setMatrixAt(ne, m4);
-      iExt.setColorAt(ne++, col.copy(COUL_EXT).lerp(COUL_EXT2, 0.3 + 0.3 * Math.sin(tNow * 30 + h)).lerp(COUL_BLANC, u < 0.06 ? 0.5 : 0));
-      const si = s * (1 - 0.3 * u);
-      m4.compose(v3.set(X + ox, 0.42 * s, Z + oz), q.identity(), s3.set(lx * 0.6 * si, ly * 1.05 * si, lz * 0.6 * si)); iInt.setMatrixAt(ni, m4);
-      iInt.setColorAt(ni++, col.copy(COUL_INT).lerp(COUL_BLANC, u < 0.15 ? 0.75 : 0.3 * (1 - u)));
-      m4.compose(v3.set(X, 0.02, Z), q.identity(), s3.setScalar(2.2 * fin)); iSol.setMatrixAt(ns, m4);
-      iSol.setColorAt(ns++, col.copy(COUL_SOL).multiplyScalar(0.3 * fin));
-      if (ne >= MAXF) break;
     }
-    for (const o of [iExt, iInt, iSol]) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }
-    iExt.count = ne; iInt.count = ni; iSol.count = ns;
+    suies = suies.filter((x) => tNow - x.t < 7);
+    for (const x of suies) { m4.compose(v3.set(x.x, 0.006, x.z), q.identity(), s3.setScalar(x.k)); iSuie.setMatrixAt(nk, m4); iSuie.setColorAt(nk++, col.setRGB(0.55 * Math.min(1, (tNow - x.t) * 6) * Math.min(1, (7 - tNow + x.t) / 3), x.h, 0)); }
+    [[iFeu, ne], [iSol, ns], [iOnde, no], [iSuie, nk]].forEach(([o, n]) => { o.count = n; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; });
   }
 
   /* ---------- tremblement, flash, arrêt sur image ---------- */
@@ -212,12 +235,12 @@ export function creerEffets(scene, calque = 0) {
   function maj(dt, t, camera, hauteurPx) {
     tNow = t;
     if (camera) matP.uniforms.echelle.value = (hauteurPx || 900) * camera.projectionMatrix.elements[5] / 2;
-    majParticules(dt); majDebris(dt); majFlammes();
+    majParticules(dt); majDebris(dt); majFlammes(dt);
     trauma = Math.max(0, trauma - dt * 1.6);
-    const amp = Math.min(FX.SECOUSSE_MAX, trauma * trauma * FX.SECOUSSE_MAX * 1.4);
+    const amp = Math.min(FX.SECOUSSE_MAX, trauma * trauma * FX.SECOUSSE_MAX * 1.6);
     return { x: amp * (Math.sin(t * 61) * 0.6 + Math.sin(t * 97 + 1.3) * 0.4), z: amp * (Math.sin(t * 71 + 2.1) * 0.6 + Math.sin(t * 89) * 0.4) };
   }
-  function vider() { np = 0; deb.length = 0; explos = []; trauma = 0; gelT = 0; geoP.setDrawRange(0, 0); iDeb.count = 0; iExt.count = iInt.count = iSol.count = 0; }
+  function vider() { np = 0; deb.length = 0; explos = []; trauma = 0; gelT = 0; geoP.setDrawRange(0, 0); iDeb.count = 0; suies = []; eclair.intensity = 0; iFeu.count = iSol.count = iOnde.count = iSuie.count = 0; }
 
   return { emettre, etincelles, fumee, poussiere, etoiles, pouf, confettis, debris, explosion, secousse, flash, arretSurImage, gel, maj, vider,
     get nbParticules() { return np; }, FX };

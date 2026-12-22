@@ -108,7 +108,8 @@ Des piliers indestructibles occupent les cases (x impair, y impair). Une case me
 ## 6. Modes
 
 - **Chacun pour soi** [V1].
-- **Équipes** [V2] : 2 à 4 équipes réparties automatiquement et équilibrées. Pas de tir allié au-delà de 8 joueurs ; en dessous, une flamme alliée fige 2 s au lieu de tuer.
+- **Équipes** [fait] : 2 à 4 équipes équilibrées toutes seules, reconnaissables à leur couleur **et** à leur forme (rond, carré, triangle, étoile). On ne craint ni les flammes ni les bombes de ses équipiers.
+- **La couronne** [fait] : elle est posée au milieu ; il faut la garder 30 s en tout. On la vole en touchant le roi, et un joueur éliminé revient au bout de 3 s.
 - **Roi de la colline**, **Chasse aux fossiles** [V2].
 - **Réglages soirée** : durée, fréquence des bonus, mort subite oui/non.
 
@@ -117,6 +118,10 @@ Des piliers indestructibles occupent les cases (x impair, y impair). Une case me
 ## 7. Arènes (thèmes de Villers et de la région)
 
 Chaque arène est construite par code, sur le modèle de `kart/tracks.js` et `kart/portart.js`, et n'a qu'un seul type de piège.
+
+**Jouables** (`arenes.js`, choix dans la salle d'attente ou au hasard) : **la plage**, **la digue** (rafales de vent annoncées), **le marché** (tapis roulants), **les Vaches Noires** (boue qui ralentit, éboulis annoncés par une ombre), **le casino de nuit** (portes par paires de symboles), **la place de l'église** (cloche annoncée, puis une pluie de dragées).
+
+Idées de départ, gardées pour la suite :
 
 | Arène | Blocs indestructibles | Blocs destructibles | Piège | Statut |
 |---|---|---|---|---|

@@ -66,6 +66,12 @@ input { font:inherit; font-size:24px; padding:10px; border-radius:12px; border:0
 #tourner { position:fixed; inset:0; background:#1d3557; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; z-index:9; padding:20px; }
 @media (orientation:portrait) { body.enJeu #tourner { display:flex; } }
 @media (orientation:landscape) and (max-height:480px) { h1 { font-size:26px; margin:0; } .ecran { gap:8px; padding:8px 16px; } .moi { padding:6px 14px; } .moi img { width:52px; height:52px; } .moi .n { font-size:30px; } .grille { grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); } button { padding:8px 16px; font-size:18px; } }
+/* réglages de la partie (premier téléphone) et équipe */
+.regl { width:100%; max-width:720px; display:flex; flex-direction:column; gap:10px; }
+.regl .rang { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+.regl button { min-height:48px; font-size:16px; padding:8px 12px; background:#ffffff24; color:#fff; box-shadow:none; }
+.regl button.on { background:#ffcc00; color:#1d3557; }
+.equipe { display:flex; align-items:center; gap:10px; background:var(--c); color:#111; border:3px solid #111; min-height:52px; box-shadow:0 4px 0 #0005; }
 #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#000c; padding:10px 18px; border-radius:12px; display:none; z-index:20; }
 /* test de latence : un appui allume le carré blanc ici, et sur la télé à la réception */
 #test { position:fixed; inset:0; background:#12263f; z-index:12; touch-action:none; display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:20px; }
@@ -95,6 +101,8 @@ input { font:inherit; font-size:24px; padding:10px; border-radius:12px; border:0
 <script src="../commun/salon.js" data-manette="boum"></script>
 <script type="module">
 import { AMIS, AMI } from "./amis.js";
+import { LIEUX } from "./arenes.js";
+import { R } from "./regles.js";
 const $ = (s) => document.querySelector(s);
 const h = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const k in attrs || {}) { if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] != null) e.setAttribute(k, attrs[k]); } kids.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
 const toast = (t) => { const e = $("#toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = "none"), 2000); };
@@ -142,10 +150,17 @@ function afficher() {
   const m = S.moi;
   const carte = h("div", { class: "moi", style: "--c:" + m.couleur }, m.char ? h("img", { src: AMI[m.char].img }) : null, h("div", null, h("div", { class: "F n" }, "N° " + m.numero), h("div", null, m.nom)));
   const msg = m.phase === "jeu" ? (m.enJeu ? "" : "Une manche est en cours : tu joues à la suivante !") : m.phase === "finManche" ? "Fin de la manche ! Score : " + m.score + " pts" : "En attente du lancement…";
+  const reg = m.reg || {}, dansSalle = m.phase === "salle", envoi = (cle, v) => () => { vibre(12); link.send({ t: "reglage", cle, v }, true); };
+  const puce = (cle, v, txt) => h("button", { class: reg[cle] === v ? "on" : "", "data-cle": cle, "data-v": v, onclick: envoi(cle, v) }, txt);
+  const reglages = m.chef && dansSalle ? h("div", { class: "regl" },
+    h("div", { class: "rang" }, R.MODES.map((x) => puce("mode", x.id, x.icone + " " + x.nom))),
+    reg.mode === "equipes" ? h("div", { class: "rang" }, [2, 3, 4].map((n) => puce("equipes", n, n + " équipes"))) : null,
+    h("div", { class: "rang" }, puce("lieu", "alea", "🔀 Au hasard"), LIEUX.map((l) => puce("lieu", l.id, l.icone + " " + l.nom)))) : null;
+  const equipe = m.equipe ? (dansSalle ? h("button", { class: "equipe", style: "--c:" + m.couleur, onclick: () => { vibre(12); link.send({ t: "equipe" }, true); } }, m.equipe, h("small", null, "changer ↻")) : h("p", { class: "F", style: "font-size:22px;color:" + m.couleur }, m.equipe)) : null;
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
-  app.append(h("div", { class: "ecran", style: "background:linear-gradient(160deg," + m.couleur + "55,#1d3557)" }, h("h1", { class: "F" }, "Villers Boum !"), carte, h("p", { class: "F", style: "font-size:22px;text-align:center" }, msg),
-    m.chef && m.phase !== "jeu" ? h("button", { class: "F", style: "font-size:30px", onclick: () => { pleinEcran(); link.send({ t: "go" }, true); } }, m.phase === "finManche" ? "MANCHE SUIVANTE" : "C'EST PARTI !") : (m.phase !== "jeu" ? h("p", null, "Le premier joueur connecté lance la partie.") : null),
-    m.phase !== "jeu" ? h("button", { style: "background:#fff", onclick: () => { S.choisir = true; link.send({ t: "quitter" }, true); afficher(); } }, "Changer de personnage") : null,
+  app.append(h("div", { class: "ecran", style: "background:linear-gradient(160deg," + m.couleur + "55,#1d3557)" }, h("h1", { class: "F" }, "Villers Boum !"), carte, equipe, h("p", { class: "F", style: "font-size:22px;text-align:center;margin:4px" }, msg),
+    m.chef && m.phase !== "jeu" ? h("button", { class: "F", style: "font-size:30px", onclick: () => { pleinEcran(); link.send({ t: "go" }, true); } }, m.phase === "finManche" ? "MANCHE SUIVANTE" : "C'EST PARTI !") : (m.phase !== "jeu" ? h("p", null, "Le premier joueur connecté choisit et lance la partie.") : null), reglages,
+    m.phase !== "jeu" ? h("button", { style: "background:#fff;min-height:48px", onclick: () => { S.choisir = true; link.send({ t: "quitter" }, true); afficher(); } }, "Changer de personnage") : null,
     ios ? h("p", { style: "opacity:.7;font-size:13px;text-align:center" }, "iPhone : pour jouer en plein écran, touchez Partager puis « Sur l'écran d'accueil ».") : null,
     h("p", { style: "opacity:.6;font-size:13px" }, "Salle " + salle + " · " + S.lien)));
 }
@@ -179,7 +194,7 @@ function connecter() {
         if (m.nouveau) { S.pris = m.pris || []; S.moi = null; if (S.choisir || !inscrire()) afficher(); return; } // la télé ne nous connaît pas : on se réinscrit
         const av = S.moi; S.moi = m; S.pris = m.pris || []; majRecharge(m);
         if (av && av.phase === "jeu" && m.phase === "jeu" && av.vivant && m.vivant === false) { // on vient d'être éliminé
-          flash("#ff3b30", .5); voile(m.crabe ? "💥 Éliminé !<br>🦀 Tu deviens un crabe !<br><small>Avance le long des murs (stick), touche à droite pour lancer une bombe</small>" : "💥 Éliminé !<br><small>Prochaine manche bientôt</small>", m.crabe ? 2200 : 0);
+          flash("#ff3b30", .5); voile(m.retour ? "💥 Aïe !<br><small>Tu reviens dans l'arène dans 3 secondes</small>" : m.crabe ? "💥 Éliminé !<br>🦀 Tu deviens un crabe !<br><small>Avance le long des murs (stick), touche à droite pour lancer une bombe</small>" : "💥 Éliminé !<br><small>Prochaine manche bientôt</small>", m.crabe || m.retour ? 2200 : 0);
         }
         afficher();
       }
@@ -207,12 +222,13 @@ function majRecharge(m) { if (m.crabe && m.recharge > 0) { rech.fin = performanc
 function majPad() {
   const m = S.moi; if (!m) return;
   const pad = $("#pad"); pad.style.setProperty("--c", m.couleur);
-  const b = $("#badge"); b.innerHTML = ""; if (m.char) b.append(h("img", { src: AMI[m.char].img })); b.append(h("span", { class: "F" }, "N° " + m.numero));
+  const b = $("#badge"); b.innerHTML = ""; if (m.char) b.append(h("img", { src: AMI[m.char].img })); b.append(h("span", { class: "F" }, "N° " + m.numero)); if (m.equipe) b.append(h("span", null, m.equipe));
   const crabe = !!m.crabe && m.vivant === false;
   pad.classList.toggle("crabe", crabe); $("#bombe").classList.toggle("crabe", crabe);
   if (!crabe) { $("#bombeTxt").textContent = "BOUM"; $("#bombe").classList.remove("recharge", "pret"); $("#bombe").style.removeProperty("--p"); }
   else if (!jauge.on) { jauge.on = true; jauge(); }
   const bon = $("#bonus"); bon.innerHTML = "";
+  if (m.roi) bon.append(h("span", { style: "background:#ffcc00;color:#1d3557" }, "👑 " + (m.regne || 0) + " / " + R.COURONNE_CIBLE + " s · fuis !"));
   if (crabe) bon.append(h("span", null, "🦀 Mode crabe · stick le long des murs"));
   else {
     if (m.portee != null) bon.append(h("span", null, "🔥 " + m.portee));
@@ -222,7 +238,7 @@ function majPad() {
   }
   const act = $("#action"), pv = Object.keys(!crabe && m.pouvoirs || {});
   act.hidden = !pv.length; if (pv.length) act.textContent = POUVOIRS[pv[0]] || "⭐";
-  if (m.vivant === false && !m.crabe) voile("💥 Éliminé !<br><small>Prochaine manche bientôt</small>"); else if (!voile.enCours) $("#voile").style.display = "none";
+  if (m.vivant === false && !m.crabe && !m.retour) voile("💥 Éliminé !<br><small>Prochaine manche bientôt</small>"); else if (!voile.enCours) $("#voile").style.display = "none";
 }
 function jauge() { // anneau de recharge du crabe : on interpole entre deux mises à jour de la télé
   const B = $("#bombe"); if (!B.classList.contains("crabe")) { jauge.on = false; return; }

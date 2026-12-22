@@ -92,7 +92,7 @@ test("ordre de chute : de l'extérieur vers le centre, il reste 3×3 cases", () 
   for (let k = 1; k < anneau.length; k++) { const a = anneau[k - 1], b = anneau[k]; assert.equal(Math.abs(a % W - b % W) + Math.abs(Math.floor(a / W) - Math.floor(b / W)), 1); }
 });
 
-test("mort subite : à mi-temps, cases annoncées 2 s avant, mur, joueur tué ; à la fin il reste le centre", () => {
+test("mort subite : cases annoncées 2 s avant, mur, joueur tué ; à la fin il reste le centre", () => {
   const s = creerPartie([{ id: "a" }, { id: "b" }], 4);
   s.phase = "jeu"; s.chrono = s.duree * R.MORT_SUBITE + 0.05;
   for (const p of s.joueurs) p.invincible = 999; // l'invincibilité ne protège pas d'une chute
@@ -128,13 +128,13 @@ test("mort subite en solo : à la fin du chrono, toutes les cases sauf le carré
   assert.ok(s.joueurs[0].vivant, "au centre, on survit");
 });
 
-test("mort subite : la dernière case tombe juste avant la fin du chrono", () => {
+test("mort subite : la dernière case tombe FINALE secondes avant la fin du chrono (duel au centre)", () => {
   const s = creerPartie([{ id: "a" }], 2);
   s.phase = "jeu"; s.chrono = s.duree * R.MORT_SUBITE + 0.01;
   s.joueurs[0].x = Math.floor((s.W - 1) / 2) + 0.5; s.joueurs[0].y = Math.floor((s.H - 1) / 2) + 0.5; // au centre
   let derniere = null;
   while (s.phase !== "fin") for (const e of step(s, {})) if (e.type === "chute") derniere = s.chrono;
-  assert.ok(derniere > 0 && derniere < 1, "dernière chute " + derniere);
+  assert.ok(Math.abs(derniere - R.FINALE) < 0.1, "dernière chute " + derniere);
   assert.ok(s.joueurs[0].vivant);
 });
 

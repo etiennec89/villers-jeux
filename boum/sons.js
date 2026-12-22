@@ -106,7 +106,7 @@ export function creerSons(opts = {}) {
   function creerInvite() {
     if (invite || !doc || !doc.body) return;
     invite = doc.createElement("div");
-    invite.setAttribute("style", "position:fixed;left:50%;bottom:10px;transform:translateX(-50%);padding:5px 14px;border-radius:14px;background:rgba(0,0,0,.5);color:#fff;font:600 15px system-ui,sans-serif;opacity:.8;pointer-events:none;z-index:60;transition:opacity .3s");
+    invite.setAttribute("style", "position:fixed;left:12px;bottom:8px;padding:5px 14px;border-radius:14px;background:rgba(0,0,0,.5);color:#fff;font:600 15px system-ui,sans-serif;opacity:.8;pointer-events:none;z-index:60;transition:opacity .3s");
     invite.hidden = true; doc.body.append(invite);
   }
   /* affiche l'invite si le son est bloqué, la cache sinon */
@@ -254,7 +254,21 @@ export function creerSons(opts = {}) {
       for (let i = 0; i < 3; i++) { const f = alea(2200, 2900); bruit(t + i * 0.055, 0.022, 0.4, "bandpass", f, f, 4, d); osc(t + i * 0.055, "square", f * 0.7, f * 0.7, 0.02, 0.04, d); }
     } },
     lancer: { prio: 1, dur: 0.4, cap: 2, make(t, d) { bruit(t, 0.32, 0.3, "bandpass", 350, 1800, 1, d); osc(t, "sine", 300, 700, 0.3, 0.07, d); } },
-    atterrissage: { prio: 2, dur: 0.35, cap: 2, make(t, d) { osc(t, "sine", 240, 70, 0.18, 0.5, d); bruit(t, 0.15, 0.3, "lowpass", 900, 200, 0.7, d); } }
+    atterrissage: { prio: 2, dur: 0.35, cap: 2, make(t, d) { osc(t, "sine", 240, 70, 0.18, 0.5, d); bruit(t, 0.15, 0.3, "lowpass", 900, 200, 0.7, d); } },
+    /* --- lieux --- */
+    ventAnnonce: { prio: 2, dur: 1.2, cap: 1, make(t, d) { bruit(t, 1.1, 0.16, "bandpass", 420, 900, 2.5, d, 0.5); [660, 880].forEach((f, i) => osc(t + i * 0.13, "triangle", f, f, 0.12, 0.09, d)); } },
+    rafale: { prio: 2, dur: 1.1, cap: 1, make(t, d) { bruit(t, 0.95, 0.42, "bandpass", 500, 2300, 1.1, d, 0.22); } },
+    alerteEboulis: { prio: 2, dur: 0.7, cap: 1, intervalle: 0.6, make(t, d) { for (let i = 0; i < 5; i++) osc(t + i * alea(0.06, 0.11), "triangle", alea(260, 520), 160, 0.06, 0.12, d); bruit(t, 0.6, 0.18, "lowpass", 260, 140, 0.8, d, 0.2); } },
+    eboulis: { prio: 2, dur: 0.6, cap: 2, make(t, d) { osc(t, "sine", 95, 40, 0.35, 0.6, d); bruit(t, 0.4, 0.4, "lowpass", 900, 160, 0.7, d); } },
+    teleporte: { prio: 2, dur: 0.5, cap: 3, make(t, d) { osc(t, "sine", 420, 1500, 0.2, 0.18, d); osc(t + 0.14, "sine", 1500, 620, 0.24, 0.14, d); } },
+    clocheAnnonce: { prio: 1, dur: 0.6, cap: 1, make(t, d) { osc(t, "sine", 587, 587, 0.5, 0.07, d); } },
+    cloche: { prio: 2, dur: 2.4, cap: 1, make(t, d) { for (const dt of [0, 0.55]) [[294, 0.3], [588, 0.16], [706, 0.13], [882, 0.08], [1176, 0.05]].forEach(([f, v]) => osc(t + dt, "sine", f, f, 1.7, v, d)); } },
+    dragee: { prio: 1, dur: 0.3, cap: 3, make(t, d) { const f = alea(1200, 1700); osc(t, "sine", f, f, 0.14, 0.1, d); osc(t + 0.05, "sine", f * 1.5, f * 1.5, 0.14, 0.06, d); } },
+    /* --- bouclier et couronne --- */
+    bouclierCasse: { prio: 3, dur: 0.5, cap: 3, make(t, d) { [2093, 1568, 1175].forEach((f, i) => osc(t + i * 0.04, "triangle", f, f * 0.7, 0.25, 0.1, d)); bruit(t, 0.2, 0.18, "highpass", 3000, 1500, 0.8, d); } },
+    couronne: { prio: 3, dur: 0.9, cap: 1, make(t, d) { [523, 659, 784, 1047].forEach((f, i) => osc(t + i * 0.07, "triangle", f, f, i === 3 ? 0.5 : 0.12, 0.17, d)); osc(t + 0.21, "square", 1047, 1047, 0.4, 0.04, d); } },
+    couronneTombe: { prio: 2, dur: 0.6, cap: 1, make(t, d) { [1319, 988, 1175, 880].forEach((f, i) => osc(t + i * 0.08, "sine", f, f, 0.12, 0.13, d)); } },
+    retour: { prio: 1, dur: 0.4, cap: 2, make(t, d) { osc(t, "sine", 330, 880, 0.25, 0.16, d); } }
   };
 
   /* ================= lecture avec limitation ================= */
@@ -380,6 +394,10 @@ export function creerSons(opts = {}) {
         case "mort": morts++; jouer("mort", e, { x, cle: "m" + e.qui }); break;
         case "pousse": case "arret": case "alerteChute": case "chute": case "crabe": case "lancer": case "atterrissage":
           jouer(e.type, e, { x }); break;
+        case "alerteEboulis": case "eboulis": case "teleporte": case "dragee": case "retour": jouer(e.type, e, { x }); break;
+        case "ventAnnonce": case "rafale": case "clocheAnnonce": case "cloche": case "couronne": case "couronneTombe": jouer(e.type, e); break;
+        case "bouclier": jouer("bouclierCasse", e, { x }); break;
+        case "arrivee": case "porteFermee": break;
         case "mortSubite":
           jouer("mortSubite", e, { x: null });
           mortSubiteT0 = h; tempoT = 0;

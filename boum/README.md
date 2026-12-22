@@ -11,7 +11,7 @@ python -m http.server 8765
 
 - Écran télé : <http://localhost:8765/boum/>
 - Manette : `http://<ip-du-pc>:8765/boum/manette.html?r=CODE`. Le plus simple est de scanner le QR code affiché sur la télé.
-- **Mode démo** : `boum/?demo=12&niveau=2` lance directement une manche avec 12 bots (niveaux 0 à 2).
+- **Mode démo** : `boum/?demo=12&niveau=2` lance directement une manche avec 12 bots (niveaux 0 à 2). On peut y ajouter `&lieu=plage|digue|marche|falaises|casino|eglise`, `&mode=solo|equipes|couronne` et `&equipes=2..4`.
 - `boum/?salle=ABCD` impose le code de salle, ce qui est pratique pour les tests.
 - Son : tout est synthétisé (aucun fichier audio). Sur la télé, **M** coupe le son, **+** et **-** règlent le volume. Si la manche est lancée depuis un téléphone, un clic sur la télé est nécessaire une fois (message « Cliquez pour activer le son »). `VB.sons.cpt` (console) compte les sons joués et refusés.
 - Au clavier : flèches + Espace, et Z Q S D + E pour un second joueur. Entrée lance la manche, Échap revient à la salle d'attente, F3 affiche la latence de chaque joueur.
@@ -22,6 +22,7 @@ python -m http.server 8765
 ```bash
 cd boum
 npm test                                   # tests de la simulation (Node, sans navigateur) : socle + règles V1 (tests/v1.test.js)
+node outils/statistiques.mjs 2,8,20 tous solo 6 1   # durée médiane, morts par sa propre bombe, par arène (solo, equipes ou couronne)
 node outils/partie-bots.mjs                # manches complètes entre bots : durée, mort subite, vainqueur, morts (suicides,
                                            # chutes, victimes des crabes), poussées, lancers, points, temps de calcul par pas
 node outils/capture.mjs "http://127.0.0.1:8765/boum/index.html?demo=20" 12 demo.png "VB.S.etat.bombes.length"
@@ -44,7 +45,10 @@ Les outils `e2e*.mjs` pilotent un Chrome sans interface. Ils cherchent Chrome à
 | `sim.js` | Simulation : `step(etat, entrees, dt)` renvoie les événements ; aussi `ajouterJoueur`, `classement`, `pointsManche` (contrat complet : CONCEPTION.md §11) | **Aucun DOM ni Three.js**, déterministe, testé |
 | `bots.js` | Joueurs automatiques | Lit l'état, renvoie une entrée comme un joueur |
 | `rendu.js` | Affichage Three.js : caméra, calques (« c'est moi »), bombes, bonus, blocs, mort subite, crabes, personnages et niveaux de détail ; `ajouterJoueur`, `precharger`, `gel` (arrêt sur image), `stats()` | **Lit** l'état, ne l'écrit jamais |
-| `decors.js` | Arène « Plage et cabines » construite par code (sable, cabines rayées, châteaux de sable, parasols, mer) | InstancedMesh et textures canvas |
+| `mecaniques.js` | Mécaniques des arènes : vent, tapis roulants, boue et éboulis, téléporteurs, cloche et dragées | Pur, déterministe, testé (`tests/lieux.test.js`) |
+| `decors.js` | Les six arènes construites par code : sol, piliers, blocs, fond, lumière (`construireDecor`) | InstancedMesh et textures canvas ; objets de `commun/modeles/` facultatifs |
+| `rendu-lieux.js` | Ce qui bouge dans une arène : tapis, boue, portes, vent, cloche, pétales, couronne, bulle de protection | **Lit** l'état, réagit aux événements |
+| `vignettes/` | Images des arènes pour la salle d'attente (captures du jeu) | À refaire si un décor change |
 | `persos.js` | Pilotes du kart en personnages debout : « cuisson » en maillage à squelette rigide (4 ou 5 appels de dessin), animation debout codée, niveaux de détail | Importe `../kart/pilots.js` sans le modifier |
 | `effets.js` | Particules (un seul `THREE.Points`), flammes case par case, débris, tremblement, flash, arrêt sur image | Réagit aux événements, n'écrit jamais l'état |
 | `jeu.js` | Écran télé : salle d'attente, boucle à 60 Hz, manettes, clavier, interface, sons, partie en `R.MANCHES_PAR_PARTIE` manches et podium final (`#podium`) ; fait entrer en cours de manche les téléphones qui rejoignent et endort (`p.absent`) ceux qui se déconnectent | Passe les entrées à `sim.js` et affiche ; appelle `sons.evenements()` à chaque pas |
@@ -63,6 +67,8 @@ Toutes ces données passent par `Net2Hub` / `Net2Link`, sur le canal de salle `v
 |---|---|---|
 | tél → télé | `{t:"in", q, h, b, x}` : numéro de séquence, direction tenue (0 à 4), compteur d'appuis bombe (ou « lancer » du crabe), compteur d'appuis action. Envoyé à chaque changement, puis toutes les 50 ms tant qu'une direction est tenue, et toutes les 250 ms au repos. Un appui est renvoyé 2 fois (+30 ms, +90 ms) | rapide |
 | tél → télé | `{t:"join", char, nom}`, `{t:"quitter"}`, `{t:"ou"}` (où suis-je ?), `{t:"go"}` (lancer, chef seulement) | fiable |
+| tél → télé | `{t:"equipe"}` (changer d'équipe, dans la salle), `{t:"reglage", cle, v}` (`lieu`, `mode` ou `equipes`, chef seulement) | fiable |
+| télé → tél | en plus dans `moi` : `mode`, `equipe` (nom), `reg` (réglages), `retour` (secondes avant de revenir), `roi`, `regne` | fiable |
 | tél → télé | `{t:"tap", n}` : appui du test de latence « toucher → télé » (la télé allume un carré blanc et répond `tapack`) | rapide |
 | télé → tél | `{t:"moi", numero, couleur, forme, nom, char, phase, enJeu, vivant, chef, score, pris, crabe, recharge, portee, bombesMax, vitesse, vitesseNiv, pouvoirs}`. `crabe` : le joueur éliminé est un crabe ; `recharge` : secondes avant le prochain lancer du crabe (0 = prêt), la manette décompte seule entre deux messages ; `pouvoirs` : `{pied:true…}`. Renvoyé à chaque changement (comparaison toutes les 250 ms, 4 par seconde au plus et par joueur) | fiable |
 | télé → tél | `{t:"moi", nouveau:true, phase, pris}` : la télé ne connaît pas ce téléphone (écran rechargé). La manette se réinscrit seule avec le choix gardé dans `localStorage` | fiable |

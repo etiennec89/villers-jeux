@@ -1,4 +1,4 @@
-/* Villers Boum ! — rendu Three.js de l'arène « Plage et cabines ».
+/* Villers Boum ! — rendu Three.js de l'arène (décor de chaque lieu : decors.js ; mécaniques et modes : rendu-lieux.js).
    Règle d'or : ce module LIT l'état de la simulation et réagit aux événements ; il ne modifie JAMAIS l'état.
    API : const r = creerRendu(canvas);
          r.nouvelleManche(etat, infos)        infos[i] = { nom, couleur, forme, numero, char }
@@ -17,7 +17,8 @@ import * as THREE from "../kart/vendor/three.module.min.js";
 import { MUR, BLOC, SORTES_BONUS } from "./arenes.js";
 import { R } from "./regles.js";
 import { creerEffets } from "./effets.js";
-import { construirePlage, varianteBloc, VARIANTES_BLOC } from "./decors.js";
+import { construireDecor, varianteBloc } from "./decors.js";
+import { creerLieu } from "./rendu-lieux.js";
 import { precharger, creerModele, poserDebout, libererModele, texPortrait, aUnModele } from "./persos.js";
 
 const ARENE = 0, PERSOS = 1;
@@ -85,7 +86,7 @@ function texNom(nom, couleur) {
   const [c, g] = toile(512, 96); g.font = "900 58px Nunito, Arial Black, Arial";
   const w = Math.min(500, g.measureText(nom).width + 50);
   g.beginPath(); g.roundRect((512 - w) / 2, 10, w, 76, 22); g.fillStyle = "rgba(10,16,32,0.82)"; g.fill();
-  g.fillStyle = couleur; g.beginPath(); g.roundRect((512 - w) / 2, 74, w, 12, 6); g.fill();
+  g.lineWidth = 7; g.strokeStyle = couleur; g.beginPath(); g.roundRect((512 - w) / 2 + 4, 14, w - 8, 68, 19); g.stroke();
   g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(nom, 256, 46, w - 30);
   const t = texDe(c); t.userData.largeur = w / 512; return t;
 }
@@ -168,8 +169,14 @@ export function creerRendu(canvas) {
   renderer.setClearColor("#2a9fd0");
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(28, 16 / 9, 0.5, 400);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap; renderer.shadowMap.autoUpdate = false; // ombres du décor, recalculées et adoucies seulement quand il change (une seule lecture par pixel)
   const hemi = new THREE.HemisphereLight("#fffaf0", "#b49a6a", 1.75); hemi.layers.enableAll(); scene.add(hemi);
-  const soleil = new THREE.DirectionalLight("#fff1d0", 1.7); soleil.position.set(-0.45, 1, 0.7); soleil.layers.enableAll(); scene.add(soleil);
+  const soleil = new THREE.DirectionalLight("#fff1d0", 1.7); soleil.layers.enableAll(); soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.radius = 3; soleil.shadow.blurSamples = 8; soleil.shadow.bias = -0.002; scene.add(soleil, soleil.target);
+  function eclairer(L) { // la lumière du lieu : soleil bas venant de la gauche, ombres courtes vers la droite
+    hemi.color.set(L.ciel); hemi.groundColor.set(L.sol); hemi.intensity = L.force; soleil.color.set(L.soleil); soleil.intensity = L.soleilF;
+    soleil.target.position.set(W / 2, 0, H / 2); soleil.position.set(W / 2 - 13, 22, H / 2 + 9); soleil.target.updateMatrixWorld();
+    const c = soleil.shadow.camera, r = Math.hypot(W, H) / 2 + 1; c.left = -r; c.right = r; c.top = r; c.bottom = -r; c.near = 1; c.far = 60; c.updateProjectionMatrix(); renderer.shadowMap.needsUpdate = true;
+  }
   // voile sombre plein écran (« c'est moi ») : l'arène est dessinée, puis le voile, puis les personnages par-dessus
   const voile = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: { a: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false,
@@ -179,7 +186,7 @@ export function creerRendu(canvas) {
   const sceneVoile = new THREE.Scene(); sceneVoile.add(voile); voile.frustumCulled = false;
   const fx = creerEffets(scene, ARENE);
 
-  let monde = null, decor = null, infos = [], P = [], W = 1, H = 1, t = 0, tManche = 0, voileA = 0;
+  let monde = null, decor = null, lieu = null, sigBlocs = 0, infos = [], P = [], W = 1, H = 1, t = 0, tManche = 0, voileA = 0;
   let centre = new THREE.Vector3(), camBase = new THREE.Vector3(), camPos = new THREE.Vector3(), camCible = new THREE.Vector3(), flashJ = new Map();
   let niveau = 0, declasse = 0, lentT = 0, dureeImage = 16, dernierAppel = 0, finT = 0, gagnant = -1;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color(), e3 = new THREE.Euler();
@@ -227,7 +234,7 @@ export function creerRendu(canvas) {
       if (o.material) [].concat(o.material).forEach((m) => { if (m.userData.partage) return; if (m.map && !m.map.userData.partage) m.map.dispose(); m.dispose(); });
     });
     if (decor) decor.dispose();
-    monde = null; decor = null;
+    monde = null; decor = null; lieu = null;
   }
 
   function nouvelleManche(s, inf) {
@@ -235,7 +242,8 @@ export function creerRendu(canvas) {
     monde = new THREE.Group(); scene.add(monde); infos = inf; W = s.W; H = s.H; flashJ.clear(); tManche = 0; finT = 0; gagnant = -1;
     murDyn = new Map(); bonusT = new Map(); bombeT = new Map(); crabeT = new Map(); lancerT = new Map();
     murInit = Uint8Array.from(s.cases, (c) => (c === MUR ? 1 : 0));
-    decor = construirePlage(s, ARENE); monde.add(decor.groupe);
+    decor = construireDecor(s, ARENE); monde.add(decor.groupe); eclairer(decor.lumiere); sigBlocs = 0;
+    lieu = creerLieu({ s, decor, monde, fx, calque: ARENE, calquePersos: PERSOS });
     const n = W * H, ajoute = (o, c = ARENE, ordre) => { surCalque(o, c); if (ordre != null) o.renderOrder = ordre; o.frustumCulled = false; monde.add(o); return o; };
     // bombes : corps, bande à la couleur du poseur, mèche
     const nbB = 420;
@@ -253,12 +261,14 @@ export function creerRendu(canvas) {
     // ombres (personnages, bombes, bonus), anneaux de couleur et ondes « c'est moi »
     const mo = new THREE.MeshBasicMaterial({ map: texRond(true), transparent: true, depthWrite: false, color: "#000", opacity: 0.32 });
     I.ombre = ajoute(new THREE.InstancedMesh(plan(), mo, n + 500), ARENE, 1);
-    I.anneau = ajoute(new THREE.InstancedMesh(new THREE.RingGeometry(0.34, 0.47, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.95, depthWrite: false }), 40), PERSOS, 5);
+    I.anneau = ajoute(new THREE.InstancedMesh(new THREE.RingGeometry(0.33, 0.49, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.95, depthWrite: false }), 40), PERSOS, 5);
+    // socle sombre sous chaque joueur : sa couleur et ses pieds se détachent sur tous les sols
+    I.socle = ajoute(new THREE.InstancedMesh(new THREE.CircleGeometry(0.55, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#0c1326", transparent: true, opacity: 0.5, depthWrite: false }), 40), PERSOS, 4);
     I.onde = ajoute(new THREE.InstancedMesh(new THREE.RingGeometry(0.42, 0.5, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 80), PERSOS, 6);
     // crabes
     I.crabe = ajoute(new THREE.InstancedMesh(geoCrabe(), new THREE.MeshLambertMaterial({ color: "#ffffff" }), 40), PERSOS);
     I.yeux = ajoute(new THREE.InstancedMesh(geoYeux(), new THREE.MeshLambertMaterial({ vertexColors: true }), 40), PERSOS);
-    [I.bombe, I.bande, I.meche, I.danger, I.alerte, I.cible, I.ombre, I.anneau, I.onde, I.crabe, I.yeux, ...I.bonus].forEach((o) => { o.count = 0; });
+    [I.bombe, I.bande, I.meche, I.danger, I.alerte, I.cible, I.ombre, I.anneau, I.socle, I.onde, I.crabe, I.yeux, ...I.bonus].forEach((o) => { o.count = 0; });
     // un premier tour pour créer les couleurs d'instance
     for (const o of [I.bombe, I.bande, I.anneau, I.onde, I.crabe, ...decor.blocs, decor.chutes]) { o.setColorAt(0, BLANC); }
     // joueurs
@@ -311,7 +321,7 @@ export function creerRendu(canvas) {
     renderer.info.reset();
     autoNiveau(dt, s);
     nOmbre = 0; nOnde = 0;
-    decor.maj(t);
+    decor.maj(t, dt); lieu.maj(s, t, dt);
     dessinerBlocs(s);
     dessinerBombes(s);
     dessinerBonus(s);
@@ -344,18 +354,24 @@ export function creerRendu(canvas) {
 
   function autoNiveau(dt, s) { // déclassement automatique si l'image dépasse 20 ms en moyenne
     if (LOD_FORCE != null || !AUTO || tManche < 4 || document.hidden) { lentT = 0; return; }
-    if (dureeImage > 20 && niveau < 2) lentT += dt; else lentT = Math.max(0, lentT - dt);
-    if (lentT > 2.5) { lentT = 0; niveau++; declasse = niveau; P.forEach((Pj) => appliquerNiveau(Pj, niveau)); console.info("Villers Boum : niveau de détail abaissé à", niveau, "(image ≈ " + dureeImage.toFixed(1) + " ms)"); }
+    const def = renderer.getPixelRatio();
+    if (dureeImage > 20 && (niveau < 2 || def > 0.75)) lentT += dt; else lentT = Math.max(0, lentT - dt);
+    if (lentT > 2.5 && (def > 1 || niveau === 2)) { lentT = 0; renderer.setPixelRatio(def > 1 ? 1 : 0.75); cadrer(); } // d'abord la définition, puis le détail
+    else if (lentT > 2.5) { lentT = 0; niveau++; declasse = niveau; P.forEach((Pj) => appliquerNiveau(Pj, niveau)); console.info("Villers Boum : niveau de détail abaissé à", niveau, "(image ≈ " + dureeImage.toFixed(1) + " ms)"); }
   }
 
   function dessinerBlocs(s) {
-    const B = decor.blocs, nb = [0, 0, 0];
+    const B = decor.blocs, nb = [0, 0, 0]; let sig = 0;
     for (let i = 0; i < W * H; i++) if (s.cases[i] === BLOC) {
-      const va = varianteBloc(i), o = B[va], br = s.brule[i] > 0 ? s.brule[i] / R.FLAMME : 1;
+      const va = varianteBloc(i, decor.lieu), o = B[va], br = s.brule[i] > 0 ? s.brule[i] / R.FLAMME : 1; sig += i * 31 + 7;
       const k = br < 1 ? 0.25 + 0.75 * br : 1, tr = br < 1 ? Math.sin(t * 60 + i) * 0.04 : 0;
       m4.compose(v.set(i % W + 0.5 + tr, 0, Math.floor(i / W) + 0.5), q.setFromAxisAngle(sc.set(0, 1, 0), va ? (i % 4) * 0.4 : (i % 4) * (Math.PI / 2)), sc.set(k, k * (br < 1 ? 1.15 - 0.15 * br : 1), k));
       o.setMatrixAt(nb[va], m4); o.setColorAt(nb[va]++, br < 1 ? col.copy(BLANC).lerp(BRULE, 1 - br) : BLANC);
     }
+    for (const e of s.eboulis || []) if (e.t < 0.45) { // rocher qui tombe : le même dessin que le bloc qu'il laissera
+      const i = e.y * W + e.x, va = varianteBloc(i, decor.lieu); m4.compose(v.set(e.x + 0.5, 11 * (e.t / 0.45) ** 1.6, e.y + 0.5), q.setFromEuler(e3.set(e.t * 9, i, e.t * 6)), sc.setScalar(1)); B[va].setMatrixAt(nb[va], m4); B[va].setColorAt(nb[va]++, BLANC);
+    }
+    if (sig !== sigBlocs) { sigBlocs = sig; renderer.shadowMap.needsUpdate = true; }
     B.forEach((o, k) => { o.count = nb[k]; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; });
   }
 
@@ -436,8 +452,9 @@ export function creerRendu(canvas) {
       m4.compose(v.set(a.x + 0.5, 0.02, a.y + 0.5), q.identity(), sc.set(k, 1, k)); I.alerte.setMatrixAt(na++, m4);
       if (a.t < 0.35) { const y = 11 * (a.t / 0.35) ** 2; m4.compose(v.set(a.x + 0.5, y, a.y + 0.5), q.identity(), sc.setScalar(1)); ch.setMatrixAt(n, m4); ch.setColorAt(n++, BLANC); }
     }
+    for (const e of s.eboulis || []) { const u = 1 - Math.max(0, Math.min(1, e.t / e.duree)), k = 0.45 + 0.65 * lisse(u) + 0.05 * Math.sin(t * 16); m4.compose(v.set(e.x + 0.5, 0.02, e.y + 0.5), q.identity(), sc.set(k, 1, k)); I.alerte.setMatrixAt(na++, m4); }
     for (let i = 0; i < W * H; i++) if (s.cases[i] === MUR && murInit && !murInit[i]) {
-      if (!murDyn.has(i)) murDyn.set(i, t);
+      if (!murDyn.has(i)) { murDyn.set(i, t); renderer.shadowMap.needsUpdate = true; }
       const age = t - murDyn.get(i), ecr = age < 0.25 ? 1 - 0.25 * Math.sin((age / 0.25) * Math.PI) : 1;
       m4.compose(v.set(i % W + 0.5, 0, Math.floor(i / W) + 0.5), q.identity(), sc.set(2 - ecr, ecr, 2 - ecr)); ch.setMatrixAt(n, m4); ch.setColorAt(n++, BLANC);
     }
@@ -449,7 +466,7 @@ export function creerRendu(canvas) {
   function ombre(x, z, k) { m4.compose(v.set(x, 0.012, z), q.identity(), sc.set(k, 1, k)); I.ombre.setMatrixAt(nOmbre++, m4); }
 
   function dessinerPersos(s, prec, alpha, dt, vivants) {
-    let na = 0;
+    let na = 0; const abrites = [], roi = s.couronne ? s.couronne.porteur : -1;
     const decompte = s.phase === "decompte";
     s.joueurs.forEach((p, i) => {
       const Pj = P[i]; if (!Pj) return;
@@ -463,9 +480,10 @@ export function creerRendu(canvas) {
       if (enMarche) { Pj.immobile = 0; Pj.yaw = angleVers(Pj.yaw, Math.atan2(-dz, dx), Math.min(1, dt * 16)); }
       else { Pj.immobile += dt; if (Pj.immobile > 0.7) Pj.yaw = angleVers(Pj.yaw, -Math.PI / 2, Math.min(1, dt * 3)); }
       if (Pj.ev) { Pj.ev.age += dt; if (Pj.ev.age > 1.5) Pj.ev = null; }
-      const gagne = s.phase === "fin" && s.gagnant === i;
+      const gagne = s.phase === "fin" && (s.equipeGagnante != null ? p.equipe === s.equipeGagnante && p.vivant : s.gagnant === i);
       // mort façon dessin animé : tourne sur place (étoiles), éjecté en tournoyant, puis « pouf »
       let y = 0, rotX = 0, rotY = 0, ech = 1, visible = true, spin = false;
+      if (p.vivant && Pj.mort) { Pj.mort = null; Pj.mx = Pj.mz = null; Pj.px = x; Pj.pz = z; } // mode couronne : il revient en jeu
       if (!p.vivant) {
         if (!Pj.mort) Pj.mort = { t: 9, vx: 0, vz: 0, pouf: true };
         const m = Pj.mort; m.t += dt; spin = true;
@@ -492,19 +510,24 @@ export function creerRendu(canvas) {
       Pj.tete.visible = p.vivant && !!Pj.rig && !(Pj.mort && Pj.mort.t > 0.5) && !(gagne && finT > 0.6); // gros plan final : rien devant le visage
       Pj.tete.position.set(0, hTete, 0); Pj.tete.scale.setScalar(0.82);
       Pj.nom.visible = p.vivant && vivants <= 8 && !(gagne && finT > 0.6);
-      Pj.nom.position.y = Pj.rig ? hTete + 0.56 : 1.62;
+      Pj.nom.position.y = (Pj.rig ? hTete + 0.56 : 1.95) + (roi === i ? 0.62 : 0);
+      if (roi === i && p.vivant) lieu.couronne(x, (Pj.rig ? hTete : 1.28) + 0.42, z, false, t);
+      if (p.vivant && p.pouvoirs.bouclier) abrites.push([x, z]);
       // anneau au sol, pulsant pendant « c'est moi »
       if (p.vivant) {
         const f = flashJ.get(i) || 0;
         if (f > 0) flashJ.set(i, f - dt);
         const pul = f > 0 || decompte ? 1.15 + 0.35 * Math.abs(Math.sin(t * 5 + i)) : 1;
-        m4.compose(v.set(x, 0.02, z), q.identity(), sc.set(pul, 1, pul)); I.anneau.setMatrixAt(na, m4); I.anneau.setColorAt(na++, col.set(Pj.info.couleur));
+        m4.compose(v.set(x, 0.018, z), q.identity(), sc.set(pul, 1, pul)); I.socle.setMatrixAt(na, m4); m4.compose(v.set(x, 0.022, z), q.identity(), sc.set(pul, 1, pul)); I.anneau.setMatrixAt(na, m4); I.anneau.setColorAt(na++, col.set(Pj.info.couleur));
         if ((f > 0 || decompte) && nOnde < 78) { // ondes qui s'élargissent
           for (let w = 0; w < 2; w++) { const u = ((t * 0.9 + w * 0.5 + i * 0.13) % 1); m4.compose(v.set(x, 0.03, z), q.identity(), sc.set(1 + u * 2.2, 1, 1 + u * 2.2)); I.onde.setMatrixAt(nOnde, m4); I.onde.setColorAt(nOnde++, col.set(Pj.info.couleur).multiplyScalar(1 - u)); }
         }
         ombre(x, z, 0.9);
       } else if (Pj.mort && Pj.mort.t < 1.25) ombre(X, Z, Math.max(0.2, 0.9 - y * 0.2));
     });
+    if (s.couronne && roi < 0) lieu.couronne(s.couronne.x + 0.5, 0, s.couronne.y + 0.5, true, t);
+    lieu.bulles(abrites, t);
+    I.socle.count = na; I.socle.instanceMatrix.needsUpdate = true;
     I.anneau.count = na; I.anneau.instanceMatrix.needsUpdate = true; if (I.anneau.instanceColor) I.anneau.instanceColor.needsUpdate = true;
     I.onde.count = nOnde; I.onde.instanceMatrix.needsUpdate = true; if (I.onde.instanceColor) I.onde.instanceColor.needsUpdate = true;
   }
@@ -543,6 +566,7 @@ export function creerRendu(canvas) {
     if (!monde) return;
     for (const e of evts) {
       const Pj = (k) => (k != null && k >= 0 ? P[k] : null);
+      lieu.evenement(e, t, infos);
       switch (e.type) {
         case "explosion": fx.explosion(e); break;
         case "mort": {
@@ -552,12 +576,12 @@ export function creerRendu(canvas) {
           fx.arretSurImage(); fx.flash(0.42, "#ffffff"); fx.secousse(0.5);
           break;
         }
-        case "pose": { const k = Pj(e.par); if (k) k.ev = { nom: "pose", age: 0 }; fx.poussiere(e.x + 0.5, e.y + 0.5, 6, "#e9d3a0", 0.25); break; }
+        case "pose": { const k = Pj(e.par); if (k) k.ev = { nom: "pose", age: 0 }; fx.poussiere(e.x + 0.5, e.y + 0.5, 6, decor.poussiere, 0.25); break; }
         case "pousse": { const k = Pj(e.par ?? e.qui); if (k) k.ev = { nom: "pousse", age: 0 }; if (e.x != null) fx.poussiere(e.x + 0.5, e.y + 0.5, 8); break; }
-        case "arret": if (e.x != null) fx.poussiere(e.x + 0.5, e.y + 0.5, 5, "#e9d3a0", 0.2); break;
+        case "arret": if (e.x != null) fx.poussiere(e.x + 0.5, e.y + 0.5, 5, decor.poussiere, 0.2); break;
         case "bloc": {
-          const i = e.y * W + e.x, va = VARIANTES_BLOC[varianteBloc(i)];
-          fx.debris(e.x + 0.5, e.y + 0.5, va.debris, 9); fx.poussiere(e.x + 0.5, e.y + 0.5, 6);
+          const va = varianteBloc(e.y * W + e.x, decor.lieu);
+          fx.debris(e.x + 0.5, e.y + 0.5, decor.debris[va], 12); fx.poussiere(e.x + 0.5, e.y + 0.5, 6);
           break;
         }
         case "bonus": {
@@ -571,7 +595,12 @@ export function creerRendu(canvas) {
         case "crabe": break;
         case "lancer": lancerT.set(e.par, t); break;
         case "atterrissage": fx.poussiere(e.x + 0.5, e.y + 0.5, 10); fx.secousse(0.08); break;
-        case "chute": fx.poussiere(e.x + 0.5, e.y + 0.5, 12, "#cfae74", 0.45); fx.debris(e.x + 0.5, e.y + 0.5, ["#b98d4f", "#a77c40"], 5, 0.2); fx.secousse(0.14); break;
+        case "chute": fx.poussiere(e.x + 0.5, e.y + 0.5, 12, decor.poussiere, 0.45); fx.debris(e.x + 0.5, e.y + 0.5, ["#8e8577", "#b0a697"], 5, 0.2); fx.secousse(0.14); break;
+        case "eboulis": fx.poussiere(e.x + 0.5, e.y + 0.5, 14, decor.poussiere, 0.45); fx.debris(e.x + 0.5, e.y + 0.5, decor.debris[0], e.bloc ? 6 : 14, 0.3); fx.secousse(0.18); break;
+        case "bouclier": fx.etoiles(e.x + 0.5, 1, e.y + 0.5, 16); fx.flash(0.15, "#9ff5df"); break;
+        case "couronne": { const k = Pj(e.qui); if (k) k.ev = { nom: "joie", age: 0 }; fx.etoiles(e.x + 0.5, 2.2, e.y + 0.5, 14); break; }
+        case "couronneTombe": fx.etoiles(e.x + 0.5, 0.6, e.y + 0.5, 10); break;
+        case "retour": fx.pouf(e.x + 0.5, 0.8, e.y + 0.5, (infos[e.qui] || {}).couleur); ouSuisJe(e.qui, 1.6); break;
         case "mortSubite": fx.flash(0.35, "#ff3355"); fx.secousse(0.3); annonce("MORT SUBITE !"); break;
         case "fin": break;
       }

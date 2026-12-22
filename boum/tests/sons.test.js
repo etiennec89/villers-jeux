@@ -125,6 +125,14 @@ test("événements du mode complet : tous les sons répondent", () => {
   for (const t of ["pousse", "arret", "alerteChute", "chute", "crabe", "lancer", "atterrissage", "brule", "lache"]) assert.equal(s.cpt.joues[t], 1, t);
 });
 
+test("arènes et couronne : chaque événement a son bruit", () => {
+  for (const type of ["ventAnnonce", "rafale", "alerteEboulis", "eboulis", "teleporte", "clocheAnnonce", "cloche", "dragee", "bouclierCasse", "couronne", "couronneTombe", "retour"]) {
+    const { s, ctx } = monter(), n = () => ctx.stats.osc + ctx.stats.src, avant = n();
+    s.evenements([{ type, x: 5, y: 3, qui: 0, dx: 1, dy: 0 }], { W: 20, etat: etatMin() });
+    assert.ok(n() > avant, type + " doit s'entendre");
+  }
+});
+
 test("alerteChute est limitée en cadence", () => {
   const { s, avancer } = monter();
   for (let k = 0; k < 10; k++) { s.evenements([{ type: "alerteChute", x: k, y: 1 }], { W: 20, etat: etatMin() }); avancer(0.02); }
