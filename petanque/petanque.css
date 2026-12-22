@@ -1,0 +1,55 @@
+#jeu{position:fixed;inset:0;background:#c9dfe1;color:#14304f;font-size:clamp(20px,2.25vh,28px)}
+#jeu[hidden],#jeu [hidden]{display:none!important}
+#terrain{width:100%;height:100%;display:block}
+
+/* Panneaux */
+#scores{position:absolute;top:2vh;left:2vw;display:grid;gap:8px;max-width:29vw}
+.score{display:grid;grid-template-columns:1fr auto;gap:0 18px;padding:9px 18px;border-left:8px solid var(--e);border-radius:14px;background:#fff9e9f5;box-shadow:0 3px 12px #14304f20}
+.score b{font-size:1em}
+.score strong{font-size:1.7em;line-height:1.1;grid-row:span 2;align-self:center}
+.score small{font-size:1.35em;line-height:.95;letter-spacing:3px;min-height:.95em;color:var(--n)}
+#repere{position:absolute;bottom:2vh;left:2vw;background:#fff9e9f0;border-radius:12px;padding:8px 14px}
+#loupe{position:absolute;right:2vw;top:2vh;width:18vw;height:18vw;max-height:32vh;border:6px solid #fff9e9;border-radius:22px;pointer-events:none;box-shadow:0 3px 15px #14304f40}
+#point{position:absolute;right:2vw;top:36vh;max-width:24vw;background:#fff9e9f5;border-radius:14px;padding:12px 18px}
+#point h2{font-size:1.1em;margin:0 0 6px}
+#point p{margin:4px 0;padding:2px 10px;display:flex;gap:10px;border-radius:9px}
+#point i{font-style:normal;color:var(--n)}
+#point .tient{font-weight:800;background:color-mix(in srgb,var(--e) 20%,#fff9e9)}
+
+/* Celle ou celui qui joue */
+#joueur{position:absolute;bottom:2vh;left:50%;transform:translateX(-50%);background:#fff9e9f7;border-radius:22px;border-left:10px solid var(--e);padding:12px 24px 12px 18px;min-width:34vw;display:flex;align-items:center;gap:16px;box-shadow:0 5px 25px #14304f30;transition:opacity .3s}
+#joueur.parti{opacity:.86}#joueur.parti .force{visibility:hidden}
+#joueur .tour{flex:1;min-width:0}
+#joueur h2{margin:0;font-size:1.25em;white-space:nowrap}
+#joueur p{margin:2px 0 6px;font-size:1em}
+.force{display:flex;align-items:center;gap:12px}
+#force{flex:1;height:18px;border-radius:9px;background:linear-gradient(90deg,#4c9a5b,#e9b23b 55%,#d8432b);overflow:hidden;box-shadow:inset 0 0 0 2px #14304f55;position:relative}
+#force::after{content:"";position:absolute;inset:0;background:#e9e1cd;box-shadow:inset 2px 0 0 #14304f;transform-origin:right;transform:scaleX(var(--f,1))}
+
+/* Cartons */
+#carton,#chargement{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:92vw;max-height:92vh;padding:26px 40px;border-radius:24px;text-align:center;background:#fff9e9fa;box-shadow:0 10px 40px #14304f40}
+#carton{animation:carton .35s cubic-bezier(.2,1.4,.5,1)}
+@keyframes carton{from{transform:translate(-50%,-44%) scale(.94);opacity:0}}
+#carton h1{font-size:1.9em;margin:0 0 16px}
+#carton .bas{margin:16px 0 0}
+#chargement progress{display:block;width:100%;margin-top:20px}
+.camps{display:flex;gap:18px;justify-content:center}
+.camps section{flex:1 1 0;min-width:0;padding:12px 16px 14px;border-radius:18px;border-top:9px solid var(--e);background:color-mix(in srgb,var(--e) 20%,#fff)}
+.camps h2{margin:0 0 10px;font-size:1.15em;color:var(--n);white-space:nowrap}
+.amis{display:grid;grid-template-columns:repeat(3,5.4em);justify-content:center;gap:10px 6px}.amis:has(>:nth-child(2):last-child){grid-template-columns:repeat(2,5.4em)}.amis:has(>:only-child){grid-template-columns:5.4em}
+.amis figure{margin:0;min-width:0}
+.amis .v-portrait{width:4em;height:4em;margin:auto}
+.amis figcaption{font-weight:700;margin-top:5px;line-height:1.1;overflow-wrap:anywhere}
+.amis.serres .v-portrait{width:3.1em;height:3.1em}
+.gain{margin:0 0 16px;display:flex;align-items:center;justify-content:center;gap:18px;font-size:1.4em;font-weight:800;color:var(--n)}
+.gain strong{font-size:2.7em;line-height:1;animation:gain .6s cubic-bezier(.2,1.8,.5,1)}
+@keyframes gain{from{transform:scale(.2)}}
+.totaux{display:flex;gap:14px;justify-content:center}
+.totaux div{padding:10px 22px;border-radius:14px;border-left:8px solid var(--e);background:#fff;display:flex;gap:18px;align-items:center;white-space:nowrap}
+.totaux strong{font-size:1.6em}
+.avec-carton #joueur,.avec-carton #point,.avec-carton #loupe,.avec-carton #repere,.avec-carton #scores,.en-mesure #joueur,.en-mesure #point,.en-mesure #repere{display:none}
+
+#bulles{position:absolute;inset:0;pointer-events:none}
+.bulle{position:absolute;transform:translate(-50%,-110%);background:#fff9e9;border:2px solid #14304f;border-radius:20px;padding:8px 15px;font-weight:700;white-space:nowrap}
+@media(max-height:800px){#scores{max-width:28vw}.score{padding:6px 12px}#joueur{padding:8px 18px 8px 12px}#repere{font-size:.9em}#carton{padding:18px 26px}}
+@media(prefers-reduced-motion:reduce){#jeu *{animation:none!important;transition:none!important}}
