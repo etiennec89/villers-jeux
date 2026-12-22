@@ -123,6 +123,7 @@ Données de rues : © les contributeurs d'OpenStreetMap (ODbL), à créditer dan
 |---|---|---|
 | Règles d'un jeu | `node --test <jeu>/tests/*.test.js` (`*.test.mjs` pour la crêperie et le serveur, `npm test` dans `boum/`) | quelques secondes |
 | Un jeu en entier, télé et téléphones simulés | `node <jeu>/tests/e2e.mjs` (`villers/tests/e2e-balade.mjs` pour la balade) | environ 1 min |
+| Les cas limites d'un jeu (double appui, noms hostiles, minuteur à zéro, télé rechargée, salle pleine) | `node <jeu>/tests/limites.mjs` quand il existe (`quiz/tests/e2e-limites.mjs`, `musique/tests/e2e-autres.mjs`) | 1 à 2 min |
 | Le menu | `node accueil/essai.mjs` | 1 min |
 | **Tous les jeux à la suite, un téléphone suit la télé** | `node accueil/tournee.mjs [dossier] [jeu,jeu…]` | 1 min |
 | Le kart | voir `outils/README.md` | 1 à 3 min |

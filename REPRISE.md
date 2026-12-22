@@ -57,10 +57,10 @@ Les prénoms, la date et le lieu ne sont **plus dans le code**, car le dépôt e
 - **De vrais téléphones**, iPhone compris, et le Wi-Fi d'une vraie soirée. Tout a été testé dans Chrome, avec des téléphones simulés.
 - **Les sons** : personne ne les a écoutés.
 - **Une télé modeste** : la balade à quatre vues et le kart à quatre joueurs sont les plus gourmands.
-- **Les 260 entrées du Dico des menteurs** : pas encore vérifiées une par une.
+- **Le Dico des menteurs** : les 260 entrées ont été relues une par une, mais surtout de mémoire ; une trentaine seulement ont été vérifiées en ligne.
 
 ## Encore en chantier
 
-- Kart : fluidité à 2 et 4 joueurs, cadrage de la caméra pendant les dérapages.
-- Relecture du quiz, de tous les nouveaux jeux et de Boum : Aurel continue sur la branche `contributions`.
-- Ensuite : un circuit de kart dans les rues de Villers.
+- Kart : fluidité à 2 et 4 joueurs.
+- Relecture de la balade, de Boum et du kart : Aurel continue sur la branche `contributions`.
+- Un circuit de kart dans les rues de Villers.

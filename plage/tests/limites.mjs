@@ -39,7 +39,7 @@ try {
   await tv.ev(`tel.p1.c.close ? tel.p1.c.close() : 0; ${S}.hub.close("p1")`); verif("un départ met le compte à jour", await attendre(tv, `/sur 3 /.test(document.querySelector("#regle .prets").textContent)`, 3000), await prets()); await tv.ev(`${S}.hub.close("p2")`);
   verif("les absents ne bloquent pas la partie", await attendre(tv, `PLAGE.etat.etape === "jeu"`, 6000));
 
-  partie("C. la bulle : camp annoncé, pouce tenu"); verif("le camp est écrit dès le début", /^Tu es (Bleu|Corail)/.test(await t.ev(`VILLERS_MANETTE.S.etat.vue.info`)), await t.ev(`VILLERS_MANETTE.S.etat.vue.info`)); await deborde("bulle géante");
+  partie("C. la bulle : camp annoncé, pouce tenu"); verif("le camp est écrit dès le début", /^Tu es (Bleu|Corail)/.test(await t.ev(`VILLERS_MANETTE.S.etat.vue.info`)), await t.ev(`VILLERS_MANETTE.S.etat.vue.info`)); verif("le téléphone prend la couleur du camp", await t.ev(`(()=>{const v=VILLERS_MANETTE.S.etat.vue,c=[...document.querySelectorAll("*")].map((e)=>e.style.getPropertyValue("--c")).find(Boolean);return c===v.camp&&c===(/Bleu/.test(v.info)?"#15649b":"#c23c20")})()`)); await deborde("bulle géante");
   await t.toucher("touchStart", [{ x: 200, y: 230, id: 1 }]); await t.toucher("touchMove", [{ x: 262, y: 230, id: 1 }]); await wait(2600); verif("le stick tenu n'est pas lâché quand le texte change", (await tv.ev(`${G}.J[${k}].d.x`)) > 0.8); await shot("limites-bulle"); await shot("limites-bulle-tel", t); await t.toucher("touchEnd", []);
 
   partie("D. télé rechargée pendant les scores"); verif("scores", await attendre(tv, `PLAGE.etat.etape === "scores"`, 25000)); const T = await tv.ev(`PLAGE.etat.totaux.join()`); await tv.send("Page.reload"); await wait(300); await pret("LIMP");

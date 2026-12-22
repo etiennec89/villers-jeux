@@ -19,7 +19,7 @@
      { type: "choix", cle, titre, texte, choix: ["A", { id, texte, couleur, char }], unique }   → { t: "choix", choix: id ou indice, cle }
      { type: "joueurs", cle, titre, texte, liste: salle.fiches(...), unique }                    → { t: "choix", choix: cle du joueur, cle }
      { type: "texte", cle, titre, texte, indication, max, lignes, bouton, unique }               → { t: "texte", texte, cle }
-     { type: "stick", a: "Sauter", b: "Klaxon", info }                                            → sur.entree(j, e) (b absent : un seul bouton)
+     { type: "stick", a: "Sauter", b: "Klaxon", info, camp? }                                            → sur.entree(j, e) (b absent : un seul bouton)
      unique: true = pas de changement après l'envoi. choisi = réponse déjà connue de la télé (id, indice, cle ou texte), à remettre dans la
      vue si l'on veut que le joueur la retrouve après avoir rechargé sa page.
    sur: { message(m) {} } reçoit les messages ponctuels de salle.envoyer(j, m).
@@ -183,7 +183,7 @@ export function creerManette(opt) {
   }
   function dessiner(force) {
     const e = ecranCourant(), sig = e.id + "|" + (e.sig || ""), m = S.etat && S.etat.moi;
-    if (m) { app.style.setProperty("--c", m.couleur); app.style.setProperty("--encre-c", encre(m.couleur)); }
+    if (m) { const c = (e.v && e.v.camp) || m.couleur; app.style.setProperty("--c", c); app.style.setProperty("--encre-c", encre(c)); } // vue.camp : la couleur de l'équipe remplace celle du joueur
     const qui = m ? m : S.identite ? { char: S.identite.char, nom: S.identite.nom || (AMI[S.identite.char] || {}).nom } : null, bandeauSig = JSON.stringify(qui && [qui.char, qui.nom, qui.couleur]);
     if (zPortrait.dataset.s !== bandeauSig) { zPortrait.dataset.s = bandeauSig; zPortrait.replaceChildren(...(qui ? [portrait(qui)] : [])); zQui.textContent = qui ? qui.nom : titre; }
     if (!force && affiche.sig === sig) return;
