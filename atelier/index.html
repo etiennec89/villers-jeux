@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>L'Atelier de Villers</title>
-<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Patrick+Hand&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Patrick+Hand&family=Nunito:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root { --ink:#2b2140; --paper:#fbf4e4; --red:#ef476f; --yel:#ffd166; --grn:#06d6a0; --blu:#118ab2; --vio:#7b2cbf; }
 * { box-sizing:border-box; }
@@ -19,44 +19,46 @@ body { background:
 #app { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; padding:2vh 2vw; }
 .title { font-size:min(6vw,9vh); line-height:1; margin:0.5vh 0 1vh; text-align:center; transform:rotate(-2deg); }
 .title span { display:inline-block; -webkit-text-stroke:4px var(--ink); paint-order:stroke fill; text-shadow:0 6px 0 var(--ink); }
-.title small { display:block; font-family:"Patrick Hand"; font-size:.32em; -webkit-text-stroke:0; text-shadow:none; color:var(--ink); transform:rotate(1deg); margin-top:6px; }
+.title small { display:block; font-family:"Patrick Hand","Comic Sans MS",cursive; font-size:.32em; -webkit-text-stroke:0; text-shadow:none; color:var(--ink); transform:rotate(1deg); margin-top:6px; }
 .card { background:#fff; border:4px solid var(--ink); border-radius:24px; box-shadow:8px 8px 0 var(--ink); padding:1.6vh 1.4vw; min-height:0; }
-.row { display:flex; gap:2vw; width:100%; max-width:1600px; flex:1; min-height:0; margin-bottom:1.5vh; }
-h2 { font-family:"Luckiest Guy"; font-size:min(2.6vw,3.6vh); margin:0 0 .8vh; }
-.btn { font-family:"Luckiest Guy"; font-size:min(3vw,4.4vh); border:4px solid var(--ink); border-radius:18px; padding:1vh 2.2vw; background:var(--yel); color:var(--ink); box-shadow:5px 5px 0 var(--ink); cursor:pointer; }
+.row { display:flex; gap:1.8vw; width:100%; max-width:170vh; flex:1; min-height:0; margin-bottom:1.5vh; }
+h2 { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:min(2.6vw,3.6vh); margin:0 0 .8vh; }
+.btn { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:min(3vw,4.4vh); border:4px solid var(--ink); border-radius:18px; padding:1vh 2.2vw; background:var(--yel); color:var(--ink); box-shadow:5px 5px 0 var(--ink); cursor:pointer; }
 .btn:active { transform:translate(3px,3px); box-shadow:2px 2px 0 var(--ink); }
 .btn.go { background:var(--grn); }
 .btn:disabled { opacity:.45; cursor:default; }
-.chips { display:flex; gap:.8vw; flex-wrap:wrap; }
-.chips button { font-family:"Luckiest Guy"; font-size:min(2vw,2.8vh); border:3px solid var(--ink); border-radius:12px; background:#fff; padding:.3vh .9vw; cursor:pointer; box-shadow:3px 3px 0 var(--ink); }
+.chips { display:grid; grid-template-columns:repeat(4,1fr); gap:.9vh .6vw; }
+.chips button { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:min(1.7vw,2.9vh); color:var(--ink); border:3px solid var(--ink); border-radius:12px; background:#fff; padding:.5vh 0; cursor:pointer; box-shadow:3px 3px 0 var(--ink); }
 .chips button.on { background:var(--yel); }
 .qr { display:flex; flex-direction:column; align-items:center; gap:.6vh; }
-.qr img { width:min(24vh,20vw); height:min(24vh,20vw); border:4px solid var(--ink); border-radius:16px; background:#fff; }
-.code { font-family:"Luckiest Guy"; font-size:min(4vw,5.5vh); letter-spacing:8px; }
-.url { font-size:12px; opacity:.6; word-break:break-all; text-align:center; }
-.players { display:grid; grid-template-columns:repeat(5, 1fr); grid-template-rows:repeat(4, 1fr); gap:1vh 1vw; flex:1; min-height:0; }
+.qrc { display:block; width:min(30vh,19vw); aspect-ratio:1; border:4px solid var(--ink); border-radius:16px; background:#fff; overflow:hidden; }
+.qrc svg { display:block; width:100%; height:100%; }
+.code { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:min(4vw,5.5vh); letter-spacing:8px; }
+.url { font-size:min(1.05vw,1.9vh); opacity:.8; word-break:break-all; text-align:center; }
+.players { display:grid; grid-template-columns:repeat(var(--col,5), 1fr); grid-template-rows:repeat(var(--lig,4), 1fr); gap:1vh 1vw; flex:1; min-height:0; }
 .pl { position:relative; display:flex; flex-direction:column; align-items:center; background:#fff7; border:3px dashed #2b214044; border-radius:16px; min-height:0; justify-content:flex-end; overflow:hidden; }
 .pl.on { border:3px solid var(--ink); background:#fff; animation:pop .35s; }
 .pl img { height:72%; max-width:100%; object-fit:contain; }
-.pl .em { font-size:min(8vh,6vw); line-height:1.2; }
-.pl b { font-family:"Patrick Hand"; font-size:min(2.6vh,1.9vw); margin-bottom:.3vh; white-space:nowrap; }
-.pl .x { position:absolute; top:2px; right:6px; opacity:0; cursor:pointer; font-size:14px; }
-.pl:hover .x { opacity:.6; }
+.pl .em { font-size:min(calc(34vh / var(--lig,4)),6vw); line-height:1.2; }
+.pl b { font-family:"Patrick Hand","Comic Sans MS",cursive; font-size:min(3.4vh,1.9vw); margin-bottom:.4vh; white-space:nowrap; }
+.pl.parti > :not(.st) { opacity:.4; }
+.pl .x { position:absolute; top:0; right:0; padding:.6vh .8vw; opacity:0; cursor:pointer; font-size:min(1.6vw,2.6vh); }
+.pl:hover .x, .pl.parti .x { opacity:.8; }
 .pl .st { position:absolute; top:4px; left:6px; font-size:min(3vh,2.4vw); }
 @keyframes pop { 0% { transform:scale(.6); } 70% { transform:scale(1.08); } 100% { transform:scale(1); } }
-.big { font-family:"Luckiest Guy"; text-align:center; }
+.big { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; text-align:center; }
 .word { font-size:min(9vw,14vh); -webkit-text-stroke:4px var(--ink); paint-order:stroke fill; color:var(--yel); text-shadow:0 8px 0 var(--ink); transform:rotate(-2deg); margin:1vh 0; }
-.timer { font-family:"Luckiest Guy"; font-size:min(8vw,12vh); }
+.timer { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:min(8vw,12vh); }
 .timer.hot { color:var(--red); animation:beat .5s infinite; }
 @keyframes beat { 50% { transform:scale(1.08); } }
 .wheel { display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; }
 .wheel .face { height:38vh; transition:transform .1s; }
 .wheel .face img { height:100%; }
 .wheel .face .em { font-size:30vh; }
-.wheel .nm { font-family:"Luckiest Guy"; font-size:min(6vw,9vh); margin-top:1vh; }
+.wheel .nm { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:min(6vw,9vh); margin-top:1vh; }
 .easel { flex:1; display:flex; align-items:center; justify-content:center; min-height:0; width:100%; }
 .frame { position:relative; padding:2.2vh; background:linear-gradient(135deg,#b07a3c,#7a4b20 40%,#c48a46 60%,#7a4b20); border-radius:10px; box-shadow:0 16px 30px #0005, inset 0 0 0 4px #5a3510; animation:slidein .6s cubic-bezier(.2,1.4,.4,1); }
-.frame img { display:block; height:min(66vh,48vw); aspect-ratio:4/3; background:#fff; border:3px solid #5a3510; }
+.frame img { display:block; height:min(68vh,48vw); aspect-ratio:4/3; background:#fff; border:3px solid #5a3510; }
 @keyframes slidein { from { transform:translateY(40px) scale(.85) rotate(-3deg); opacity:0; } to { transform:none; opacity:1; } }
 .bar { height:12px; width:min(70vw,900px); background:#2b214022; border-radius:8px; overflow:hidden; margin-top:1.4vh; }
 .bar i { display:block; height:100%; background:var(--grn); transition:width 1s linear; }
@@ -64,39 +66,57 @@ h2 { font-family:"Luckiest Guy"; font-size:min(2.6vw,3.6vh); margin:0 0 .8vh; }
 .pod { display:flex; flex-direction:column; align-items:center; opacity:0; transform:translateY(40px); transition:all .7s cubic-bezier(.2,1.4,.4,1); }
 .pod.show { opacity:1; transform:none; }
 .pod .frame { padding:1.2vh; animation:none; }
-.pod .frame img { height:min(24vh,20vw); }
+.pod .frame img { height:min(33vh,21vw); }
+.pod#pod1 .frame img { height:min(38vh,24vw); }
 .pod .who { display:flex; align-items:center; gap:.6vw; margin-top:1vh; opacity:0; transition:opacity .5s; }
 .pod.rev .who { opacity:1; }
 .pod .who img { height:8vh; }
 .pod .who .em { font-size:6vh; }
-.pod .who b { font-family:"Luckiest Guy"; font-size:min(3vw,4.4vh); }
-.pod .step { margin-top:.6vh; width:min(22vw,34vh); border:4px solid var(--ink); border-bottom:0; border-radius:14px 14px 0 0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; font-family:"Luckiest Guy"; font-size:min(5vw,8vh); padding-top:.5vh; }
-.pod .note { font-family:"Luckiest Guy"; font-size:min(2.6vw,4vh); }
+.pod .who b { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:min(3vw,4.4vh); }
+.pod .step { margin-top:.6vh; width:min(24vw,42vh); overflow:hidden; line-height:1; border:4px solid var(--ink); border-bottom:0; border-radius:14px 14px 0 0; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:min(4vw,6vh); }
+.pod .note { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:min(2.6vw,4vh); }
 .gal { display:flex; gap:.8vw; flex-wrap:wrap; justify-content:center; margin-top:1vh; max-height:13vh; overflow:hidden; }
-.gal div { display:flex; flex-direction:column; align-items:center; font-family:"Patrick Hand"; font-size:min(2vh,1.4vw); }
-.gal img { height:9vh; aspect-ratio:4/3; border:3px solid var(--ink); border-radius:6px; background:#fff; }
+.gal div { display:flex; flex-direction:column; align-items:center; font-family:"Patrick Hand","Comic Sans MS",cursive; font-size:min(2vh,1.4vw); }
+.gal img { height:8vh; aspect-ratio:4/3; border:3px solid var(--ink); border-radius:6px; background:#fff; }
 table.rk { border-collapse:separate; border-spacing:0 .8vh; font-size:min(2.6vw,3.6vh); }
 table.rk td { background:#fff; border-top:3px solid var(--ink); border-bottom:3px solid var(--ink); padding:.4vh 1.4vw; }
-table.rk td:first-child { border-left:3px solid var(--ink); border-radius:14px 0 0 14px; font-family:"Luckiest Guy"; }
-table.rk td:last-child { border-right:3px solid var(--ink); border-radius:0 14px 14px 0; font-family:"Luckiest Guy"; }
+table.rk td:first-child { border-left:3px solid var(--ink); border-radius:14px 0 0 14px; font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; }
+table.rk td:last-child { border-right:3px solid var(--ink); border-radius:0 14px 14px 0; font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; }
 table.rk img { height:5.5vh; vertical-align:middle; }
 table.rk .em { font-size:4vh; }
+table.rk.peu { font-size:min(3vw,5vh); }
+table.rk.peu img { height:8.5vh; }
+table.rk.peu .em { font-size:6vh; }
 .rkwrap { display:grid; grid-template-columns:1fr 1fr; gap:0 3vw; }
 .confetti { position:fixed; top:-20px; width:12px; height:18px; z-index:20; pointer-events:none; animation:fall linear forwards; }
 @keyframes fall { to { transform:translateY(110vh) rotate(720deg); } }
 .foot { display:flex; gap:1.5vw; justify-content:center; align-items:center; margin-top:1.5vh; }
-.note2 { font-family:"Patrick Hand"; font-size:min(2.2vw,3vh); opacity:.8; }
-#mute { position:fixed; top:10px; right:12px; z-index:30; background:#fff; border:3px solid var(--ink); border-radius:50%; width:46px; height:46px; font-size:22px; cursor:pointer; }
-#status { position:fixed; bottom:6px; right:12px; font-size:12px; opacity:.6; }
-.tiles { display:flex; flex-wrap:wrap; gap:.8vw; justify-content:center; max-width:1500px; }
-.tile { display:flex; flex-direction:column; align-items:center; width:min(9vw,13vh); }
-.tile .av { height:min(9vh,7vw); display:flex; align-items:flex-end; position:relative; }
+.note2 { font-family:"Patrick Hand","Comic Sans MS",cursive; font-size:min(2.2vw,3vh); opacity:.8; }
+#mute { position:fixed; top:1.4vh; right:1.2vw; z-index:30; background:#fff; border:3px solid var(--ink); border-radius:50%; width:max(48px,5.4vh); height:max(48px,5.4vh); font-size:max(22px,2.6vh); cursor:pointer; }
+#status { position:fixed; bottom:.6vh; right:1vw; font-size:max(12px,1.5vh); opacity:.75; }
+body.joue #status { display:none; }
+button:focus-visible { outline:4px solid var(--blu); outline-offset:3px; }
+/* --t : taille d'un artiste, plus grande quand ils sont peu nombreux */
+.tiles { flex:1; min-height:0; display:flex; flex-wrap:wrap; gap:1.4vh 1.2vw; justify-content:center; align-content:center; width:94vw; }
+.tile { display:flex; flex-direction:column; align-items:center; width:calc(var(--t) * 1.35); background:#fffc; border:3px solid #2b214033; border-radius:16px; padding:.8vh .3vw .3vh; }
+.tile.done { background:#fff; border-color:var(--grn); box-shadow:0 0 0 3px var(--grn); }
+.tile .av { height:var(--t); display:flex; align-items:flex-end; position:relative; }
 .tile .av img { height:100%; }
-.tile .av .em { font-size:min(7vh,5vw); }
-.tile .av span.ok { position:absolute; right:-10px; top:-6px; font-size:min(3.6vh,2.6vw); }
-.tile b { font-family:"Patrick Hand"; font-size:min(2.2vh,1.6vw); }
+.tile .av .em { font-size:calc(var(--t) * .72); }
+.tile .av span.ok { position:absolute; right:-1.4vw; top:-1vh; font-size:min(4vh,2.6vw); }
+.tile b { font-family:"Patrick Hand","Comic Sans MS",cursive; font-size:min(3vh,1.8vw); white-space:nowrap; }
 .tile.done .av img, .tile.done .av .em { filter:none; }
 .tile:not(.done) .av img { filter:grayscale(.2) opacity(.75); }
+/* fin de partie : classement à gauche, chefs-d'œuvre à droite */
+.finale { display:flex; gap:3vw; flex:1; min-height:0; align-items:center; justify-content:center; width:100%; }
+.finale .rkwrap { grid-template-columns:1fr; }
+.finale.beaucoup .rkwrap { grid-template-columns:1fr 1fr; gap:0 1.4vw; }
+.finale.beaucoup table.rk { font-size:min(1.5vw,2.6vh); }
+.finale.beaucoup table.rk img { height:4vh; }
+.oeuvres { display:grid; grid-template-columns:repeat(var(--col,2),auto); gap:1.6vh 1.4vw; justify-content:center; }
+.oeuvres .frame { padding:.9vh; animation-delay:var(--d,0s); animation-fill-mode:backwards; }
+.oeuvres .frame img { height:var(--hi,24vh); }
+.oeuvres p { margin:.4vh 0 0; text-align:center; font-family:"Patrick Hand","Comic Sans MS",cursive; font-size:min(1.5vw,2.6vh); line-height:1.1; max-width:calc(var(--hi,24vh) * 1.4); }
 </style>
 </head>
 <body>
@@ -110,6 +130,7 @@ table.rk .em { font-size:4vh; }
 <script src="orchestre.js"></script>
 <script src="mots.js"></script>
 <script src="../commun/salon.js"></script>
+<script src="../commun/qr.js"></script>
 <script src="../commun/menu.js" data-jeu="atelier"></script>
 <script>
 "use strict";
@@ -125,17 +146,26 @@ const room = (window.VillersSalon && window.VillersSalon.code()) || sessionStora
   Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
 sessionStorage.setItem("at_room", room);
 const G = { phase: "lobby", P: {}, order: [], rounds: Number(localStorage.getItem("at_rounds") || 3), drawTime: Number(localStorage.getItem("at_time") || 150),
-  round: 0, chooser: null, word: "", drawings: {}, queue: [], vi: 0, votes: {}, endsAt: 0, results: null, muted: false, tick: null, revealStep: 0 };
-window.VILLERS_ETAT = () => G.phase === "lobby" ? "salle" : G.phase === "podium" ? "menu" : "jeu"; // bouton « Menu des jeux »
+  round: 0, chooser: null, word: "", drawings: {}, queue: [], vi: 0, votes: {}, endsAt: 0, results: null, muted: false, tick: null, podVu: {}, podNom: {}, oeuvres: [] };
+window.VILLERS_ETAT = () => G.phase === "lobby" ? "salle" : G.phase === "podium" || G.phase === "end" ? "menu" : "jeu"; // bouton « Menu des jeux »
 
 /* ---------- réseau ---------- */
 const hub = window.Net2Hub(room, {
   onStatus: (st) => { $("#status").textContent = (hub && hub.kind === "local" ? "Mode local · " : "") + (st === "SUBSCRIBED" ? "Salle " + room + " prête" : "Connexion… " + st); },
   onJoin: (pid) => join(pid),
-  onLeave: (pid) => { const p = G.P[pid]; if (!p) return; if (G.phase === "lobby" && !p.ident) { delete G.P[pid]; G.order = G.order.filter((x) => x !== pid); } else p.gone = true; render(); },
+  onLeave: (pid) => { const p = G.P[pid]; if (!p) return; if (G.phase === "lobby" && !p.ident) { delete G.P[pid]; G.order = G.order.filter((x) => x !== pid); } else p.gone = true; if (G.phase === "lobby" && p.gone) oublier(p); render(); suivre(); },
   onMsg: (pid, m) => onMsg(pid, m),
   onLink: () => {}
 }, { prefix: "atelier-" });
+// salle d'attente : la place (et le personnage) d'un téléphone disparu se libère au bout d'une minute
+function oublier(p) { clearTimeout(p.oubli); p.oubli = setTimeout(() => { if (p.gone && G.phase === "lobby") retirer(p); }, 60000); }
+function retirer(p) { clearTimeout(p.oubli); delete G.P[p.pid]; G.order = G.order.filter((x) => x !== p.pid); render(); pushAll(); }
+// un joueur s'en va : on n'attend plus ni son dessin, ni sa note, ni son « suite »
+function suivre() { const tous = drawers().length > 0 && drawers().every((q) => G.drawings[q.pid]);
+  if (G.phase === "draw" && tous) finBientot(); else if (G.phase === "collect" && tous) toVote(); else if (G.phase === "vote") checkVotes(); pushAll(); }
+const finBientot = () => setTimeout(() => { if (G.phase === "draw" && drawers().every((q) => G.drawings[q.pid])) endDraw(); }, 1500);
+// celui qui lance la suite depuis son téléphone : celui qui a donné le mot, sinon le premier encore là
+const meneur = () => { const c = G.P[G.chooser]; return G.phase !== "lobby" && G.phase !== "end" && c && !c.gone ? c : active()[0]; };
 function join(pid) {
   let p = G.P[pid];
   if (!p) {
@@ -143,7 +173,7 @@ function join(pid) {
     p = G.P[pid] = { pid, ident: false, char: null, name: "", em: null, total: 0, chosen: false, joinedRound: G.round };
     G.order.push(pid); Sound.sfx("pop");
   }
-  p.gone = false; pushAll(); if (G.phase === "lobby") render();
+  clearTimeout(p.oubli); p.gone = false; pushAll(); if (G.phase !== "choose" || G.spinDone) render();
 }
 const named = () => G.order.map((id) => G.P[id]).filter((p) => p && p.ident);
 const active = () => named().filter((p) => !p.gone);
@@ -164,13 +194,13 @@ function onMsg(pid, m) {
   }
   if (m.t === "draw" && G.phase === "draw" || m.t === "draw" && G.phase === "collect") {
     if (typeof m.img === "string" && m.img.startsWith("data:image/")) { G.drawings[pid] = m.img; Sound.sfx("pop"); render(); pushOne(pid);
-      if (G.phase === "draw" && drawers().every((q) => G.drawings[q.pid])) setTimeout(() => { if (G.phase === "draw") endDraw(); }, 1500);
+      if (G.phase === "draw" && drawers().every((q) => G.drawings[q.pid])) finBientot();
       if (G.phase === "collect" && drawers().every((q) => G.drawings[q.pid] || q.gone)) toVote(); }
     return;
   }
-  if (m.t === "next" && pid === G.chooser) {
+  if (m.t === "next" && meneur() === p) {
     if (Date.now() - (G.lastNext || 0) < 1500) return; G.lastNext = Date.now();
-    if (G.phase === "podium" && G.podReady) toRanking(); else if (G.phase === "ranking") nextRound();
+    if (G.phase === "lobby") startGame(); else if (G.phase === "end") toLobby(); else if (G.phase === "podium" && G.podReady) toRanking(); else if (G.phase === "ranking") nextRound();
     return;
   }
   if (m.t === "vote" && G.phase === "vote" && m.vi === G.vi) {
@@ -183,7 +213,8 @@ function stateFor(p) {
   const base = { t: "st", phase: G.phase, round: G.round, rounds: G.rounds, me: { name: p.name, char: p.char, em: p.em, ident: p.ident }, taken: takenChars(), left: Math.max(0, Math.ceil((G.endsAt - Date.now()) / 1000)) };
   const ch = G.P[G.chooser];
   if (ch) base.chooser = { name: ch.name, char: ch.char, em: ch.em, me: ch.pid === p.pid, ready: !!G.spinDone };
-  base.canNext = !!ch && ch.pid === p.pid && (G.phase === "podium" && !!G.podReady || G.phase === "ranking");
+  base.canNext = meneur() === p && (G.phase === "podium" && !!G.podReady || G.phase === "ranking" || G.phase === "end" || G.phase === "lobby" && active().length >= 2);
+  base.donneur = !!ch && ch.pid === p.pid;
   if (G.phase === "draw" || G.phase === "collect") { base.word = G.word; base.sent = !!G.drawings[p.pid]; }
   if (G.phase === "vote") { base.vi = G.vi; base.n = G.queue.length; base.mine = G.queue[G.vi] === p.pid; const v = G.votes[G.queue[G.vi]]; base.my = v && v[p.pid] != null ? v[p.pid] : null; }
   if ((G.phase === "podium" || G.phase === "ranking" || G.phase === "end") && G.results) {
@@ -210,7 +241,7 @@ function setTimer(sec, onEnd) {
 const fmt = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 function startGame() {
   if (active().length < 2) return;
-  Sound.init(); named().forEach((p) => { p.total = 0; p.chosen = false; }); G.round = 0; nextRound();
+  Sound.init(); named().forEach((p) => { p.total = 0; p.chosen = false; }); G.round = 0; G.oeuvres = []; nextRound();
 }
 function nextRound() {
   G.round++; G.drawings = {}; G.votes = {}; G.word = ""; G.results = null; G.spinDone = false;
@@ -218,13 +249,13 @@ function nextRound() {
   const pick = pool[Math.floor(Math.random() * pool.length)]; pick.chosen = true; G.chooser = pick.pid;
   G.phase = "choose"; Sound.play("salon"); render(); pushAll();
   // roue
-  const list = shuffle(active()); let i = 0, delay = 60;
+  const list = shuffle(active()), manche = G.round; let i = 0, delay = 60;
   const step = () => {
-    const f = $(".wheel .face"), n = $(".wheel .nm"); if (!f) return;
+    const f = $(".wheel .face"), n = $(".wheel .nm"); if (!f || G.phase !== "choose" || G.round !== manche) return;
     const p = i < 26 ? list[i % list.length] : pick;
     f.replaceChildren(avatar(p)); n.textContent = p.name; Sound.sfx("wheel"); f.style.transform = "scale(" + (i % 2 ? 0.96 : 1.04) + ")";
     i++; delay *= 1.09;
-    if (i <= 26) setTimeout(step, delay); else { f.style.transform = "scale(1.12)"; Sound.sfx("reveal"); confetti(40); G.spinDone = true; setTimeout(() => { render(); pushAll(); setTimer(75, () => { if (G.phase === "choose") startDraw(window.MOTS[Math.floor(Math.random() * window.MOTS.length)]); }); }, 900); }
+    if (i <= 26) setTimeout(step, delay); else { f.style.transform = "scale(1.12)"; Sound.sfx("reveal"); confetti(40); G.spinDone = true; setTimeout(() => { if (G.phase !== "choose" || G.round !== manche) return; render(); pushAll(); setTimer(75, () => { if (G.phase === "choose") startDraw(window.MOTS[Math.floor(Math.random() * window.MOTS.length)]); }); }, 900); }
   };
   setTimeout(step, 500);
 }
@@ -247,7 +278,7 @@ function toVote() {
 }
 function showVote() { Sound.sfx("pop"); render(); pushAll(); const vi = G.vi; setTimer(25, () => nextVote(vi)); }
 function voters() { const a = G.queue[G.vi]; return active().filter((p) => p.pid !== a); }
-function checkVotes() { const vi = G.vi, v = G.votes[G.queue[vi]] || {}; if (G.advFor === vi) return; if (voters().every((p) => v[p.pid] != null)) { G.advFor = vi; clearInterval(G.tick); setTimeout(() => nextVote(vi), 1300); } }
+function checkVotes() { const vi = G.vi, v = G.votes[G.queue[vi]] || {}; if (G.advFor === vi || !voters().length) return; if (voters().every((p) => v[p.pid] != null)) { G.advFor = vi; clearInterval(G.tick); setTimeout(() => nextVote(vi), 1300); } }
 let voteLock = false;
 function nextVote(fromVi) {
   // fromVi : l'avance automatique ne vaut que pour le dessin en cours (évite de sauter un dessin)
@@ -259,60 +290,66 @@ function toPodium() {
   G.results = G.queue.map((pid) => { const v = Object.values(G.votes[pid] || {}); const avg = v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; return { pid, avg: Math.round(avg * 10) / 10, n: v.length }; })
     .sort((a, b) => b.avg - a.avg || b.n - a.n);
   G.results.forEach((r) => { const p = G.P[r.pid]; if (p) p.total += r.avg; });
-  G.phase = "podium"; G.podReady = false; G.revealStep = 0; Sound.play("salon"); render(); pushAll();
+  const top = G.results[0]; if (top) (G.oeuvres = G.oeuvres || []).push({ img: G.drawings[top.pid], mot: G.word, nom: (G.P[top.pid] || { name: "?" }).name, note: top.avg });
+  G.phase = "podium"; G.podReady = false; G.podVu = {}; G.podNom = {}; Sound.play("salon"); render(); pushAll();
   const seq = [3, 2, 1].filter((k) => k <= G.results.length);
   let d = 800;
-  seq.forEach((k, n) => {
-    setTimeout(() => { const e = $("#pod" + k); if (e) e.classList.add("show"); Sound.sfx("drum"); }, d);
-    setTimeout(() => { const e = $("#pod" + k); if (e) e.classList.add("rev"); Sound.sfx(k === 1 ? "finish" : "reveal"); if (k === 1) confetti(120); G.revealStep = n + 1; }, d + 2000);
+  seq.forEach((k) => {
+    setTimeout(() => { G.podVu[k] = 1; const e = $("#pod" + k); if (e) e.classList.add("show"); Sound.sfx("drum"); }, d);
+    setTimeout(() => { G.podNom[k] = 1; const e = $("#pod" + k); if (e) e.classList.add("rev"); Sound.sfx(k === 1 ? "finish" : "reveal"); if (k === 1) confetti(120); }, d + 2000);
     d += 3400;
   });
   setTimeout(() => { G.podReady = true; const f = $(".foot"); if (f) f.style.visibility = "visible"; const g = $(".gal"); if (g) g.style.opacity = 1; pushAll(); }, d);
 }
 const ranking = () => named().slice().sort((a, b) => b.total - a.total);
 function toRanking() { G.phase = G.round >= G.rounds ? "end" : "ranking"; if (G.phase === "end") { Sound.sfx("finish"); confetti(160); } render(); pushAll(); }
-function toLobby() { G.phase = "lobby"; G.round = 0; clearInterval(G.tick); named().forEach((p) => (p.total = 0)); Sound.play("salon"); render(); pushAll(); }
+function toLobby() { G.phase = "lobby"; G.round = 0; clearInterval(G.tick); named().forEach((p) => { p.total = 0; if (p.gone) oublier(p); }); Sound.play("salon"); render(); pushAll(); }
 
 /* ---------- affichage ---------- */
-const ctrlURL = () => location.href.replace(/[^/]*([?#].*)?$/, "") + "joueur.html?r=" + room;
+const ctrlURL = () => (window.VillersSalon && window.VillersSalon.urlPublique ? window.VillersSalon.urlPublique("atelier/joueur.html?r=" + room) : location.href.replace(/[^/]*([?#].*)?$/, "") + "joueur.html?r=" + room);
+// QR code dessiné sur place (commun/qr.js) ; l'image d'un service en ligne ne sert que si ce fichier manque
+function qrCode(txt) { try { if (window.VillersQR) { const e = h("div", { class: "qrc", role: "img", "aria-label": "QR code pour rejoindre" }); e.innerHTML = window.VillersQR.svg(txt, { marge: 2, encre: "#2b2140", fond: "#ffffff" }); return e; } } catch (e) { console.warn("QR", e); }
+  return h("img", { class: "qrc", src: "https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=" + encodeURIComponent(txt), alt: "QR code pour rejoindre" }); }
+document.addEventListener("villers-adresse", () => { if (G.phase === "lobby") render(); });
 const titleEl = (sub) => h("div", { class: "title F" }, ["L'", "A", "T", "E", "L", "I", "E", "R"].map((c, i) => h("span", { style: "color:" + ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#7b2cbf", "#ef476f", "#ffd166", "#06d6a0"][i] }, c)), " ",
   ["D", "E"].map((c, i) => h("span", { style: "color:" + ["#118ab2", "#7b2cbf"][i] }, c)), " ", ["V", "I", "L", "L", "E", "R", "S"].map((c, i) => h("span", { style: "color:" + ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#7b2cbf", "#ef476f", "#ffd166"][i] }, c)), sub ? h("small", null, sub) : null);
 function render() {
   const app0 = $("#app"); app0.replaceChildren(); const app = { append: (...xs) => app0.append(...xs.filter((x) => x != null)) };
-  const ph = G.phase;
+  const ph = G.phase; document.body.classList.toggle("joue", ph !== "lobby");
   if (ph === "lobby") {
     const pls = named(), waiting = G.order.length - pls.length;
-    const grid = h("div", { class: "players" }, Array.from({ length: MAXP }, (_, i) => { const p = pls[i];
-      return p ? h("div", { class: "pl on" }, h("span", { class: "x", title: "Retirer", onclick: () => { if (confirm("Retirer " + p.name + " ?")) { hub.send(p.pid, { t: "full", why: "Vous avez été retiré de la partie." }, true); delete G.P[p.pid]; G.order = G.order.filter((x) => x !== p.pid); render(); pushAll(); } } }, "✕"), p.gone ? h("span", { class: "st" }, "📵") : null, avatar(p), h("b", null, p.name))
+    const [col, lig] = pls.length <= 8 ? [4, 2] : pls.length <= 12 ? [4, 3] : pls.length <= 15 ? [5, 3] : [5, 4]; // des cases plus grandes quand on est peu
+    const grid = h("div", { class: "players", style: `--col:${col};--lig:${lig}` }, Array.from({ length: col * lig }, (_, i) => { const p = pls[i];
+      return p ? h("div", { class: "pl on" + (p.gone ? " parti" : "") }, h("span", { class: "x", title: "Retirer", onclick: () => { if (confirm("Retirer " + p.name + " ?")) { hub.send(p.pid, { t: "full", why: "Vous avez été retiré de la partie." }, true); retirer(p); } } }, "✕"), p.gone ? h("span", { class: "st" }, "📵") : null, avatar(p), h("b", null, p.name))
         : h("div", { class: "pl" }); }));
     app.append(titleEl("Le jeu de dessin du week-end"),
       h("div", { class: "row" },
-        h("div", { class: "card", style: "width:min(30vw,44vh);display:flex;flex-direction:column;gap:1.2vh;justify-content:space-between" },
+        h("div", { class: "card", style: "width:min(28vw,50vh);display:flex;flex-direction:column;gap:1.2vh;justify-content:space-between" },
           h("div", { class: "qr" }, h("h2", { style: "margin:0" }, "Scannez pour jouer"),
-            h("img", { src: "https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=" + encodeURIComponent(ctrlURL()), alt: "QR" }),
-            h("div", { class: "code" }, room), h("div", { class: "url" }, ctrlURL())),
+            qrCode(ctrlURL()),
+            h("div", { class: "code" }, room), h("div", { class: "url" }, ctrlURL().replace(/^https?:\/\//, ""))),
           h("div", null, h("h2", null, "Manches"), h("div", { class: "chips" }, [1, 2, 3, 4, 5, 6, 8, 10].map((n) => h("button", { class: G.rounds === n ? "on" : "", onclick: () => { G.rounds = n; localStorage.setItem("at_rounds", n); Sound.sfx("pop"); render(); } }, String(n))))),
           h("div", null, h("h2", null, "Temps de dessin"), h("div", { class: "chips" }, [90, 120, 150, 180].map((n) => h("button", { class: G.drawTime === n ? "on" : "", onclick: () => { G.drawTime = n; localStorage.setItem("at_time", n); Sound.sfx("pop"); render(); } }, fmt(n)))))),
         h("div", { class: "card", style: "flex:1;display:flex;flex-direction:column" },
           h("h2", null, "Salle d'attente · " + pls.length + "/" + MAXP + " artistes" + (waiting > 0 ? " (+" + waiting + " qui choisissent)" : "")), grid,
           h("div", { class: "foot", style: "margin-top:1vh" }, h("button", { class: "btn go", disabled: active().length >= 2 ? null : "disabled", onclick: startGame }, "DÉMARRER ✏️"),
-            h("span", { class: "note2" }, active().length >= 2 ? G.rounds + " manche" + (G.rounds > 1 ? "s" : "") + " · " + fmt(G.drawTime) + " pour dessiner" : "Il faut au moins 2 artistes")))));
+            h("span", { class: "note2" }, active().length >= 2 ? G.rounds + " manche" + (G.rounds > 1 ? "s" : "") + " · " + fmt(G.drawTime) + " pour dessiner" : "Il faut au moins 2 artistes : scannez le code !")))));
     return;
   }
   if (ph === "choose") {
     const ch = G.P[G.chooser];
     app.append(h("div", { class: "big", style: "font-size:min(3vw,4.5vh);margin-top:2vh" }, "Manche " + G.round + " / " + G.rounds + " · Qui choisit le mot ?"),
-      h("div", { class: "wheel" }, h("div", { class: "face" }, avatar(ch)), h("div", { class: "nm" }, ch ? ch.name : "")),
-      G.spinDone ? h("div", { class: "big", style: "font-size:min(3.4vw,5vh);margin-bottom:4vh" }, "✍️ " + ch.name + " écrit le mot sur son téléphone… ", h("span", { class: "timer", style: "font-size:inherit" }, fmt(Math.max(0, Math.ceil((G.endsAt - Date.now()) / 1000))))) : null);
+      h("div", { class: "wheel" }, h("div", { class: "face" }, G.spinDone && ch ? avatar(ch) : h("span", { class: "em" }, "🎨")), h("div", { class: "nm" }, G.spinDone && ch ? ch.name : "…")),
+      G.spinDone && ch ? h("div", { class: "big", style: "font-size:min(3.4vw,5vh);margin-bottom:4vh" }, "✍️ " + ch.name + " écrit le mot sur son téléphone… ", h("span", { class: "timer", style: "font-size:inherit" }, fmt(Math.max(0, Math.ceil((G.endsAt - Date.now()) / 1000))))) : null);
     return;
   }
   if (ph === "draw" || ph === "collect") {
     const ds = drawers(), done = ds.filter((p) => G.drawings[p.pid]).length;
     app.append(h("div", { class: "big", style: "font-size:min(2.6vw,4vh);margin-top:1vh" }, "Manche " + G.round + " / " + G.rounds + " · Tout le monde dessine :"),
-      h("div", { class: "word big" }, G.word.toUpperCase()),
+      h("div", { class: "word big", style: "font-size:min(9vw,14vh," + Math.round(150 / Math.max(8, G.word.length)) + "vw)" }, G.word.toUpperCase()),
       h("div", { class: "timer" + (ph === "collect" ? "" : "") }, ph === "collect" ? "Pinceaux en l'air !" : fmt(Math.max(0, Math.ceil((G.endsAt - Date.now()) / 1000)))),
       h("div", { class: "big", style: "font-size:min(2.4vw,3.6vh);margin:1vh 0 2vh" }, done + " / " + ds.length + " dessins terminés"),
-      h("div", { class: "tiles" }, ds.map((p) => h("div", { class: "tile" + (G.drawings[p.pid] ? " done" : "") }, h("div", { class: "av" }, avatar(p), h("span", { class: "ok" }, G.drawings[p.pid] ? "✅" : "✏️")), h("b", null, p.name)))),
+      h("div", { class: "tiles", style: "--t:" + (ds.length <= 7 ? 19 : ds.length <= 14 ? 12 : 10) + "vh" }, ds.map((p) => h("div", { class: "tile" + (G.drawings[p.pid] ? " done" : "") }, h("div", { class: "av" }, avatar(p), h("span", { class: "ok" }, G.drawings[p.pid] ? "✅" : "✏️")), h("b", null, p.name)))),
       h("div", { class: "foot" }, ph === "draw" ? h("button", { class: "btn", style: "font-size:min(2vw,3vh)", onclick: endDraw }, "Arrêter maintenant") : null));
     return;
   }
@@ -326,26 +363,34 @@ function render() {
     return;
   }
   if (ph === "podium") {
-    const R = G.results, slot = (k, hgt, col) => { const r = R[k - 1]; if (!r) return h("div", { style: "width:min(22vw,34vh)" }); const p = G.P[r.pid] || { name: "?" };
-      return h("div", { class: "pod", id: "pod" + k }, h("div", { class: "frame" }, h("img", { src: G.drawings[r.pid] })),
-        h("div", { class: "who" }, avatar(p), h("b", null, p.name)), h("div", { class: "note" }, r.avg.toFixed(1) + " / 10"),
+    const R = G.results, slot = (k, hgt, col) => { const r = R[k - 1]; if (!r) return h("div", { style: "width:min(24vw,42vh)" }); const p = G.P[r.pid] || { name: "?" };
+      return h("div", { class: "pod" + (G.podVu[k] ? " show" : "") + (G.podNom[k] ? " rev" : ""), id: "pod" + k }, h("div", { class: "frame" }, h("img", { src: G.drawings[r.pid] })),
+        h("div", { class: "who" }, avatar(p), h("b", null, p.name)), h("div", { class: "note" }, note(r.avg) + " / 10"),
         h("div", { class: "step", style: "height:" + hgt + ";background:" + col }, k)); };
     app.append(h("div", { class: "big", style: "font-size:min(4vw,6vh);margin-top:1vh" }, "🏆 Podium de la manche " + G.round + " : « " + G.word + " »"),
-      h("div", { class: "podium" }, slot(2, "9vh", "#e9eef5"), slot(1, "13vh", "#ffd166"), slot(3, "6vh", "#f4a261")),
-      h("div", { class: "gal", style: "opacity:0;transition:opacity .6s" }, R.slice(3).map((r) => { const p = G.P[r.pid] || { name: "?" }; return h("div", null, h("img", { src: G.drawings[r.pid] }), p.name + " · " + r.avg.toFixed(1)); })),
-      h("div", { class: "foot", style: "visibility:hidden" }, h("button", { class: "btn go", onclick: toRanking }, G.round >= G.rounds ? "Classement final 🏆" : "Classement général ▶")));
+      h("div", { class: "podium" }, slot(2, "10vh", "#e9eef5"), slot(1, "13vh", "#ffd166"), slot(3, "7vh", "#f4a261")),
+      h("div", { class: "gal", style: "opacity:" + (G.podReady ? 1 : 0) + ";transition:opacity .6s" }, R.slice(3).map((r) => { const p = G.P[r.pid] || { name: "?" }; return h("div", null, h("img", { src: G.drawings[r.pid] }), p.name + " · " + note(r.avg)); })),
+      h("div", { class: "foot", style: "visibility:" + (G.podReady ? "visible" : "hidden") }, h("button", { class: "btn go", onclick: toRanking }, G.round >= G.rounds ? "Classement final 🏆" : "Classement général ▶")));
     return;
   }
   if (ph === "ranking" || ph === "end") {
     const rk = ranking(), half = Math.ceil(rk.length / 2);
-    const tbl = (list, off) => h("table", { class: "rk" }, list.map((p, i) => h("tr", null, h("td", null, String(off + i + 1)), h("td", null, avatar(p)), h("td", { class: "H", style: "min-width:14vw" }, p.name), h("td", null, (Math.round(p.total * 10) / 10) + " pts"))));
+    const tbl = (list, off) => h("table", { class: "rk" + (rk.length <= 6 ? " peu" : "") }, list.map((p, i) => h("tr", null, h("td", null, String(off + i + 1)), h("td", null, avatar(p)), h("td", { class: "H", style: "min-width:14vw" }, p.name), h("td", null, note(p.total) + " pts"))));
     app.append(h("div", { class: "big", style: "font-size:min(4.4vw,7vh);margin-top:1vh" }, ph === "end" ? "🏆 Classement final" : "Classement général · après " + G.round + " manche" + (G.round > 1 ? "s" : "")),
       ph === "end" && rk[0] ? h("div", { class: "big", style: "font-size:min(3vw,4.6vh)" }, "Bravo ", rk[0].name, " ! Artiste du week-end 🎨") : null,
-      h("div", { class: "rkwrap", style: "margin-top:1vh" }, tbl(rk.slice(0, half), 0), tbl(rk.slice(half), half)),
+      ph === "end" && G.oeuvres.length ? finale(rk, tbl) : h("div", { class: "rkwrap", style: "margin-top:auto;margin-bottom:auto" + (rk.length < 7 ? ";grid-template-columns:1fr" : "") }, rk.length < 7 ? tbl(rk, 0) : [tbl(rk.slice(0, half), 0), tbl(rk.slice(half), half)]),
       h("div", { class: "foot" }, ph === "end" ? h("button", { class: "btn go", onclick: toLobby }, "Nouvelle partie") : h("button", { class: "btn go", onclick: nextRound }, "Manche suivante ▶"),
         ph !== "end" ? h("button", { class: "btn", style: "font-size:min(2vw,3vh)", onclick: () => { if (confirm("Terminer la partie maintenant ?")) { G.round = G.rounds; toRanking(); } } }, "Terminer") : null));
     return;
   }
+}
+const note = (x) => (Math.round(x * 10) / 10).toFixed(1).replace(".", ",").replace(",0", "");
+// fin de partie : le classement, et le dessin préféré de chaque manche
+function finale(rk, tbl) {
+  const n = G.oeuvres.length, col = n <= 1 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : 4, lig = Math.ceil(n / col), many = rk.length > 8, moit = Math.ceil(rk.length / 2);
+  return h("div", { class: "finale" + (many ? " beaucoup" : "") }, h("div", { class: "rkwrap" }, many ? [tbl(rk.slice(0, moit), 0), tbl(rk.slice(moit), moit)] : tbl(rk, 0)),
+    h("div", null, h("h2", { style: "text-align:center" }, n > 1 ? "Les chefs-d'œuvre" : "Le chef-d'œuvre"),
+      h("div", { class: "oeuvres", style: `--col:${col};--hi:min(${[0, 44, 23, 14][lig]}vh,${Math.round((many ? 30 : 36) / col)}vw)` }, G.oeuvres.map((o, i) => h("div", { style: "--d:" + (0.3 + i * 0.25) + "s" }, h("div", { class: "frame" }, h("img", { src: o.img, alt: "" })), h("p", null, "« " + o.mot + " » · " + o.nom + " " + note(o.note)))))));
 }
 function confetti(n) {
   const cols = ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#7b2cbf"];
@@ -353,11 +398,12 @@ function confetti(n) {
 }
 addEventListener("keydown", (e) => {
   Sound.init();
-  if (e.code !== "Enter" && e.code !== "Space") return;
+  if (e.repeat || (e.code !== "Enter" && e.code !== "Space")) return;
+  if (e.target && e.target.tagName === "BUTTON" && e.target.matches(":focus-visible")) return; // le bouton choisi au clavier répond lui-même
   if (G.phase === "vote") nextVote(); else if (G.phase === "podium" && $(".foot") && $(".foot").style.visibility === "visible") toRanking();
   else if (G.phase === "ranking") nextRound(); else if (G.phase === "lobby" && active().length >= 2) startGame();
 });
-$("#mute").onclick = () => { G.muted = !G.muted; Sound.mute(G.muted); $("#mute").textContent = G.muted ? "🔇" : "🔊"; };
+$("#mute").onclick = () => { G.muted = !G.muted; Sound.mute(G.muted); $("#mute").textContent = G.muted ? "🔇" : "🔊"; $("#mute").blur(); };
 document.addEventListener("pointerdown", function once() { Sound.play("salon"); document.removeEventListener("pointerdown", once); });
 render();
 window.AT = G; window.AT_start = startGame; window.AT_endDraw = endDraw; window.AT_next = nextVote; window.AT_rank = toRanking; window.AT_round = nextRound;

@@ -1,11 +1,12 @@
-const { chromium } = require('playwright');
+const { chromium } = require('./navigateur.js');
 (async () => {
-  const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 800, height: 450 } })).newPage();
   p.on('pageerror', e => console.log('ERR', e.message));
   await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800);
   await p.evaluate(() => { VK_want(1); VK_kb(); });
-  for (let t = 0; t < 12; t++) {
+  const liste = process.argv[2] ? process.argv[2].split(',').map(Number) : [...Array(12).keys()];
+  for (const t of liste) {
     await p.evaluate((t) => { VK.track = t; VK_start(); }, t);
     await p.waitForTimeout(300);
     // humain remplacé par un bot pour mesurer : on marque le slot comme parti

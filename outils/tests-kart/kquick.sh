@@ -1,10 +1,12 @@
 #!/bin/bash
-# Tests rapides des nouveaux personnages, en parallèle. Usage: kquick.sh id1,id2,...  (2 premiers = joueurs téléphone)
-IDS=$1; F=/tmp/kq_log; rm -f $F.*; t0=$(date +%s)
-cd /tmp
-F1() { timeout 400 node kq_phone.js > $F.phone 2>&1; echo "phone exit $?" >> $F.phone; }
-F2() { J=$(python3 -c "import json,sys; ids=sys.argv[1].split(','); cfg=['eve','classique','bolide','atalante']; print(json.dumps([[i,cfg[k%4],k*2] for k,i in enumerate(ids)]))" $IDS); timeout 500 node kmine.js "$J" > $F.mine 2>&1; echo "mine exit $?" >> $F.mine; }
-F3() { timeout 200 node kstand.js $IDS > $F.boum 2>&1; echo "boum exit $?" >> $F.boum; (cd /home/claude/site/boum && npm test 2>&1 | grep -E "^# (pass|fail)") >> $F.boum; timeout 200 node katl.js > $F.atl 2>&1; echo "atelier exit $?" >> $F.atl; }
-F1 & F2 & F3 & wait
-echo "durée totale: $(( $(date +%s) - t0 )) s"
-for f in $F.*; do echo "== $f"; grep -v "proxy\|^-\|Allowed\|If a host\|Use the Read\|^\s*$" $f | tail -6; done
+# Tests rapides des nouveaux personnages. Usage : kquick.sh id1,id2,...   (rien à installer ; GPU=1 par défaut, un seul Chrome à la fois)
+cd "$(dirname "$0")" || exit 1; IDS=${1:-theo,christelle}; export GPU=${GPU-1}; t0=$(date +%s); ko=0
+titre() { echo; echo "== $1"; }
+lancer() { titre "$1"; shift; timeout 200 "$@" || { echo "ÉCHEC : $*"; ko=1; }; }
+J=$(node -e 'const c=["eve","classique","bolide","atalante"];console.log(JSON.stringify(process.argv[1].split(",").map((x,k)=>[x,c[k%4],(k*2)%12])))' "$IDS")
+lancer "manette et course" node kq_phone.js
+lancer "pilotes en jeu" node kmine.js "$J"
+[ -f ../../boum/t_stand.html ] && lancer "Boum debout et marche" node kstand.js "$IDS"
+lancer "atelier" node katl.js
+titre "Boum : npm test"; (cd ../../boum && npm test 2>&1 | grep -E "(pass|fail) [0-9]+")
+echo; echo "durée totale : $(( $(date +%s) - t0 )) s"; exit $ko

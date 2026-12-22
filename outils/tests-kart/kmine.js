@@ -1,6 +1,6 @@
-const { chromium } = require('playwright');
+const { chromium } = require('./navigateur.js');
 const runs = JSON.parse(process.argv[2]);
-(async () => { const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+(async () => { const b = await chromium.launch();
   let n = 0;
   for (const [ch, cb, ti] of runs) { const p = await (await b.newContext({ viewport: { width: 480, height: 360 } })).newPage(); p.on('pageerror', e => console.log('ERR', e.message));
     await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800); await p.evaluate(() => { VK_want(1); VK_kb(); });
@@ -11,5 +11,4 @@ const runs = JSON.parse(process.argv[2]);
         const d = 3.2 * tall; VK.aerial = [P.x + fx * d * 0.8 + sx * d * 0.6 * side + ux * 1.2 * tall, P.y + fy * d * 0.8 + sy * d * 0.6 * side + uy * 1.2 * tall, P.z + fz * d * 0.8 + sz * d * 0.6 * side + uz * 1.2 * tall, P.x + ux * 0.9 * tall, P.y + uy * 0.9 * tall, P.z + uz * 0.9 * tall]; return k.char + '/' + (k.cfg && k.cfg.b); }, side);
       await p.waitForTimeout(900); await p.screenshot({ path: `/tmp/mi_${n++}.jpg`, type: 'jpeg' }); console.log(ok); }
     await p.close(); }
-  await b.close();
-  require('child_process').execSync(`python3 -c "from PIL import Image; n=${n}; ims=[Image.open('/tmp/mi_%d.jpg'%i) for i in range(n)]; c=4; s=Image.new('RGB',(480*c,360*((n+c-1)//c))); [s.paste(im,(480*(i%c),360*(i//c))) for i,im in enumerate(ims)]; s.save('/tmp/mi.jpg')"`); })();
+  await b.planche([...Array(n).keys()].map((i) => `mi_${i}.jpg`), 480, 360, 4, 'mi.jpg'); await b.close(); })();

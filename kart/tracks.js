@@ -1,6 +1,7 @@
 /* Villers Kart : les 8 circuits en 3D (loopings, tire-bouchons, ponts, virages relevés, sections). */
 import { galeries } from "./galeries.js";
 import * as THREE from "./vendor/three.module.min.js";
+import { eau, enrichir, texSol, texRoute, GENRES } from "./rendu.js";
 import { portWaters, portArt, bigShip } from "./portart.js";
 
 /* Types de tracés :
@@ -63,7 +64,7 @@ export const TRACKS = [
 ];
 
 // Version « tout élaboré » : chaque piste a sa galerie souterraine, son bâtiment traversé et/ou ses grandes montées en anti-gravité
-const UPGRADES = {"falaises": {"lenK": 1.1, "tunnel": ["roche"], "path": [[150, 0, 0.04], [120, 120, 0.12], [150, 0, 0.12, "tunnel"], [100, -80, 0.12], [80, 0, 0.04, "ramp"], [120, 200, -0.05], [60, 0, 1.1, "mur"], [40, 0, 0, "mur"], [60, 0, -1.1, "mur"], [110, 120, -0.12], [120, 0, -0.05], [60, 0, 0]]}, "foret": {"lenK": 1.12, "tunnel": ["racines"], "salle": ["serre"], "path": [[120, 0, 0.05], [80, 90, 0.1], [85, -120, 0.1], [85, 120, 0.07], [90, 0, -0.05, "ramp"], [90, 60, -0.08], [110, 0, 0, "pont"], [40, 0, 0.04], [300, -360, 0.11, "helix"], [90, 0, -0.06, "tunnel"], [70, -90, -0.1], [70, 90, -0.12], [80, 120, -0.1], [120, 0, 0, "salle"], [90, 90, -0.02], [60, -60, 0], [60, 60, 0], [50, 0, 1.0, "mur"], [40, 0, 0, "mur"], [50, 0, -1.0, "mur"], [100, 0, 0]]}, "neige": {"tunnel": ["glace"], "salle": ["chalet"], "path": [[60, 0, -0.04], [90, 0, -0.12], [120, 70, -0.18], [100, -95, -0.2], [70, 0, -0.24, "ramp"], [120, 120, -0.15], [80, -40, -0.2], [70, 0, -0.18, "sec"], [50, 0, -0.12], [50, 0, -2.2, "mur"], [50, 0, -0.1, "mur"], [440, 560, -0.13], [70, 0, -0.2, "ramp"], [90, -70, -0.15], [40, 0, -0.15, "sec"], [70, 50, -0.18], [70, -100, -0.2], [70, 100, -0.2], [70, -100, -0.2], [60, 50, -0.18], [80, 0, -0.28, "ramp"], [120, 35, -0.1, "tunnel"], [80, 0, -0.02, "salle"], [60, 0, 0]]}, "desert": {"lenK": 1.0, "tunnel": ["tombeau"], "salle": ["souk"], "path": [[300, 0, 0, "loop"], [50, 0, 1.2, "mur"], [40, 0, 0, "mur"], [50, 0, -1.2, "mur"], [160, 180, 0.06], [100, 0, -0.06, "ramp"], [80, -90, 0], [80, 90, 0, "salle"], [120, 0, 0, "tunnel"], [140, 180, -0.1], [100, 0, 0, "ramp"]]}, "ville": {"tunnel": ["metro"], "salle": ["galerie"], "zonesFr": [["tunnel", 0.3, 0.37], ["salle", 0.71, 0.76]]}, "volcan": {"p2pLen": 4800, "tunnel": ["lave"], "salle": ["forge"], "path": [[80, 0, 0.0], [110, -60, 0.05], [100, 80, 0.06], [70, 0, 0.1, "ramp"], [60, 0, 0, "salle"], [100, -75, 0.06], [80, 0, 0.04, "sec"], [50, 30, 0.06], [440, 540, 0.12, "helix"], [70, 0, 0.0, "sec"], [90, -70, -0.1, "tunnel"], [90, 60, -0.12], [80, -40, -0.08], [100, 150, -0.04], [70, 0, 0]]}, "haras": {"lenK": 1.05, "tunnel": ["cave"], "salle": ["grange"], "path": [[160, 0, 0], [80, 180, 0.08], [130, 0, 0.06, "tunnel"], [80, -180, 0.04], [130, 0, -0.06, "ramp"], [80, 180, -0.04], [160, 0, 0, "salle"], [50, 0, 1.1, "mur"], [40, 0, 0, "mur"], [50, 0, -1.1, "mur"], [110, 90, 0.05], [240, 0, -0.06, "pont"], [110, 90, 0]]}, "chateau": {"lenK": 1.08, "tunnel": ["souterrain"], "path": [[180, 0, 0], [100, 90, 0.04], [80, -70, 0.06], [80, 140, 0.03, "ramp"], [60, -70, 0], [150, 0, -0.04, "tunnel"], [110, 90, -0.02], [90, 135, 0, "cork"], [90, -45, 0.04], [50, 0, 1.0, "mur"], [40, 0, 0, "mur"], [50, 0, -1.0, "mur"], [70, 0, 0.02, "pont"], [150, 0, 0, "chateau"], [110, 90, -0.05], [90, 0, 0]]}, "mont": {"lenK": 1.05, "tunnel": ["souterrain"], "salle": ["abbaye"], "path": [[200, 0, 0, "bump"], [80, 60, 0.04], [420, 540, 0.14, "helix"], [120, -60, 0.0, "ramp"], [200, -120, -0.18], [150, 0, -0.12, "tunnel"], [100, -60, -0.04], [80, 0, 0, "salle"], [80, 0, 0]]}, "celeste": {"lenK": 0.75, "tunnel": ["cristal"], "salle": ["station"], "path": [[140, 0, 0.1, "tunnel"], [280, 360, 0.18, "helix"], [170, 0, -0.02, "loop"], [120, -180, -0.15], [100, 0, 0, "cork"], [120, 180, -0.1], [60, 0, 1.5, "mur"], [40, 0, 0, "mur"], [60, 0, -1.5, "mur"], [90, 0, 0, "salle"], [210, 0, 0.02, "loop"], [70, 0, 0, "ramp"]]}, "plage": {"lenK": 1.02, "tunnel": ["grotte"], "salle": ["casino"], "path": [[180, 0, 0], [70, 0, 0, "salle"], [100, 180, 0.12], [60, 0, 1.3, "mur"], [45, 0, 0, "mur"], [60, 0, -1.3, "mur"], [90, -60, 0.0], [80, 60, 0.0], [120, 0, -0.1, "ramp"], [100, 90, -0.04], [110, 0, -0.1, "tunnel"], [60, 45, 0.1], [50, -90, 0.03], [50, 45, 0.0], [150, 0, 0, "loop"], [110, 90, -0.04], [140, 0, 0]]}};
+const UPGRADES = {"falaises": {"lenK": 1.1, "tunnel": ["roche"], "path": [[150, 0, 0.04], [120, 120, 0.12], [150, 0, 0.12, "tunnel"], [100, -80, 0.12], [80, 0, 0.04, "ramp"], [120, 200, -0.05], [60, 0, 1.1, "mur"], [40, 0, 0, "mur"], [60, 0, -1.1, "mur"], [110, 120, -0.12], [120, 0, -0.05], [60, 0, 0]]}, "foret": {"lenK": 1.12, "tunnel": ["racines"], "salle": ["serre"], "path": [[120, 0, 0.05], [80, 90, 0.1], [85, -120, 0.1], [85, 120, 0.07], [90, 0, -0.05, "ramp"], [90, 60, -0.08], [110, 0, 0, "pont"], [40, 0, 0.04], [300, -360, 0.11, "helix"], [90, 0, -0.06, "tunnel"], [70, -90, -0.1], [70, 90, -0.12], [80, 120, -0.1], [120, 0, 0, "salle"], [90, 90, -0.02], [60, -60, 0], [60, 60, 0], [50, 0, 1.0, "mur"], [40, 0, 0, "mur"], [50, 0, -1.0, "mur"], [100, 0, 0]]}, "neige": {"tunnel": ["glace"], "salle": ["chalet"], "path": [[60, 0, -0.04], [90, 0, -0.12], [120, 70, -0.18], [100, -95, -0.2], [70, 0, -0.24, "ramp"], [120, 120, -0.15], [80, -40, -0.2], [70, 0, -0.18, "sec"], [50, 0, -0.12], [50, 0, -2.2, "mur"], [50, 0, -0.1, "mur"], [440, 560, -0.13], [70, 0, -0.2, "ramp"], [90, -70, -0.15], [40, 0, -0.15, "sec"], [70, 50, -0.18], [70, -100, -0.2], [70, 100, -0.2], [70, -100, -0.2], [60, 50, -0.18], [80, 0, -0.28, "ramp"], [120, 35, -0.1, "tunnel"], [80, 0, -0.02, "salle"], [60, 0, 0]]}, "desert": {"lenK": 1.0, "tunnel": ["tombeau"], "salle": ["souk"], "path": [[300, 0, 0, "loop"], [50, 0, 1.2, "mur"], [40, 0, 0, "mur"], [50, 0, -1.2, "mur"], [160, 180, 0.06], [100, 0, -0.06, "ramp"], [80, -90, 0], [80, 90, 0, "salle"], [120, 0, 0, "tunnel"], [140, 180, -0.1], [100, 0, 0, "ramp"]]}, "ville": {"tunnel": ["metro"], "salle": ["galerie"], "zonesFr": [["tunnel", 0.3, 0.37], ["salle", 0.71, 0.76]]}, "volcan": {"p2pLen": 5250, "tunnel": ["lave"], "salle": ["forge"], "path": [[80, 0, 0.0], [110, -60, 0.05], [100, 80, 0.06], [70, 0, 0.1, "ramp"], [60, 0, 0, "salle"], [100, -75, 0.06], [80, 0, 0.04, "sec"], [50, 30, 0.06], [440, 540, 0.12, "helix"], [70, 0, 0.0, "sec"], [90, -70, -0.1, "tunnel"], [90, 60, -0.12], [80, -40, -0.08], [100, 150, -0.04], [70, 0, 0]]}, "haras": {"lenK": 1.05, "tunnel": ["cave"], "salle": ["grange"], "path": [[160, 0, 0], [80, 180, 0.08], [130, 0, 0.06, "tunnel"], [80, -180, 0.04], [130, 0, -0.06, "ramp"], [80, 180, -0.04], [160, 0, 0, "salle"], [50, 0, 1.1, "mur"], [40, 0, 0, "mur"], [50, 0, -1.1, "mur"], [110, 90, 0.05], [240, 0, -0.06, "pont"], [110, 90, 0]]}, "chateau": {"lenK": 1.08, "tunnel": ["souterrain"], "path": [[180, 0, 0], [100, 90, 0.04], [80, -70, 0.06], [80, 140, 0.03, "ramp"], [60, -70, 0], [150, 0, -0.04, "tunnel"], [110, 90, -0.02], [90, 135, 0, "cork"], [90, -45, 0.04], [50, 0, 1.0, "mur"], [40, 0, 0, "mur"], [50, 0, -1.0, "mur"], [70, 0, 0.02, "pont"], [150, 0, 0, "chateau"], [110, 90, -0.05], [90, 0, 0]]}, "mont": {"lenK": 1.05, "tunnel": ["souterrain"], "salle": ["abbaye"], "path": [[200, 0, 0, "bump"], [80, 60, 0.04], [420, 540, 0.14, "helix"], [120, -60, 0.0, "ramp"], [200, -120, -0.18], [150, 0, -0.12, "tunnel"], [100, -60, -0.04], [80, 0, 0, "salle"], [80, 0, 0]]}, "celeste": {"lenK": 0.75, "tunnel": ["cristal"], "salle": ["station"], "path": [[140, 0, 0.1, "tunnel"], [280, 360, 0.18, "helix"], [170, 0, -0.02, "loop"], [120, -180, -0.15], [100, 0, 0, "cork"], [120, 180, -0.1], [60, 0, 1.5, "mur"], [40, 0, 0, "mur"], [60, 0, -1.5, "mur"], [90, 0, 0, "salle"], [210, 0, 0.02, "loop"], [70, 0, 0, "ramp"]]}, "plage": {"lenK": 1.02, "tunnel": ["grotte"], "salle": ["casino"], "path": [[180, 0, 0], [70, 0, 0, "salle"], [100, 180, 0.12], [60, 0, 1.3, "mur"], [45, 0, 0, "mur"], [60, 0, -1.3, "mur"], [90, -60, 0.0], [80, 60, 0.0], [120, 0, -0.1, "ramp"], [100, 90, -0.04], [110, 0, -0.1, "tunnel"], [60, 45, 0.1], [50, -90, 0.03], [50, 45, 0.0], [150, 0, 0, "loop"], [110, 90, -0.04], [140, 0, 0]]}};
 TRACKS.forEach((t) => Object.assign(t, UPGRADES[t.id] || {}));
 
 const TARGET_LEN = 1800, SPACING = 2, SL = 0.55;
@@ -306,12 +307,7 @@ export function buildTrack(def, scene) {
       g.fillStyle = "#f4ead8"; g.fillRect(0, 0, 18, h); g.fillRect(w - 18, 0, 18, h); })
     : def.id === "celeste"
     ? canvasTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#3b1b7a"); gr.addColorStop(0.5, "#1a0f3d"); gr.addColorStop(1, "#3b1b7a"); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = "#7af6ff55"; g.lineWidth = 2; for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.fillStyle = "#ffffff22"; g.fillRect(w / 2 - 1, 0, 2, h); }, null)
-    : canvasTex(128, 256, (g, w, h) => {
-      g.fillStyle = def.road; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 2500; i++) { g.fillStyle = Math.random() < 0.5 ? "#ffffff" : "#000000"; g.globalAlpha = 0.04 + Math.random() * 0.05; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-      g.globalAlpha = 0.55; g.fillStyle = "#ffffff"; g.fillRect(w / 2 - 2, 0, 4, h * 0.45); g.globalAlpha = 1;
-      g.fillStyle = "#ffffffaa"; g.fillRect(3, 0, 3, h); g.fillRect(w - 6, 0, 3, h);
-    }, null);
+    : texRoute(def);
   roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
   const strip = (A, B, colorFn, uvScale) => {
     const pos = [], col = [], uv = [], idx = []; const M = closed ? n : n - 1;
@@ -325,8 +321,8 @@ export function buildTrack(def, scene) {
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals(); return g;
   };
-  const roadMat = new THREE.MeshLambertMaterial({ map: roadTex, side: THREE.DoubleSide, emissive: def.id === "celeste" ? new THREE.Color("#2a1060") : def.night ? new THREE.Color("#111118") : 0x000000 });
-  group.add(new THREE.Mesh(strip((j) => at(j, -HW[j], 0.02), (j) => at(j, HW[j], 0.02), null, 14), roadMat));
+  const roadMat = enrichir(new THREE.MeshLambertMaterial({ map: roadTex, side: THREE.DoubleSide, emissive: def.id === "celeste" ? new THREE.Color("#2a1060") : def.night ? new THREE.Color("#111118") : 0x000000 }), { force: 0.16, echelle: 0.011 });
+  group.add(new THREE.Mesh(strip((j) => at(j, -HW[j], 0.02), (j) => at(j, HW[j], 0.02), null, def.id === "port" || def.id === "celeste" ? 14 : 28), roadMat));
   if (def.id === "port") { // pont du voilier en planches de bois (même géométrie que la route)
     const deckTex = canvasTex(512, 512, (g, w, h) => { g.fillStyle = "#7a4f2a"; g.fillRect(0, 0, w, h); let sd = 9; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
       for (let x = 0; x < w; x += 10) { let y = -r() * 120; while (y < h) { const L2 = 60 + r() * 90, t = 0.85 + r() * 0.25; g.fillStyle = `rgb(${196 * t | 0},${140 * t | 0},${88 * t | 0})`; g.fillRect(x + 1, y + 1, 8, L2 - 2); g.fillStyle = "rgba(255,230,190,0.18)"; g.fillRect(x + 2, y + 2, 2, L2 - 4); g.fillStyle = "rgba(60,30,10,0.5)"; g.fillRect(x + 4, y + 5, 2, 2); g.fillRect(x + 4, y + L2 - 7, 2, 2); y += L2; } }
@@ -341,7 +337,7 @@ export function buildTrack(def, scene) {
   group.add(new THREE.Mesh(strip((j) => at(j, HW[j], 0.05), (j) => at(j, HE[j], 0.05), curbCol), curbMat));
   group.add(new THREE.Mesh(strip((j) => at(j, -HE[j], 0.05), (j) => at(j, -HW[j], 0.05), curbCol), curbMat));
   // dessous de la piste (visible dans les loopings et sous les ponts)
-  const underMat = new THREE.MeshLambertMaterial({ color: def.id === "celeste" ? "#12052b" : "#5c5650", side: THREE.DoubleSide });
+  const underMat = new THREE.MeshLambertMaterial({ color: def.id === "celeste" ? "#12052b" : "#5c5650", side: THREE.DoubleSide }); underMat.userData.portee = true; // la dalle porte l'ombre de la route
   if (def.fall) {
     { // barrières néon dans les sections anti-gravité (on ne tombe pas d'un mur ou d'une spirale)
       const bm = new THREE.MeshBasicMaterial({ color: "#00f5ff", side: THREE.DoubleSide, transparent: true, opacity: 0.55 }), save = GAP.slice(); for (let j = 0; j < n; j++) GAP[j] = AGF[j] ? 0 : 1;
@@ -353,11 +349,11 @@ export function buildTrack(def, scene) {
     group.add(new THREE.Mesh(strip((j) => at(j, -HE[j], -0.8), (j) => at(j, HE[j], -0.8), null), underMat));
   } else {
     // bande de bas-côté + rambarde
-    const bandMat = new THREE.MeshLambertMaterial({ map: def.id === "port" ? noiseTex("#e6d9c2", "#d6c6aa", [1, 30]) : noiseTex(def.ground[0], def.ground[1], [1, 30]), side: THREE.DoubleSide });
+    const bandMat = enrichir(new THREE.MeshLambertMaterial({ map: def.id === "port" ? texSol("beton", "#e6d9c2", "#d6c6aa", [0.6, 1]) : texSol(GENRES[def.id] || "herbe", def.ground[0], def.ground[1], [0.6, 1]), side: THREE.DoubleSide }), { force: 0.3, echelle: 0.012 });
     group.add(new THREE.Mesh(strip((j) => at(j, HE[j], 0.03), (j) => at(j, HBP[j] + 0.4, 0.03), null, 6), bandMat));
     group.add(new THREE.Mesh(strip((j) => at(j, -HBN[j] - 0.4, 0.03), (j) => at(j, -HE[j], 0.03), null, 6), bandMat));
     const railTex = canvasTex(64, 16, (g) => { for (let x = 0; x < 4; x++) { g.fillStyle = x % 2 ? def.curb[0] : def.curb[1]; g.fillRect(x * 16, 0, 16, 16); } }); railTex.wrapS = THREE.RepeatWrapping;
-    const railMat = new THREE.MeshLambertMaterial({ map: railTex, side: THREE.DoubleSide, emissive: def.night ? new THREE.Color("#222") : 0x000000 });
+    const railMat = new THREE.MeshLambertMaterial({ map: railTex, side: THREE.DoubleSide, emissive: def.night ? new THREE.Color("#222") : 0x000000 }); railMat.userData.portee = true;
     group.add(new THREE.Mesh(strip((j) => at(j, HBP[j] + 0.4, 0), (j) => at(j, HBP[j] + 0.4, 1.3), null, 8), railMat));
     group.add(new THREE.Mesh(strip((j) => at(j, -HBN[j] - 0.4, 1.3), (j) => at(j, -HBN[j] - 0.4, 0), null, 8), railMat));
     group.add(new THREE.Mesh(strip((j) => at(j, -HBN[j] - 0.4, -0.7), (j) => at(j, HBP[j] + 0.4, -0.7), null), underMat));
@@ -377,7 +373,7 @@ export function buildTrack(def, scene) {
       GAP.set(save); anim.push((t) => { agMat.opacity = 0.65 + 0.3 * Math.sin(t * 6); }); }
   }
 
-  group.children.forEach((c) => { c.userData.road = true; });
+  group.children.forEach((c) => { c.userData.road = true; if (c.material.userData.portee) c.userData.portee = true; });
   /* ---------- terrain : épouse la piste sans jamais la recouvrir ---------- */
   const CELL = 14, hash = new Map(), key = (a, b) => a * 100003 + b;
   for (let i = 0; i < n; i++) { const k = key(Math.floor(px[i] / CELL), Math.floor(pz[i] / CELL)); if (!hash.has(k)) hash.set(k, []); hash.get(k).push(i); }
@@ -468,7 +464,7 @@ export function buildTrack(def, scene) {
       cols.set([tmp.r, tmp.g, tmp.b], v * 3);
     }
     geo.setAttribute("color", new THREE.BufferAttribute(cols, 3)); geo.computeVertexNormals();
-    { const tm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: noiseTex("#ffffff", "#d0d0d0", [90, 90], 3000), vertexColors: true })); tm.userData.terrain = true; group.add(tm); }
+    { const tm = new THREE.Mesh(geo, enrichir(new THREE.MeshLambertMaterial({ map: texSol(def.id === "port" ? "herbe" : GENRES[def.id] || "herbe", "#ffffff", "#d2d2d2", [2 * ext / 11, 2 * ext / 11]), vertexColors: true }), { force: 0.34, echelle: 0.005, teinte: GENRES[def.id] ? 0 : 0.1 })); tm.userData.terrain = true; group.add(tm); }
     if (!def.sea && !def.lava) { const under = new THREE.Mesh(new THREE.CircleGeometry(ext * 6, 48), new THREE.MeshLambertMaterial({ map: noiseTex(def.ground[0], def.ground[1], [80, 80], 3000) })); under.rotation.x = -Math.PI / 2; under.position.set(ccx, groundY - 30.5, ccz); group.add(under); }
   }
   // piliers sous les parties suspendues
@@ -658,7 +654,7 @@ export function buildTrack(def, scene) {
     }
   }
   if (def.sea) {
-    const sea = new THREE.Mesh(new THREE.RingGeometry(maxR * 1.18 + 40, maxR * 4 + 900, 64), new THREE.MeshLambertMaterial({ color: def.id === "mont" ? "#7fa9b8" : def.id === "port" ? "#22b0cc" : "#2a8fd8", transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
+    const sea = new THREE.Mesh(new THREE.RingGeometry(maxR * 1.18 + 40, maxR * 4 + 900, 64), eau(def.id === "mont" ? "#6f9fb2" : def.id === "port" ? "#1ea6c6" : "#2a8fd8", { ecume: 0.55 }));
     sea.rotation.x = -Math.PI / 2; sea.position.y = groundY + 1.2; group.add(sea);
     anim.push((t) => { sea.position.y = groundY + 1.2 + Math.sin(t * 0.7) * (def.id === "mont" ? 0.6 : 0.25); });
   }
@@ -697,11 +693,10 @@ export function buildTrack(def, scene) {
   // ---- eau des rivières et du bassin, ponts
   WATERS.forEach((r) => {
     const col = def.id === "foret" ? "#d9962e" : def.id === "chateau" ? "#2f6b6b" : def.id === "port" ? "#22b0cc" : "#3d8fd1";
-    const wm = new THREE.MeshLambertMaterial({ color: col, emissive: new THREE.Color(col).multiplyScalar(0.25), transparent: true, opacity: 0.9 });
+    const wm = eau(col, { opacite: 0.88, echelle: 2.4, vague: 0.8, ecume: def.id === "foret" ? 0.8 : 0.35 });
     const ry0 = Math.atan2(-r.az, r.ax);
     if (r.kind === "river") {
       const w = mk(new THREE.PlaneGeometry(2 * r.w + 6, 2 * r.len), wm, r.x, r.wy, r.z, 0); w.rotation.set(-Math.PI / 2, 0, -ry0, "YXZ"); w.rotation.set(-Math.PI / 2, 0, 0); w.rotateOnWorldAxis(new V3(0, 1, 0), ry0);
-      anim.push((t) => { wm.emissive.setStyle(col).multiplyScalar(0.22 + 0.05 * Math.sin(t * 2)); });
       // parapets et piles du pont
       const span = Math.ceil((r.w + 10) / SPACING), par = [], piles = [], stone = def.id === "foret" || def.id === "haras" ? "#8b5a2b" : "#b9b1a3";
       for (let i = r.i - span; i <= r.i + span; i++) { const j = closed ? (i + n) % n : Math.max(0, Math.min(n - 1, i)); [-1, 1].forEach((sd) => { const q = at(j, sd * (HB[j] + 0.3), 0); par.push({ x: q[0], y: q[1] + 0.7, z: q[2], sx: 0.8, sy: 1.6, sz: SPACING + 0.15, ry: Math.atan2(tx[j], tz[j]) }); }); }
@@ -724,7 +719,7 @@ export function buildTrack(def, scene) {
         const wheel = mk(new THREE.CylinderGeometry(4, 4, 1.2, 16), lambert("#6b3d22"), r.x + -r.az * side * (HB[r.i] + 12), r.wy + 2, r.z + r.ax * side * (HB[r.i] + 12)); wheel.rotation.set(0, 0, Math.PI / 2); wheel.rotateOnWorldAxis(new V3(0, 1, 0), ry); anim.push((t) => { wheel.rotateX(0.01); });
       }
     } else {
-      if (r.kind === "lake") { wm.side = THREE.DoubleSide; wm.opacity = 0.75; }
+      if (r.kind === "lake") wm.uniforms.opacite.value = 0.72;
       const w = mk(new THREE.PlaneGeometry(2 * r.hl + 16, 2 * r.hw + 16), wm, r.x, r.wy, r.z, 0); w.rotation.set(-Math.PI / 2, 0, 0); w.rotateOnWorldAxis(new V3(0, 1, 0), ry0);
       if (!r.ship) { if (r.kind === "lake") underwater(r); return; }
       // le grand bateau : coque, proue, mâts, voiles, cheminée, bouées
@@ -849,7 +844,7 @@ export function buildTrack(def, scene) {
   return { galeries: GAL, camCols: (PA ? PA.camCols : []).concat(GAL.camCols), placed: PA ? PA.placed : null, lod: PA ? PA.lod : null, portShow: PA ? PA.show : null, def, group, closed, N: n, L: LL, LL, W, half, BAR, CURB, E, START, RL, secLen, px, py, pz, tx, ty, tz, ux, uy, uz, rx, ry, rz, nx, nz, ky,
     frame, posAt, kyAt, halfAt, EAt, BARAt, agAt: (s) => AGF[ix(s)] === 1, AGF, HW, HB, dS, wrapS, ramps, bumps, boxes, coins, pads, ice, obstacles, stands, groundY, terrainH, lavaPits, appleSpots, zones: marks.zones, marks, gapAt, waters: WATERS,
     update(t) { updateObstacles(t); anim.forEach((f) => f(t)); },
-    dispose() { scene.remove(group); const seen = new Set(); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach((m) => { if (seen.has(m)) return; seen.add(m); for (const k of ["map", "alphaMap", "emissiveMap", "normalMap"]) if (m[k]) m[k].dispose(); m.dispose(); }); }); } };
+    dispose() { scene.remove(group); const seen = new Set(); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach((m) => { if (seen.has(m) || m.userData.commune) return; seen.add(m); for (const k of ["map", "alphaMap", "emissiveMap", "normalMap"]) if (m[k]) m[k].dispose(); m.dispose(); }); }); } };
 }
 
 /* ---------- maquettes d'obstacles ---------- */
@@ -958,7 +953,8 @@ function decorate(def, group, T) {
   const withK = (l, a, b) => l.map((s) => Object.assign(s, { k: a + R() * (b - a) }));
   const mountains = (color, n, dist, hMin, hMax, snow) => {
     const list = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + R() * 0.2, d = maxR * 1.3 + dist + R() * 80; list.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, h: hMin + R() * (hMax - hMin) }); }
-    inst(new THREE.ConeGeometry(1, 1, 7), lambert(color, { flatShading: true }), list, (s) => ({ x: s.x, y: groundY + (def.hills || 0) * 0.5 + s.h / 2 - 1, z: s.z, sx: s.h * 0.9, sy: s.h, sz: s.h * 0.9, ry: s.h }));
+    const PIED = 1.6; // le bas descend sous l'horizon : la montagne ne flotte plus au-dessus de la brume
+    inst(new THREE.ConeGeometry(1, 1, 7), lambert(color, { flatShading: true }), list, (s) => ({ x: s.x, y: groundY + (def.hills || 0) * 0.5 + s.h * (1 - PIED / 2) - 1, z: s.z, sx: s.h * 0.9 * PIED, sy: s.h * PIED, sz: s.h * 0.9 * PIED, ry: s.h }));
     if (snow) inst(new THREE.ConeGeometry(1, 1, 7), lambert("#ffffff", { flatShading: true }), list, (s) => ({ x: s.x, y: groundY + (def.hills || 0) * 0.5 + s.h * 0.85, z: s.z, sx: s.h * 0.29, sy: s.h * 0.32, sz: s.h * 0.29, ry: s.h }));
   };
   // barrières de pneus / poteaux le long de la piste
@@ -966,7 +962,7 @@ function decorate(def, group, T) {
 
 
   if (def.deco === "plage") {
-    const sea = new THREE.Mesh(new THREE.RingGeometry(maxR * 1.35, maxR * 4 + 400, 64), new THREE.MeshLambertMaterial({ color: "#2a9df4", transparent: true, opacity: 0.92 }));
+    const sea = new THREE.Mesh(new THREE.RingGeometry(maxR * 1.35, maxR * 4 + 400, 64), eau("#1c96dc", { ecume: 0.6 }));
     sea.rotation.x = -Math.PI / 2; sea.position.y = groundY + 0.25; group.add(sea);
     anim.push((t) => { sea.position.y = groundY + 0.25 + Math.sin(t * 0.8) * 0.15; });
     const par = withK(spots(70, 10, 55), 0.9, 1.3);
@@ -1048,8 +1044,7 @@ function decorate(def, group, T) {
     const lamps = []; for (let i = 0; i < N; i += 14) [-1, 1].forEach((sd) => { const off = (half + 4) * sd; lamps.push({ x: px[i] + nx[i] * off, z: pz[i] + nz[i] * off, y: py[i] }); });
     inst(new THREE.CylinderGeometry(0.15, 0.2, 6, 6), lambert("#555"), lamps, (s) => ({ x: s.x, y: s.y + 3, z: s.z }));
     inst(new THREE.SphereGeometry(0.6, 8, 6), new THREE.MeshBasicMaterial({ color: "#fff1a8" }), lamps, (s) => ({ x: s.x, y: s.y + 6.2, z: s.z }));
-    const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(Array.from({ length: 1500 }, (_, i) => i % 3 === 1 ? 150 + R() * 250 : (R() - 0.5) * 2400), 3)), new THREE.PointsMaterial({ color: "#ffffff", size: 1.4 }));
-    group.add(stars);
+    for (let i = 0; i < 1500; i++) R(); // (étoiles : dessinées par le ciel, rendu.js ; le tirage garde le reste du décor en place)
     barrier("#ffd60a", "#1d1d1d", 6);
   }
   if (def.deco === "volcan") {
@@ -1112,7 +1107,7 @@ function decorate(def, group, T) {
   }
   if (def.deco === "chateau") {
     const rr = Math.max(25, freeR(0, 0, 150) - 8);
-    const lake = new THREE.Mesh(new THREE.CircleGeometry(rr, 40), new THREE.MeshLambertMaterial({ color: "#3a86c8", transparent: true, opacity: 0.92 })); lake.rotation.x = -Math.PI / 2; const ly = T.terrainH(0, 0) + 0.6; lake.position.set(0, ly, 0); group.add(lake);
+    const lake = new THREE.Mesh(new THREE.CircleGeometry(rr, 40), eau("#2f7fc0", { echelle: 1.8, vague: 0.7, ecume: 0.15 })); lake.rotation.x = -Math.PI / 2; const ly = T.terrainH(0, 0) + 0.6; lake.position.set(0, ly, 0); group.add(lake);
     const cs = Math.min(1.4, rr / 40), stone = lambert("#b9b1a5"), roof = lambert("#3d4b8c"), cg = new THREE.Group();
     const keep = new THREE.Mesh(new THREE.BoxGeometry(22, 18, 22), stone); keep.position.y = 9; cg.add(keep);
     [[-11, -11], [11, -11], [-11, 11], [11, 11]].forEach(([x, z]) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4, 26, 12), stone); t.position.set(x, 13, z); cg.add(t); const c = new THREE.Mesh(new THREE.ConeGeometry(4.6, 8, 12), roof); c.position.set(x, 30, z); cg.add(c); const fl = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.8), new THREE.MeshLambertMaterial({ color: "#c1121f", side: THREE.DoubleSide })); fl.position.set(x + 1.6, 36, z); cg.add(fl); });
@@ -1145,9 +1140,7 @@ function decorate(def, group, T) {
   }
   /* ----- ambiance commune : nuages, montgolfières, panneaux, fleurs, mouettes ----- */
   if (!def.night) {
-    const cloudTex = canvasTex(128, 64, (g, w, h) => { [[34, 38, 26], [62, 30, 30], [92, 38, 24], [64, 44, 22]].forEach(([x, y, r]) => { const gr = g.createRadialGradient(x, y, 2, x, y, r); gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#ffffff00"); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); });
-    const cm = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0.95 });
-    for (let k = 0; k < 26; k++) { const sp = new THREE.Sprite(cm), a = R() * 6.28, d = maxR * (0.4 + R() * 1.4); sp.position.set(Math.cos(a) * d, maxY + 70 + R() * 90, Math.sin(a) * d); const sc = 60 + R() * 70; sp.scale.set(sc, sc * 0.5, 1); group.add(sp); const sp0 = sp.position.clone(), sv = 2 + R() * 3; anim.push((t) => { sp.position.x = sp0.x + Math.sin(t * 0.02 * sv) * 40; }); }
+    for (let k = 0; k < 26 * 5; k++) R(); // (nuages : dessinés par le ciel, rendu.js)
     if (def.id !== "neige" && def.id !== "desert") for (let k = 0; k < 4; k++) {
       const bg = new THREE.Group(), cols = [["#e63946", "#ffd166"], ["#3a86ff", "#ffffff"], ["#2bb24c", "#ffd60a"], ["#9b5de5", "#f15bb5"]][k];
       const ball = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), lambert(cols[0])); ball.scale.y = 1.2; bg.add(ball);
@@ -1158,15 +1151,17 @@ function decorate(def, group, T) {
     }
   }
   if (def.ground) {
-    const msgs = ["VILLERS KART", "GRAND PRIX 2026", "ASTRID ♥ ETIENNE", "TEAM COMPLOT", "VACHES NOIRES", "CIDRE RACING", "VILLERS-SUR-MER", "PLEIN GAZ !"];
+    const VM = globalThis.VILLERS_MARIAGE, mariage = VM && VM.actif ? VM.prenoms.join(" ♥ ").toUpperCase() : "VIVE LES AMIS"; // (commun/mariage.js)
+    const msgs = ["VILLERS KART", "GRAND PRIX " + new Date().getFullYear(), mariage, "TEAM COMPLOT", "VACHES NOIRES", "CIDRE RACING", "VILLERS-SUR-MER", "PLEIN GAZ !"];
     const cols = [["#e63946", "#ffffff"], ["#1d3557", "#ffd166"], ["#ff5d8f", "#ffffff"], ["#2a9d8f", "#ffffff"], ["#111111", "#f1f1f1"], ["#ffb703", "#1d3557"], ["#3a86ff", "#ffffff"], ["#8ac926", "#1d3557"]];
+    const planche = canvasTex(512, 1024, (g, w) => msgs.forEach((m, j) => { const [bg, fg] = cols[j], y = j * 128, h = 128; g.fillStyle = bg; g.fillRect(0, y, w, h); g.fillStyle = fg; let px = 64; do { g.font = "900 " + px + "px Arial Black, Arial"; px -= 3; } while (g.measureText(m).width > w - 44); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(m, w / 2, y + h / 2 + 4); g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(6, y + 6, w - 12, h - 12); }));
+    const matPlanche = new THREE.MeshLambertMaterial({ map: planche, emissive: new THREE.Color(def.night ? "#555555" : "#000000") }), geoPlanche = msgs.map((m, j) => { const g = new THREE.BoxGeometry(12, 3, 0.3), u = g.attributes.uv; for (let v = 16; v < 24; v++) u.setY(v, 1 - (j + 1 - u.getY(v)) / msgs.length); return g; });
     let k = 0;
     for (let i = 20; i < N; i += 60) {
       const sd = k % 2 ? 1 : -1, off = (half + 3.5) * sd, x = px[i] + nx[i] * off, z = pz[i] + nz[i] * off;
       if (!clear(x, z, half - 1)) { k++; continue; }
-      const y = T.terrainH(x, z), j = k % msgs.length, [bg, fg] = cols[j];
-      const tex = canvasTex(512, 128, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = "900 64px Arial Black, Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(msgs[j], w / 2, h / 2 + 4); g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12); });
-      const bb = new THREE.Group(); const panel = new THREE.Mesh(new THREE.BoxGeometry(12, 3, 0.3), [lambert(bg), lambert(bg), lambert(bg), lambert(bg), new THREE.MeshLambertMaterial({ map: tex }), new THREE.MeshLambertMaterial({ map: tex })]); panel.position.y = 4; bb.add(panel);
+      const y = T.terrainH(x, z), j = k % msgs.length, [bg] = cols[j];
+      const bb = new THREE.Group(); const panel = new THREE.Mesh(geoPlanche[j], [lambert(bg), lambert(bg), lambert(bg), lambert(bg), matPlanche, matPlanche]); panel.position.y = 4; bb.add(panel);
       [-5, 5].forEach((xx) => { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 4, 6), lambert("#666")); post.position.set(xx, 2, 0); bb.add(post); });
       bb.position.set(x, y, z); bb.rotation.y = Math.atan2(nx[i], nz[i]) + (sd > 0 ? Math.PI : 0); group.add(bb); k++;
     }
@@ -1177,14 +1172,14 @@ function decorate(def, group, T) {
     }
   }
   if (def.id === "plage" || def.id === "port" || def.id === "mont") {
-    const gullTex = canvasTex(64, 32, (g) => { g.strokeStyle = "#ffffff"; g.lineWidth = 5; g.lineCap = "round"; g.beginPath(); g.moveTo(4, 12); g.quadraticCurveTo(18, 2, 32, 16); g.quadraticCurveTo(46, 2, 60, 12); g.stroke(); });
-    const gm = new THREE.SpriteMaterial({ map: gullTex, transparent: true, depthWrite: false });
-    for (let k = 0; k < 14; k++) { const sp = new THREE.Sprite(gm); sp.scale.set(4, 2, 1); group.add(sp); const r0 = 30 + R() * maxR, y0 = maxY + 15 + R() * 30, w0 = 0.15 + R() * 0.2, p0 = R() * 6; anim.push((t) => { sp.position.set(Math.cos(t * w0 + p0) * r0, y0 + Math.sin(t * 2 + k) * 2, Math.sin(t * w0 + p0) * r0); sp.scale.y = 2 * (0.6 + 0.4 * Math.abs(Math.sin(t * 6 + k))); }); }
+    // mouettes : un seul maillage pour toutes, ailes en « V » qui battent
+    const aile = new THREE.BufferGeometry(); aile.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0.5, 0, 0, -0.5, 2, 0.55, -0.35, 0, 0, 0.5, 0, 0, -0.5, -2, 0.55, -0.35], 3)); aile.setIndex([0, 1, 2, 3, 5, 4]); aile.computeVertexNormals();
+    const vol = new THREE.InstancedMesh(aile, new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: new THREE.Color("#777f88"), side: THREE.DoubleSide }), 14); vol.frustumCulled = false; vol.userData.sansOmbre = true; group.add(vol);
+    const vols = Array.from({ length: 14 }, () => [30 + R() * maxR, maxY + 15 + R() * 30, 0.15 + R() * 0.2, R() * 6]);
+    anim.push((t) => { vols.forEach(([r0, y0, w0, p0], k) => { const a = t * w0 + p0; P.set(Math.cos(a) * r0, y0 + Math.sin(t * 2 + k) * 2, Math.sin(a) * r0); E.set(0, -a + Math.PI, 0.25); Q.setFromEuler(E); S.set(1.3, 1.6 * Math.sin(t * 7 + k * 1.3) + 0.3, 1.3); M.compose(P, Q, S); vol.setMatrixAt(k, M); }); vol.instanceMatrix.needsUpdate = true; });
   }
   if (def.deco === "celeste") {
-    const n = 4000, arr = [];
-    for (let i = 0; i < n; i++) { const a = R() * 6.28, b = R() * 3.14, d = 700 + R() * 500; arr.push(Math.cos(a) * Math.sin(b) * d, Math.cos(b) * d, Math.sin(a) * Math.sin(b) * d); }
-    group.add(new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(arr, 3)), new THREE.PointsMaterial({ color: "#ffffff", size: 2, sizeAttenuation: false })));
+    for (let i = 0; i < 4000 * 3; i++) R(); // (étoiles : dessinées par le ciel, rendu.js)
     const planets = [["#ff7eb3", 60, 0.3], ["#7ae7ff", 40, 2.2], ["#ffd166", 90, 4.1], ["#b388ff", 30, 5.2]];
     planets.forEach(([c, r, a], n) => {
       const p = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshLambertMaterial({ color: c, emissive: new THREE.Color(c).multiplyScalar(0.35) }));

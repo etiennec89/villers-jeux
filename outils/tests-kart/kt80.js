@@ -1,14 +1,16 @@
 // Pilotes-testeurs « géomètres » : on longe chaque piste mètre par mètre, sur 5 couloirs (bords, mi-route, centre),
 // et on cherche : décor dans le passage du kart, mur en travers, terrain qui recouvre la route hors tunnel, plafond trop bas.
-const { chromium } = require('playwright');
+const { chromium } = require('./navigateur.js');
+const DECOUPE = require('./decoupe.js');
 const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null;
-(async () => { const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+(async () => { const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 320, height: 200 } })).newPage(); p.on('pageerror', e => console.log('ERR', e.message));
-  await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800); await p.evaluate(() => { VK_want(1); VK_kb(); });
+  await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800); await p.evaluate(() => { window.VK_sansFusion = true; VK_want(1); VK_kb(); }); // décor non regroupé : on retrouve chaque pièce par son nom
+  await p.evaluate(DECOUPE);
   const nT = await p.evaluate(async () => (await import('./tracks.js')).TRACKS.length);
   for (let ti = 0; ti < nT; ti++) { if (only && !only.includes(ti)) continue;
     const r = await p.evaluate((ti) => { VK.track = ti; VK_start(true); const T = VK.T, THREE = VK_THREE, rc = new THREE.Raycaster(); T.group.updateMatrixWorld(true);
-      const targets = []; T.group.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o.visible) targets.push(o); });
+      let targets = []; T.group.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o.visible) targets.push(o); }); targets = VK_decoupe(targets);
       const solid = targets.filter((o) => !o.userData.road && !o.material.transparent && !(o.geometry && o.geometry.type === 'PlaneGeometry' && !o.userData.terrain));
       const tunnelAt = (i) => (T.galeries ? T.galeries.tunnels.concat(T.galeries.salles) : []).some((g) => { const a = g.a, b = g.b; return a <= b ? i >= a - 3 && i <= b + 3 : i >= a - 3 || i <= b + 3; }) || (T.zones || []).some((z) => ['plongee', 'chateau', 'bateau'].includes(z[0]) && i >= z[1] - 3 && i <= z[2] + 3);
       const name = (o) => { let q = o, s = '#' + (o.material.color ? o.material.color.getHexString() : '') + ':' + (o.geometry.boundingSphere ? Math.round(o.geometry.boundingSphere.radius) : (o.geometry.computeBoundingSphere(), Math.round(o.geometry.boundingSphere.radius))) + ':'; while (q && q !== T.group) { if (q.name) { s = q.name; break; } q = q.parent; } return (s || o.geometry.type) + (o.userData.terrain ? '[terrain]' : '') + (o.userData.tunnel ? '[tunnel]' : ''); };

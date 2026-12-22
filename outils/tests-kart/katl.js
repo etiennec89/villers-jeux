@@ -1,5 +1,5 @@
-const { chromium } = require('playwright');
-(async () => { const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const { chromium } = require('./navigateur.js');
+(async () => { const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); const errs = [];
   const tv = await ctx.newPage(); tv.on('pageerror', e => errs.push('TV ' + e.message));
   await tv.goto('http://localhost:8765/atelier/'); await tv.waitForTimeout(2500);

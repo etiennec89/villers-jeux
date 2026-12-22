@@ -1,7 +1,7 @@
 // tests d'incohérence : décors (flottants, enterrés, chevauchements, dans l'eau, sur la route) + logique de course
-const { chromium } = require('playwright');
+const { chromium } = require('./navigateur.js');
 (async () => {
-  const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   p.on('pageerror', e => console.log('ERR', e.message));
   await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800);

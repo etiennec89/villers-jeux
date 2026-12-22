@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#fbf4e4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>L'Atelier de Villers</title>
-<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Patrick+Hand&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Patrick+Hand&family=Nunito:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root { --ink:#2b2140; --paper:#fbf4e4; --red:#ef476f; --yel:#ffd166; --grn:#06d6a0; --blu:#118ab2; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -16,49 +16,63 @@ html,body { margin:0; height:100%; font-family:"Nunito",system-ui,sans-serif; co
 #app { position:fixed; inset:0; overflow-y:auto; display:flex; flex-direction:column; padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom)); }
 .center { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:12px; }
 .logo { font-size:34px; transform:rotate(-2deg); -webkit-text-stroke:2px var(--ink); paint-order:stroke fill; text-shadow:0 4px 0 var(--ink); color:var(--yel); }
-.btn { font-family:"Luckiest Guy"; font-size:22px; border:3px solid var(--ink); border-radius:16px; padding:10px 20px; background:var(--yel); color:var(--ink); box-shadow:4px 4px 0 var(--ink); }
+.btn { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:22px; border:3px solid var(--ink); border-radius:16px; padding:10px 20px; background:var(--yel); color:var(--ink); box-shadow:4px 4px 0 var(--ink); }
 .btn:active { transform:translate(2px,2px); box-shadow:2px 2px 0 var(--ink); }
 .btn.go { background:var(--grn); }
-.btn.sm { font-size:15px; padding:6px 12px; }
+.btn.sm { font-size:17px; padding:10px 16px; min-height:48px; }
 .btn:disabled { opacity:.5; }
-input.txt { font-family:"Patrick Hand"; font-size:26px; width:min(90vw,420px); text-align:center; border:3px solid var(--ink); border-radius:14px; padding:8px; background:#fff; }
-.grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; overflow:auto; padding:4px 2px 10px; }
-.pc { background:#fff; border:3px solid var(--ink); border-radius:14px; padding:2px 2px 4px; font-family:"Patrick Hand"; font-size:16px; display:flex; flex-direction:column; align-items:center; box-shadow:3px 3px 0 var(--ink); color:var(--ink); }
+input.txt { font-family:"Patrick Hand","Comic Sans MS",cursive; font-size:26px; width:min(90vw,420px); text-align:center; border:3px solid var(--ink); border-radius:14px; padding:8px; background:#fff; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(82px,1fr)); gap:8px; overflow:auto; padding:4px 2px 10px; }
+.pc { background:#fff; border:3px solid var(--ink); border-radius:14px; padding:2px 2px 4px; font-family:"Patrick Hand","Comic Sans MS",cursive; font-size:16px; display:flex; flex-direction:column; align-items:center; box-shadow:3px 3px 0 var(--ink); color:var(--ink); }
 .pc img { width:100%; height:64px; object-fit:contain; }
 .pc.tk { opacity:.3; }
 .pc .em { font-size:44px; line-height:64px; }
 .av img { height:26vh; }
 .av .em { font-size:20vh; }
-h1 { font-family:"Luckiest Guy"; font-size:26px; margin:4px 0; }
+h1 { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:26px; margin:4px 0; }
 /* dessin */
 .top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.top .w { font-family:"Luckiest Guy"; font-size:22px; line-height:1.1; flex:1; }
+.top .w { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:22px; line-height:1.1; flex:1; }
 .top .w small { display:block; font-family:"Nunito"; font-size:11px; opacity:.6; letter-spacing:0; }
-.top .t { font-family:"Luckiest Guy"; font-size:26px; min-width:70px; text-align:right; }
+.top .t { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:26px; min-width:70px; text-align:right; }
 .top .t.hot { color:var(--red); }
 .cw { flex:none; display:flex; justify-content:center; margin-top:8px; }
 canvas { background:#fff; border:3px solid var(--ink); border-radius:10px; touch-action:none; box-shadow:4px 4px 0 var(--ink); max-width:100%; }
 .tools { display:flex; gap:6px; justify-content:center; align-items:center; margin-top:8px; flex-wrap:wrap; }
-.tool { width:44px; height:44px; border-radius:12px; border:3px solid var(--ink); background:#fff; font-size:22px; display:flex; align-items:center; justify-content:center; }
+.tool { width:48px; height:48px; padding:0; border-radius:12px; border:3px solid var(--ink); background:#fff; font-size:23px; display:flex; align-items:center; justify-content:center; }
 .tool.on { background:var(--yel); transform:translateY(-2px); box-shadow:0 3px 0 var(--ink); }
-.sz { width:44px; height:44px; border-radius:12px; border:3px solid var(--ink); background:#fff; display:flex; align-items:center; justify-content:center; }
+.sz { width:48px; height:48px; padding:0; border-radius:12px; border:3px solid var(--ink); background:#fff; display:flex; align-items:center; justify-content:center; }
 .sz i { display:block; border-radius:50%; background:var(--ink); }
 .sz.on { background:var(--yel); }
-.pal { display:grid; grid-template-columns:repeat(11,1fr); gap:5px; margin-top:8px; }
-@media (min-aspect-ratio:1/1) { .pal { grid-template-columns:repeat(22,1fr); } }
-.pal button { aspect-ratio:1; border-radius:50%; border:2px solid #0003; }
-.pal button.on { outline:3px solid var(--ink); outline-offset:1px; transform:scale(1.1); }
+.pal { display:grid; grid-template-columns:repeat(8,1fr); gap:3px; margin-top:10px; justify-items:center; }
+.pal button { width:100%; max-width:48px; aspect-ratio:1; padding:0; border:0; background:none; } /* toute la case est tactile, la pastille est un peu plus petite */
+.pal button i { display:block; width:84%; height:84%; margin:8%; border-radius:50%; border:2px solid #0003; }
+.pal button.on i { outline:3px solid var(--ink); outline-offset:1px; }
+.des { flex:1; display:flex; flex-direction:column; min-height:0; }
+.des .bas { margin-top:12px; }
+.tools .rupt { flex-basis:100%; height:0; }
+@media (orientation:portrait) { .tools { gap:7px 9px; } }
+/* téléphone couché : la feuille prend toute la hauteur, les outils sont à droite */
+@media (orientation:landscape) {
+  .des { display:grid; grid-template-columns:auto minmax(262px,1fr); grid-template-rows:auto 1fr; gap:4px 16px; align-items:start; }
+  .des .cw { grid-column:1; grid-row:1 / 3; margin:0; } .des .top { grid-column:2; } .des .bas { grid-column:2; margin:0; }
+  .des .top .w { font-size:18px; } .des .top .t { font-size:22px; min-width:0; }
+  .des .tools { margin-top:2px; gap:0 4px; row-gap:4px; justify-content:flex-start; } .des .tool, .des .sz { width:46px; height:46px; }
+  .des .pal { margin-top:5px; gap:0; } .des .pal button { max-width:40px; } .des .send { margin-top:4px; } .des .send .btn { padding:6px; font-size:19px; min-height:44px; } .des .ok { font-size:14px; margin-top:2px; }
+}
 .send { margin-top:8px; display:flex; gap:8px; }
 .send .btn { flex:1; }
-.ok { font-family:"Patrick Hand"; font-size:15px; text-align:center; margin-top:4px; min-height:18px; }
+.ok { font-family:"Patrick Hand","Comic Sans MS",cursive; font-size:15px; text-align:center; margin-top:4px; min-height:18px; }
 /* vote */
-.notes { display:grid; grid-template-columns:repeat(11,1fr); gap:3px; width:100%; }
-.notes button { font-family:"Luckiest Guy"; font-size:min(5.6vw,26px); aspect-ratio:.7; border:3px solid var(--ink); border-radius:10px; background:#fff; color:var(--ink); padding:0; }
+.notes { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; width:min(100%,420px); }
+.notes button:first-child { grid-column:span 2; }
+@media (orientation:landscape) { .notes { grid-template-columns:repeat(11,1fr); gap:5px; width:100%; } .notes button:first-child { grid-column:auto; } }
+.notes button { font-family:"Luckiest Guy","Arial Black",Impact,sans-serif; font-size:30px; min-height:62px; border:3px solid var(--ink); border-radius:10px; background:#fff; color:var(--ink); padding:0; }
 .notes button.on { background:var(--grn); transform:translateY(-4px); box-shadow:0 4px 0 var(--ink); }
-.scale { display:flex; justify-content:space-between; width:100%; font-family:"Patrick Hand"; font-size:14px; opacity:.7; }
+.scale { display:flex; justify-content:space-between; width:100%; font-family:"Patrick Hand","Comic Sans MS",cursive; font-size:17px; opacity:.85; max-width:420px; }
 #toast { position:fixed; top:12px; left:50%; transform:translateX(-50%); background:var(--red); color:#fff; padding:8px 16px; border-radius:12px; font-weight:900; display:none; z-index:10; }
 .ideas { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:420px; }
-.ideas button { font-family:"Patrick Hand"; font-size:18px; border:2px solid var(--ink); border-radius:12px; background:#fff; padding:4px 10px; }
+.ideas button { font-family:"Patrick Hand","Comic Sans MS",cursive; font-size:20px; color:var(--ink); border:2px solid var(--ink); border-radius:12px; background:#fff; padding:6px 14px; min-height:48px; }
 
 * { touch-action:manipulation; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
 input, textarea { -webkit-user-select:text; user-select:text; font-size:max(16px,1em); }
@@ -97,7 +111,7 @@ function connect() {
         const prev = S.st; S.st = m; S.full = null;
         if (m.left != null) { S.endAt = Date.now() + m.left * 1000; }
         const sn = screenName();
-        if (!prev || prev.phase !== m.phase || sn !== S.screen || prev.vi !== m.vi || (prev.chooser && m.chooser && prev.chooser.ready !== m.chooser.ready) || prev.canNext !== m.canNext || prev.sent !== m.sent && sn !== "draw" || (sn === "lobby" && JSON.stringify(prev.taken) !== JSON.stringify(m.taken)) || (sn === "vote" && prev.my !== m.my && !S.voting)) {
+        if (!prev || prev.phase !== m.phase || sn !== S.screen || prev.vi !== m.vi || (prev.chooser && m.chooser && prev.chooser.ready !== m.chooser.ready) || prev.canNext !== m.canNext || prev.sent !== m.sent && sn !== "draw" || (sn === "pick" && !S.guest && JSON.stringify(prev.taken) !== JSON.stringify(m.taken)) || (sn === "vote" && prev.my !== m.my && !S.voting)) {
           if (prev && prev.phase !== m.phase) { if (m.phase === "draw") { resetCanvas(); vib([60, 40, 60]); } if (m.phase === "choose" && m.chooser && m.chooser.me) vib([100, 50, 100]); if (m.phase === "vote") vib(40); }
           render();
         } else updTimer();
@@ -129,14 +143,14 @@ function updTimer() {
 
 /* ---------- écrans ---------- */
 function render() {
-  const app = $("#app"), sn = screenName(); S.screen = sn;
+  const app = $("#app"), sn = screenName(), haut = S.screen === sn && $(".grid") ? $(".grid").scrollTop : 0; S.screen = sn; if (haut) requestAnimationFrame(() => { const g = $(".grid"); if (g) g.scrollTop = haut; }); // la liste reste où elle était
   if (sn !== "draw") detachCanvas();
   app.replaceChildren();
   const st = S.st;
   if (sn === "code") {
     let v = "";
     app.append(h("div", { class: "center" }, h("div", { class: "logo F" }, "L'Atelier de Villers"), h("p", null, "Entrez le code affiché sur l'écran :"),
-      h("input", { class: "txt", maxlength: "4", style: "text-transform:uppercase", oninput: (e) => { v = e.target.value.toUpperCase(); } }),
+      h("input", { class: "txt", maxlength: "4", style: "text-transform:uppercase", autocomplete: "off", autocapitalize: "characters", onkeydown: (e) => { if (e.key === "Enter") e.target.nextSibling.click(); }, oninput: (e) => { v = e.target.value.toUpperCase().trim(); } }),
       h("button", { class: "btn", onclick: () => { if (v.length === 4) location.search = "?r=" + v; } }, "Rejoindre"))); return;
   }
   if (sn === "full") { app.append(h("div", { class: "center" }, h("div", { class: "logo F" }, "L'Atelier"), h("p", { class: "H", style: "font-size:22px" }, S.full), h("button", { class: "btn", onclick: () => { S.full = null; link.rejoin(); render(); } }, "Réessayer"))); return; }
@@ -144,7 +158,7 @@ function render() {
   if (sn === "pick") {
     if (S.guest) {
       let v = S.guestName;
-      app.append(h("div", { class: "center" }, h("h1", null, "Ton prénom ?"), h("input", { class: "txt", maxlength: "14", value: v, oninput: (e) => { v = e.target.value; } }),
+      app.append(h("div", { class: "center" }, h("h1", null, "Ton prénom ?"), h("input", { class: "txt", maxlength: "14", value: v, onkeydown: (e) => { if (e.key === "Enter") e.target.nextSibling.click(); }, oninput: (e) => { v = e.target.value; } }),
         h("button", { class: "btn go", onclick: () => { v = v.trim(); if (!v) return; S.guestName = v; localStorage.setItem("at_guest", v); link.send({ t: "id", guest: v }, true); } }, "Valider"),
         h("button", { class: "btn sm", onclick: () => { S.guest = false; render(); } }, "← Retour")));
       return;
@@ -157,7 +171,8 @@ function render() {
   }
   const me = st.me, myAv = () => me.char ? h("img", { src: "persos/" + me.char + ".webp" }) : h("span", { class: "em" }, me.em || "🙂");
   if (sn === "lobby") {
-    app.append(h("div", { class: "center" }, h("div", { class: "av" }, myAv()), h("h1", null, me.name), h("p", { class: "H", style: "font-size:22px" }, "Tu es dans la salle d'attente 🎨", h("br"), "La partie démarre depuis l'écran."),
+    app.append(h("div", { class: "center" }, h("div", { class: "av" }, myAv()), h("h1", null, me.name), h("p", { class: "H", style: "font-size:22px" }, "Tu es dans la salle d'attente 🎨", h("br"), st.canNext ? "Tout le monde est là ?" : "La partie va bientôt commencer."),
+      st.canNext ? h("button", { class: "btn go", onclick: () => { vib(30); link.send({ t: "next" }, true); } }, "Démarrer la partie ✏️") : null,
       h("button", { class: "btn sm", onclick: () => link.send({ t: "id" }, true) }, "Changer de personnage"))); return;
   }
   if (sn === "chooseWait") {
@@ -173,7 +188,7 @@ function render() {
     app.append(h("div", { class: "center" }, h("h1", null, "C'est toi qui choisis ! 🎉"), h("p", { class: "H", style: "font-size:20px;margin:0" }, "Écris le mot (ou l'expression) que tout le monde va dessiner :"),
       inp, h("div", { class: "ideas" }, S.ideas.map((w) => h("button", { onclick: () => { S.word = w; inp.value = w; vib(10); } }, w)), h("button", { onclick: () => { S.ideas = shuffleN(window.MOTS, 4); render(); } }, "🎲 Autres idées")),
       h("button", { class: "btn go", onclick: () => { const w = S.word.trim(); if (!w) return toast("Écris un mot !"); link.send({ t: "word", w }, true); vib(30); S.word = ""; S.ideas = []; } }, "Valider le mot"),
-      h("p", { style: "font-size:13px;opacity:.6" }, "Toi aussi, tu le dessineras ensuite."))); return;
+      h("p", { style: "font-size:16px;opacity:.8" }, "Toi aussi, tu le dessineras ensuite."))); return;
   }
   if (sn === "draw") { app.append(drawScreen()); return; }
   if (sn === "vote") {
@@ -186,12 +201,13 @@ function render() {
   }
   // regarder l'écran (podium, classement)
   app.append(h("div", { class: "center" }, h("div", { style: "font-size:64px" }, st.phase === "end" ? "🏆" : "👀"), h("h1", null, st.phase === "podium" ? "Le podium arrive…" : st.phase === "end" ? "Fin de la partie !" : "Classement général"),
-    st.score != null ? h("p", { class: "H", style: "font-size:22px;margin:0" }, "Ton dessin : " + st.score.toFixed(1) + " / 10" + (st.rank ? " (" + st.rank + (st.rank === 1 ? "er" : "e") + ")" : "")) : null,
-    st.grank ? h("p", { class: "H", style: "font-size:22px;margin:0" }, "Au général : " + st.grank + (st.grank === 1 ? "er" : "e") + " · " + st.total + " pts") : null,
-    st.canNext ? h("p", { class: "H", style: "font-size:18px;margin:14px 0 4px" }, "C'est toi qui as donné le mot : à toi de lancer la suite !") : null,
-    st.canNext ? h("button", { class: "btn go", onclick: () => { vib(30); link.send({ t: "next" }, true); } }, st.phase === "podium" ? "Classement général ▶" : "Manche suivante ▶") : null,
+    st.score != null ? h("p", { class: "H", style: "font-size:22px;margin:0" }, "Ton dessin : " + note(st.score) + " / 10" + (st.rank ? " (" + st.rank + (st.rank === 1 ? "er" : "e") + ")" : "")) : null,
+    st.grank ? h("p", { class: "H", style: "font-size:22px;margin:0" }, "Au général : " + st.grank + (st.grank === 1 ? "er" : "e") + " · " + note(st.total) + " pts") : null,
+    st.canNext ? h("p", { class: "H", style: "font-size:20px;margin:14px 0 4px" }, st.phase === "end" ? "On remet ça ?" : st.donneur ? "C'est toi qui as donné le mot : à toi de lancer la suite !" : "À toi de lancer la suite !") : null,
+    st.canNext ? h("button", { class: "btn go", onclick: () => { vib(30); link.send({ t: "next" }, true); } }, st.phase === "podium" ? "Classement général ▶" : st.phase === "end" ? "Nouvelle partie" : "Manche suivante ▶") : null,
     st.canNext ? null : h("p", null, "Regarde l'écran !")));
 }
+const note = (x) => (Math.round(x * 10) / 10).toFixed(1).replace(".", ",").replace(",0", "");
 function shuffleN(a, n) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b.slice(0, n); }
 
 /* ---------- dessin ---------- */
@@ -219,7 +235,7 @@ function down(e) {
 }
 function move(e) {
   if (!D.drawing) return; e.preventDefault();
-  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  const fins = e.getCoalescedEvents ? e.getCoalescedEvents() : [], evs = fins.length ? fins : [e]; // (liste vide sur certains téléphones)
   const c = D.ctx;
   evs.forEach((ev) => { const p = pt(ev); const mid = [(D.last[0] + p[0]) / 2, (D.last[1] + p[1]) / 2];
     c.beginPath(); c.moveTo(D.mid[0], D.mid[1]); c.quadraticCurveTo(D.last[0], D.last[1], mid[0], mid[1]); c.stroke(); D.mid = mid; D.last = p; });
@@ -256,28 +272,30 @@ function sendDrawing() {
   if (!D.cv || !link) return; const v = D.ver;
   link.send({ t: "draw", img: exportImg() }, true); D.sentVer = v; vib(30); updSent();
 }
-function autoSend() { if (D.cv && D.sentVer !== D.ver) setTimeout(sendDrawing, Math.random() * 1500); }
+// page rechargée après un envoi : la feuille est blanche, on ne remplace pas le dessin déjà reçu
+function autoSend() { if (D.cv && D.sentVer !== D.ver && !(D.ver === 0 && S.st && S.st.sent)) setTimeout(sendDrawing, Math.random() * 1500); }
 function updSent() {
   const o = $("#okmsg"), b = $("#sendb"); if (!o || !b) return;
   const st = S.st, recv = st && st.sent;
   if (st && st.phase === "collect") { o.textContent = recv ? "✅ Dessin reçu par l'écran !" : "Envoi de ton dessin…"; b.disabled = true; return; }
+  if (D.ver === 0 && recv) { o.textContent = "✅ Ton dessin est déjà envoyé. Si tu redessines, il sera remplacé."; b.textContent = "Envoyé ✓"; b.disabled = true; return; }
   if (D.sentVer === D.ver && D.sentVer >= 0) { o.textContent = recv ? "✅ Envoyé ! Tu peux encore retoucher jusqu'à la fin." : "Envoi…"; b.textContent = "Envoyé ✓"; b.disabled = true; }
   else { o.textContent = D.sentVer >= 0 ? "Tu as retouché : renvoie ta nouvelle version." : "Il sera envoyé tout seul à la fin du temps."; b.textContent = D.sentVer >= 0 ? "Renvoyer" : "J'ai fini !"; b.disabled = false; }
 }
 function drawScreen() {
   if (!D.cv) makeCanvas();
-  const st = S.st, wrap = h("div", { style: "flex:1;display:flex;flex-direction:column;min-height:0" });
+  const st = S.st, wrap = h("div", { class: "des" }), bas = h("div", { class: "bas" });
   wrap.append(h("div", { class: "top" }, h("div", { class: "w" }, h("small", null, "MANCHE " + st.round + " · DESSINE :"), (st.word || "").toUpperCase()), h("div", { class: "t", id: "tm" }, "")));
-  const cw = h("div", { class: "cw" }); wrap.append(cw); cw.append(D.cv);
-  const fit = () => { const W = cw.clientWidth, Hh = innerHeight * (innerWidth > innerHeight ? 0.62 : 0.56); let w = W, hh = W * 0.75; if (hh > Hh) { hh = Hh; w = Hh / 0.75; } D.cv.style.width = w + "px"; D.cv.style.height = hh + "px"; };
+  const cw = h("div", { class: "cw" }); wrap.append(cw, bas); cw.append(D.cv);
+  const fit = () => { if (S.screen !== "draw") return; const couche = innerWidth > innerHeight, W = couche ? innerWidth - 310 : cw.clientWidth - 6, Hh = couche ? innerHeight - 26 : innerHeight * 0.56; let w = W, hh = W * 0.75; if (hh > Hh) { hh = Hh; w = Hh / 0.75; } D.cv.style.width = w + "px"; D.cv.style.height = hh + "px"; };
   requestAnimationFrame(fit); window.onresize = fit;
   const tool = (id, ico) => h("button", { class: "tool" + (D.tool === id ? " on" : ""), onclick: () => { D.tool = id; render(); } }, ico);
-  wrap.append(h("div", { class: "tools" }, tool("brush", "✏️"), tool("fill", "🪣"), tool("eraser", "🧽"),
-    SIZES.map((s) => h("button", { class: "sz" + (D.size === s ? " on" : ""), onclick: () => { D.size = s; if (D.tool === "fill") D.tool = "brush"; render(); } }, h("i", { style: "width:" + Math.max(4, s * 0.7) + "px;height:" + Math.max(4, s * 0.7) + "px" }))),
+  bas.append(h("div", { class: "tools" }, tool("brush", "✏️"), tool("fill", "🪣"), tool("eraser", "🧽"), h("span", { class: "rupt", style: "order:1" }),
+    SIZES.map((s) => h("button", { class: "sz" + (D.size === s ? " on" : ""), style: "order:1", onclick: () => { D.size = s; if (D.tool === "fill") D.tool = "brush"; render(); } }, h("i", { style: "width:" + Math.max(4, s * 0.7) + "px;height:" + Math.max(4, s * 0.7) + "px" }))),
     h("button", { class: "tool", onclick: () => { const u = D.undo.pop(); if (u) { D.ctx.putImageData(u, 0, 0); changed(); } } }, "↩️"),
     h("button", { class: "tool", onclick: () => { if (confirm("Tout effacer ?")) { snap(); D.ctx.fillStyle = "#fff"; D.ctx.fillRect(0, 0, CW, CH); changed(); } } }, "🗑️")));
-  wrap.append(h("div", { class: "pal" }, COLORS.map((c) => h("button", { class: D.color === c && D.tool !== "eraser" ? "on" : "", style: "background:" + c, onclick: () => { D.color = c; if (D.tool === "eraser") D.tool = "brush"; render(); } }))));
-  wrap.append(h("div", { class: "send" }, h("button", { class: "btn go", id: "sendb", onclick: sendDrawing }, "J'ai fini !")), h("div", { class: "ok", id: "okmsg" }));
+  bas.append(h("div", { class: "pal" }, COLORS.map((c) => h("button", { class: D.color === c && D.tool !== "eraser" ? "on" : "", "aria-label": "Couleur " + c, onclick: () => { D.color = c; if (D.tool === "eraser") D.tool = "brush"; render(); } }, h("i", { style: "background:" + c })))));
+  bas.append(h("div", { class: "send" }, h("button", { class: "btn go", id: "sendb", onclick: sendDrawing }, "J'ai fini !")), h("div", { class: "ok", id: "okmsg" }));
   setTimeout(() => { updTimer(); updSent(); }, 0);
   return wrap;
 }

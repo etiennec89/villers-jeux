@@ -1,6 +1,6 @@
-const { chromium } = require('playwright');
+const { chromium } = require('./navigateur.js');
 (async () => {
-  const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--autoplay-policy=no-user-gesture-required','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
   const host = await ctx.newPage(); host.on('pageerror', e => console.log('HOST ERR', e.message));
   await host.goto('http://localhost:8770/index.html'); await host.waitForTimeout(800);
@@ -24,7 +24,7 @@ const { chromium } = require('playwright');
   await ph[0].click('.tc >> nth=4'); await ph[0].waitForTimeout(400); await ph[0].click('.grow:has-text("Bots") button >> nth=2'); await ph[0].waitForTimeout(400); await ph[0].click('.grow:has-text("Musique") button >> nth=1'); await host.waitForTimeout(900);
   console.log('track/opt', await host.evaluate(() => JSON.stringify([VK.track, VK.opt.bots, Sound.getMusicVol()])));
   await host.screenshot({ path: '/tmp/f_sel.png' }); await ph[0].screenshot({ path: '/tmp/f_psel.png' }); await ph[1].screenshot({ path: '/tmp/f_psel2.png' });
-  await ph[0].click('text=C\'EST PARTI'); await host.waitForTimeout(2500);
+  await ph[0].click('text=C\'EST PARTI'); await host.bringToFront(); await host.waitForTimeout(2500);
   console.log('phase', await host.evaluate(() => VK.phase), 'cfgs', await host.evaluate(() => JSON.stringify(VK.karts.filter(k => k.human >= 0).map(k => k.char))));
   await host.evaluate(() => VK_sim(0.2)); await ph[0].waitForTimeout(800);
   const box = await ph[0].locator('#A').boundingBox(); await ph[0].mouse.move(box.x + box.width / 2, box.y + box.height / 2); await ph[0].mouse.down(); await host.waitForTimeout(600);

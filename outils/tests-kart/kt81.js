@@ -1,9 +1,9 @@
 // Pilotes-testeurs conducteurs : 8 karts, chacun bloqué sur un couloir (bord gauche … bord droit), sans objets,
 // font un tour complet de chaque piste. On relève : arrêts (bloqué), murs, chutes, sorties de route, sauts anormaux,
 // vitesse qui chute en anti-gravité, NaN.
-const { chromium } = require('playwright');
+const { chromium } = require('./navigateur.js');
 const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null;
-(async () => { const b = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+(async () => { const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 320, height: 200 } })).newPage(); p.on('pageerror', e => console.log('ERR', e.message));
   await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800); await p.evaluate(() => { VK_want(1); VK_kb(); });
   for (let ti = 0; ti < 12; ti++) { if (only && !only.includes(ti)) continue;

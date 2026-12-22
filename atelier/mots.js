@@ -10,4 +10,12 @@ window.MOTS = ["Vache noire", "Dinosaure", "Mouette", "Phare", "Cabine de plage"
   "Micro", "Casque", "Lunettes de soleil", "Chapeau", "Cravate", "Chaussette", "Parapente", "Plongée", "Ski", "Tennis", "Football", "Pétanque",
   "Échecs", "Puzzle", "Bougie", "Lampe magique", "Trésor", "Carte au trésor", "Boussole", "Lettre", "Enveloppe", "Bague", "Couronne", "Château fort",
   "Cabane dans les arbres", "Tente", "Feu de camp", "Hamac", "Brosse à dents", "Baignoire", "Machine à laver", "Aspirateur", "Réveil", "Télécommande",
-  "Selfie", "Embouteillage", "Lundi matin", "Gueule de bois", "Coup de soleil", "Mariage", "Lune de miel", "Bébé", "Grand-mère", "Père Noël", "Lapin de Pâques"];
+  "Selfie", "Embouteillage", "Lundi matin", "Gueule de bois", "Coup de soleil", "Mariage", "Lune de miel", "Bébé", "Grand-mère", "Père Noël", "Lapin de Pâques",
+  // la mer, la Normandie, la fête
+  "Marée basse", "Épuisette", "Bigorneau", "Moule-frites", "Étoile de mer", "Méduse", "Homard", "Hippocampe", "Bernard-l'ermite", "Bouée canard",
+  "Planche à voile", "Char à voile", "Paddle", "Maître-nageur", "Parasol qui s'envole", "Serviette de plage", "Tongs", "Seau et pelle", "Cerf-volant", "Bouteille à la mer",
+  "Ancre", "Voilier", "Chalutier", "Marin en ciré jaune", "Sardine", "Tempête", "Digue", "Falaise", "Ammonite", "Sirène",
+  "Vache qui broute", "Tarte aux pommes", "Pommier", "Maison à colombages", "Manoir hanté", "Drakkar", "Viking", "Tapisserie", "Débarquement de mouettes", "Beurre salé",
+  "Teurgoule", "Botte de foin", "Pressoir à cidre", "Marché du dimanche", "Averse sur la plage", "Bottes de pluie", "Pull marin", "Piste de danse", "Boule à facettes", "Karaoké",
+  "Guirlande lumineuse", "Pièce montée", "Bouquet de fleurs", "Lancer de riz", "Coupe de champagne", "Discours trop long", "Photo de groupe", "Chenille qui redémarre", "Tonton qui danse", "Confettis",
+  "Cotillons", "Déguisement raté"];
