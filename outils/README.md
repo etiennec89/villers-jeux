@@ -1,10 +1,29 @@
-# Outils (pilotes 3D, tests du kart, maquettes)
+# Outils (personnages, décors, tests du kart, maquettes)
 
-Ces scripts viennent de l'environnement cloud où ils ont été écrits : beaucoup de chemins sont en dur (`/home/claude/...`, `/tmp/...`, ports 8765/8770/8780). Sur un autre ordinateur, il faut les adapter avant de les lancer (Claude Code peut le faire).
+| Dossier | Sert à | Il faut |
+|---|---|---|
+| `tests-kart/` | tester le kart et l'Atelier | Node et Chrome, rien à installer |
+| `avatars/` | fabriquer les nouveaux personnages et leurs portraits | Blender, Node et Chrome |
+| `ville/` | fabriquer les décors de Villers et l'église | Blender |
+| `pilotes/` | fabriquer un ancien modèle à partir d'une photo | Blender, Python, playwright |
+| `maquettes/` | essais de style | playwright pour les captures |
 
-Dépendances : Node + `npm i playwright` (Chrome sans interface ; variable `CHROME` pour donner le chemin de Chrome si besoin), Python 3 avec numpy, Pillow, opencv ; **Blender 4+** (gratuit) pour les pilotes ; `npx @gltf-transform/cli` pour la compression.
+Les scripts de `pilotes/` et de `maquettes/` viennent de l'environnement cloud où ils ont été écrits : beaucoup de chemins sont en dur (`/home/claude/...`, `/tmp/...`), à adapter avant de les lancer.
 
-## `pilotes/` : fabriquer un pilote 3D à partir d'une photo
+## `avatars/` : les nouveaux personnages
+
+- Un ami = une fiche dans `commun/avatars/fiches.js` (cheveux, tenue, lunettes, objet). La modifier suffit, aucun modèle à refaire.
+- Portraits : `GPU=1 node outils/avatars/planche.mjs portraits`. Portraits des anciens modèles : même commande avec `portraits-anciens`.
+- Nouvelles pièces (une coiffure, un accessoire) : `fabrique.py`, `pieces.py`, `corps.py` et `tetes.py`, dans Blender, écrivent `commun/avatars/pieces.glb`.
+
+## `ville/` : les décors
+
+- `decors_*.py` (maisons, commerces, plage, nature…) et `monuments_*.py` (église dehors et dedans, mairie, fête…) fabriquent les `.glb` de `commun/modeles/`. L'usage est en tête de chaque script.
+- Le catalogue à utiliser dans les jeux est `commun/modeles/catalogue.js`.
+
+## `pilotes/` : fabriquer un ancien modèle à partir d'une photo
+
+Il faut Python 3 avec numpy, Pillow et opencv, **Blender 4+** (gratuit), `npm i playwright` et `npx @gltf-transform/cli`.
 
 1. **Portrait** : `portraits.py <repères.json> "<image source avec {}>" source=id ...` détoure un buste 622×680 dans `kart/persos/<id>.webp` (à partir d'une image pleine pied et des repères du visage).
 2. **Repères du visage** : `fm.html` (MediaPipe Face Mesh, 478 points) ouvert par `kfm.js "?dir=...&ext=...&ids=..." sortie.json` dans Chrome sans interface. Les fichiers MediaPipe ne sont pas dans le dépôt : `npm i @mediapipe/face_mesh` et copier le dossier à côté de `fm.html` sous le nom `fm/`. Les repères des portraits sont fusionnés dans `landmarks.json`.
@@ -16,10 +35,14 @@ Astuce couleurs de cheveux : le script éclaircit la couleur (×1,3). Pour un bl
 
 ## `tests-kart/`
 
+`node outils/tests-kart/<test>.js`, avec `GPU=1` devant pour la vraie carte graphique. Chaque test lance son serveur et son Chrome, sans jamais utiliser Supabase. `SORTIE=<dossier>` choisit où vont les captures, `RACINE=<dossier>` teste une autre copie du site.
+
 - `kquick.sh id1,id2,…` : tests rapides en parallèle (`kq_phone.js` manette + course, `kmine.js` pilotes en jeu caméra rapprochée, `kstand.js` Boum debout/marche, `katl.js` atelier, `npm test` de Boum).
 - `kturn.js` (rotation 8 angles), `kclose.js` (gros plans de la tête), `kgal.js` (galerie).
 - Tests complets : `kt52` caméra, `kt58` incohérences, `kt80` balayage géométrique, `kt81` pilotes par voie, `kt2` courses, `kt65` tenue/volume, `kshot` captures (`AER=1` vue aérienne), `kperf` coût d'une image.
-- `srv.sh` lançait les serveurs locaux (copie du kart avec config vide sur 8770).
+- `moments.mjs 0:1:course,9:1:derapage` : captures de moments choisis (circuit:joueurs:moment).
+- `mesures.mjs` : dépassements, écarts et durée des courses, au hasard fixé. `fluidite.mjs` : temps d'une image à 1, 2 et 4 joueurs.
+- `outil.mjs` et `navigateur.js` : la partie commune aux tests.
 
 ## `maquettes/`
 

@@ -24,20 +24,25 @@ Des clins d'œil privés (fête, mariage) sont cachés dans les jeux. **Prénoms
 | Dossier | Rôle |
 |---|---|
 | `commun/net2.js` | réseau : `Net2Hub` (télé), `Net2Link` (téléphone) ; transport serveur local, Supabase ou BroadcastChannel |
-| `commun/salon.js` | un seul scan pour la soirée ; tables `PAGES` et `ECRANS` |
+| `index.html`, `accueil/` | le menu ; `accueil/jeux.js` est la **seule liste des jeux** (nom, joueurs, lieu de la ville, `pret`) |
+| `commun/salon.js` | un seul scan pour la soirée ; tables `PAGES` et `ECRANS` ; télécommande du menu ; la télé envoie son choix de visages aux téléphones |
 | `commun/menu.js` | bouton « Menu des jeux » sur la télé ; le jeu définit `window.VILLERS_ETAT` |
 | `commun/partie.js` | kit **télé** : salle d'attente, joueurs, reconnexion, bots |
 | `commun/manette-kit.js` | kit **téléphone** : code, choix du personnage, reconnexion, affichage des vues, stick |
 | `commun/style.css` | charte graphique commune |
 | `commun/qr.js` | QR code dessiné sur place, sans Internet |
+| `commun/horloge.js` | date des appuis et arbitre des buzzers, juste malgré le retard du réseau |
 | `commun/amis.js` | la liste des amis (id, nom, portrait) |
+| `commun/avatars/` | personnages 3D simplifiés (`avatar.js`, une fiche par ami dans `fiches.js`), portraits, choix nouveaux ou anciens visages (`choix.js`), créateur d'avatar (`createur.html`) |
 | `commun/mariage.js` | clins d'œil privés : lit les valeurs fournies par le `.env`, calcule le compte à rebours ; neutre sans elles |
 | `commun/modeles/` | décors 3D `.glb` (Blender) ; `commun/modeles/catalogue.js` les liste et les charge |
 | `outils/ville/` | scripts Blender qui fabriquent ces décors |
 | `serveur/` | serveur local (Node, sans dépendance) et partage Wi-Fi |
-| `villers/` | la ville en 3D, la balade, la chasse au trésor |
-| `kart/`, `boum/`, `atelier/` | jeux existants |
-| `probable/`, `imposteur/`, `plage/`, `maries/`, `petanque/` | nouveaux jeux |
+| `villers/` | la ville en 3D (`monde.js`, `plan.js`), la balade à plusieurs, la chasse au trésor et son atelier (`editeur.html`, `feuille.html`) |
+| `kart/`, `boum/`, `atelier/` | jeux d'origine, avec leur propre salle d'attente |
+| `bagarre/`, `quiz/`, `probable/`, `musique/`, `imposteur/`, `menteurs/`, `petanque/`, `creperie/`, `plage/`, `maries/`, `ceremonie/` | jeux sur le kit commun |
+
+Personnages 3D dans un jeu : passer par `boum/persos.js` (corps animé) ou `commun/avatars/avatar.js`. Portraits : `portrait()` du kit. Les deux respectent le choix des visages, il n'y a rien à faire de plus.
 
 ## Contrat du kit (télé)
 
@@ -102,8 +107,9 @@ Une vue est un objet `{ type, ... }`. Le kit la redessine quand elle change, gar
 ## Ajouter un jeu
 
 1. Un dossier avec `index.html` (télé), `manette.html` (téléphone), `jeu.js`, `regles.js` (logique pure, sans DOM, testable) et `tests/` (`node --test`).
-2. L'ajouter dans `commun/salon.js` (`PAGES`, `ECRANS`), `manette.html` (`NOMS`) et la page d'accueil.
-3. Un test de bout en bout avec de vrais Chrome (`boum/outils/chrome.mjs`).
+2. L'ajouter dans `commun/salon.js` (`PAGES`, `ECRANS`), `manette.html` (`NOMS`) et `accueil/jeux.js`, avec une vignette 480 × 270 dans `accueil/vignettes/<jeu>.webp`. `pret: false` le cache du menu ; `?tout=1` montre tout.
+3. Pour l'ouvrir depuis la balade : un lieu dans `villers/plan.js` et une invitation dans `villers/jeux.js`.
+4. Un test de bout en bout avec de vrais Chrome (`boum/outils/chrome.mjs`), puis `node accueil/tournee.mjs`.
 
 ## Repère du Villers 3D
 
@@ -112,6 +118,16 @@ Origine = l'église Saint-Martin. `x` vers l'est, `z` vers le sud (la mer est ve
 Données de rues : © les contributeurs d'OpenStreetMap (ODbL), à créditer dans la page `villers/`.
 
 ## Tester
+
+| Quoi | Commande | Durée |
+|---|---|---|
+| Règles d'un jeu | `node --test <jeu>/tests/*.test.js` (`*.test.mjs` pour la crêperie et le serveur, `npm test` dans `boum/`) | quelques secondes |
+| Un jeu en entier, télé et téléphones simulés | `node <jeu>/tests/e2e.mjs` (`villers/tests/e2e-balade.mjs` pour la balade) | environ 1 min |
+| Le menu | `node accueil/essai.mjs` | 1 min |
+| **Tous les jeux à la suite, un téléphone suit la télé** | `node accueil/tournee.mjs [dossier] [jeu,jeu…]` | 1 min |
+| Le kart | voir `outils/README.md` | 1 à 3 min |
+
+Après un changement dans `commun/`, lancer la tournée : elle ouvre chaque jeu pour de vrai et signale la moindre erreur.
 
 - Sans dépendance : `node boum/outils/serveur.mjs <port> .` puis `boum/outils/capture.mjs` et `chrome.mjs`. Rendu logiciel par défaut (lent) ; `GPU=1` devant la commande utilise la vraie carte graphique, à préférer pour les captures 3D et pour juger la fluidité.
 - Un script de mesure ou de test vise une minute au plus ; ce qui est indépendant tourne en parallèle.

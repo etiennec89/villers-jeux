@@ -25,6 +25,7 @@ En cas de contradiction : la demande de la personne qui te parle, puis `CLAUDE.m
 ## Avant de rendre
 
 - Lancer les tests du dossier touché (`node --test <jeu>/tests/*.test.js`, `npm test` dans `boum/`), puis regarder de vraies captures : `GPU=1 node boum/outils/capture.mjs <adresse> <secondes> <sortie.png>`.
+- Après un changement dans `commun/`, `accueil/` ou `manette.html` : `GPU=1 node accueil/tournee.mjs`, qui ouvre tous les jeux à la suite.
 - Ajouter une ligne sous « En cours » dans `CHANGELOG.md`.
 - Dire franchement ce qui n'a pas été testé.
 - Pousser sur `main` publie le site : ne le faire que si la personne l'a demandé.

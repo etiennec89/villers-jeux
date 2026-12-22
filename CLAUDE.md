@@ -38,6 +38,7 @@ Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **À cha
 | `creperie/` | **Coup de feu à la crêperie** : cuisine à plusieurs, 8 services |
 | `petanque/` | **Pétanque sur la digue** : physique, robots, 3 terrains |
 | `menteurs/` | **Le Dico des menteurs** : 260 entrées |
+| `plage/` | **Les Jeux de la plage** : tournoi de 8 petites épreuves |
 | `serveur/` | Serveur local pour jouer sans Internet (`Lancer Villers Jeux.bat`) |
 | `commun/` | `net2.js` (réseau v2 : canal rapide « d » + canal fiable « c », préfixes `villerskart-` / `atelier-`), `menu.js` (bouton Menu des jeux) |
 | `outils/` | Outils de fabrication des pilotes 3D, tests du kart et maquettes : voir `outils/README.md` |
@@ -53,13 +54,16 @@ Liste des personnages, à garder dans le même ordre partout :
 4. `boum/amis.js` → `AMIS`, et `commun/amis.js` (même ordre, vérifié par `node --test commun/kit/tests/`)
 5. `kart/pilots.js` → ensemble `PILOTS` (sinon pas de modèle 3D, seulement le portrait)
 
+6. `commun/avatars/fiches.js` → la fiche du nouvel avatar, puis `GPU=1 node outils/avatars/planche.mjs portraits` pour son portrait
+
 Fichiers : `kart/persos/<id>.webp` (buste détouré 622×680), `atelier/persos/<id>.webp` (311×340), `kart/pilotes/<id>.glb` (modèle 3D compressé meshopt). Fabrication du modèle : `outils/pilotes/` (Blender + visage MediaPipe).
 
 35 personnages (Astrid … Christelle, plus Calvin le robot). César est un bébé (proportions de bébé, barboteuse jaune).
 
 ## Tester
 
-- Serveur local à la racine : `python -m http.server 8765` puis `http://localhost:8765` (avec une config vide pour le mode local).
+- Serveur local : `node serveur/serveur.mjs 8765` puis `http://localhost:8765` ; il remplace Supabase, aucune config à changer.
+- **Après tout changement dans `commun/`** : `node accueil/tournee.mjs` (chaque jeu s'ouvre, un téléphone suit). Tableau complet des tests dans `ARCHITECTURE.md`.
 - **Tests rapides** quand on ajoute seulement des personnages ou qu'on touche à la manette : `outils/tests-kart/kquick.sh id1,id2,...` (manette + course, pilotes en jeu, Boum debout/marche + `npm test`, atelier), en parallèle, ~1 min 30.
 - **Tests complets** seulement quand on touche aux circuits ou aux règles : caméra (`kt52`), incohérences (`kt58`), balayage géométrique (`kt80`), pilotes test par voie (`kt81`), durée des 12 courses (`kt2`), volume (`kt65`).
 - Crochets de test dans le jeu : `VK_want`, `VK_kb`, `VK_start`, `VK_sim(secondes)`, `VK.aerial` (caméra forcée), `VK_lanes`.

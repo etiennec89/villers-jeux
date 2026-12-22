@@ -9,6 +9,7 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 ## En cours (branche `contributions`, pas encore sur `main`)
 
 ### Nouveau
+- **Les Jeux de la plage** : un tournoi de huit épreuves (marée, course en sac, chars à voile, ricochets…) ; 1 à 20 joueurs et robots. *(Aurel, 22/12)*
 - **Balade à Villers** : la ville en 3D à plusieurs, à pied ou à vélo ; un vote ouvre le jeu de chaque lieu ; chasse au trésor (12 parcours, 40 énigmes), 30 ammonites cachées ; 1 à 16 joueurs. *(Aurel, 22/12)*
 - **Écrire sa propre chasse au trésor** : `villers/editeur.html` (étapes sur le plan, énigmes), puis plan et billets à imprimer. *(Aurel, 22/12)*
 - **Les Mariés** : un duo vedette répond en secret, les invités parient ; 120 questions, album et livre d'or en image ; 4 à 24 joueurs. *(Aurel, 22/12)*
@@ -29,15 +30,23 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Jouer sans Internet** : l'ordinateur sert les jeux aux téléphones du même Wi-Fi (`serveur/`, double-clic sur `Lancer Villers Jeux.bat`). *(Aurel, 22/12)*
 
 ### Mieux
+- **Kart, la course** : départ aux trois feux avec jauge, trois paliers de turbo en dérapage, figures sur les tremplins, objets originaux de la plage normande (camembert, boule de pétanque, mouette, mascaret…). *(Aurel, 22/12)*
+- **Kart, l'image** : karts arrondis, bords de piste garnis, podium, icônes redessinées sur la télé et le téléphone. *(Aurel, 22/12)*
+- **Bagarre des Cabines**, relue : un téléphone muet est remplacé par un robot, égalités départagées au plus sec, préparation lisible téléphone couché. *(Aurel, 22/12)*
 - **L'église Saint-Martin** refaite d'après de vraies photos, dehors (la grande tour carrée) et dedans. *(Aurel, 22/12)*
 - **Kart** : salle d'attente, choix du circuit et résultats refaits, décors allégés, ciel, ombres et eau, bouton « Commencer sans attendre ». *(Aurel, 22/12)*
 - **Atelier** : écrans agrandis, classement final, galerie des dessins, 62 mots de plus. *(Aurel, 22/12)*
 
 ### Corrigé
+- **Bagarre des Cabines** : coups échangés équitables, bouée qui ne dépose plus au-dessus de l'eau. *(Aurel, 22/12)*
+- **Grand Quiz** : buzzers justes après la mise en veille d'un téléphone, huit questions ou explications corrigées, textes longs jamais coupés. *(Aurel, 22/12)*
+- **Salles d'attente** : les réglages ne cachent plus le QR code. *(Aurel, 22/12)*
 - **Kart** : départ du chef, places jamais libérées, téléphone qui arrive en pleine course, robots qui changeaient pendant un Grand Prix. *(Aurel, 22/12)*
 - **Atelier** : un joueur parti ne bloque plus la partie. *(Aurel, 22/12)*
 
 ### Technique
+- Essai « tournée » (`accueil/tournee.mjs`) : ouvre tous les jeux, un téléphone suit la télé. *(Aurel, 22/12)*
+- `README.md`, `REPRISE.md`, `ARCHITECTURE.md` et `outils/README.md` remis à jour. *(Aurel, 22/12)*
 - Kit commun aux nouveaux jeux (`commun/partie.js`, `commun/manette-kit.js`), règles dans `ARCHITECTURE.md`, 83 décors 3D. *(Aurel, 22/12)*
 - QR code dessiné sur place : plus de service extérieur dans le kart, Boum et les nouveaux jeux. *(Aurel, 22/12)*
 - Fusion du travail d'Etienne : réseau v2 pour le kart et l'atelier, 12 pilotes, maquettes. *(Aurel, 22/12)*
