@@ -92,22 +92,24 @@ export function galeries(K) {
   const inst = (list, geo, mat) => { if (!list.length) return null; const im = new THREE.InstancedMesh(geo, mat, list.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
     list.forEach((q, k) => { E.set(q.rx || 0, q.ry || 0, q.rz || 0); Q.setFromEuler(E); M.compose(new THREE.Vector3(q.x, q.y, q.z), Q, new THREE.Vector3(q.sx || 1, q.sy || q.sx || 1, q.sz || q.sx || 1)); im.setMatrixAt(k, M); });
     im.instanceMatrix.needsUpdate = true; group.add(im); return im; };
-  const L = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {}));
+  const L = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c, emissive: new THREE.Color("#2e2820") }, o || {})); // le soleil n'entre pas : un peu de lumière propre pour tout ce qui est à l'intérieur
   const B = (c) => new THREE.MeshBasicMaterial({ color: c });
-  const GEO = { box: new THREE.BoxGeometry(1, 1, 1), sph: new THREE.SphereGeometry(1, 10, 8), cone: new THREE.ConeGeometry(1, 1, 7), cyl: new THREE.CylinderGeometry(1, 1, 1, 10), ico: new THREE.IcosahedronGeometry(1, 0) };
+  const GEO = { box: new THREE.BoxGeometry(1, 1, 1), sph: new THREE.SphereGeometry(1, 10, 8), cone: new THREE.ConeGeometry(1, 1, 7), cyl: new THREE.CylinderGeometry(1, 1, 1, 10), ico: new THREE.IcosahedronGeometry(1, 0), flaque: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2) }, FL = {};
+  const flaqueM = (c) => FL[c] || (FL[c] = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(0.42), map: tex("flaque", 64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "#fff"); r.addColorStop(0.5, "#777"); r.addColorStop(1, "#000"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
 
   /* ===== tunnels ===== */
   zones.filter((z) => z[0] === "tunnel").forEach(([, a0, b0], zi) => {
     const th = TUNNELS[(def.tunnel && (def.tunnel[zi] || def.tunnel[0])) || "roche"] || TUNNELS.roche, kind = th.deco, R = rnd(a0 * 7 + 11);
     const a = a0 - 2, b = b0 + 2, Hh = 10.5, wid = (j) => HB[j] + 1.2;
-    const wall = L("#ffffff", { map: rockTex(th.name, th.wall, th.dark, kind), side: THREE.DoubleSide, emissive: new THREE.Color(shade(th.wall, 0.18)) });
+    const rm = rockTex(th.name, th.wall, th.dark, kind), wall = L("#ffffff", { map: rm, side: THREE.DoubleSide, emissive: new THREE.Color(th.lamp).lerp(new THREE.Color("#ffffff"), 0.35).multiplyScalar(0.95), emissiveMap: rm }); // les lampes teintent la voûte
     const tube = shell(K, a, b, wid, Hh, kind === "metro", wall); tube.userData.tunnel = true; group.add(tube); out.camCols.push(tube);
     out.tunnels.push({ a: J(a), b: J(b), Hh });
     // la colline au-dessus du tunnel (maillage à part : le sol reste sous la route)
     if (!def.fall) { const gm = L("#ffffff", { map: K.noiseTex ? K.noiseTex((def.ground || ["#6a8a4a"])[0], (def.ground || ["#6a8a4a", "#5a7a3a"])[1], [6, 30], 800) : null, color: def.ground ? "#ffffff" : "#6a6a6a", side: THREE.DoubleSide });
       const hill = shell(K, a + 1, b - 1, (j) => HB[j] + 26, Hh + 9, false, gm, 2, 0.35); group.add(hill); hill.userData.hill = true; }
     // lampes de part et d'autre, une sur cinq
-    const lamps = [], glow = B(th.lamp); for (let i = a + 2; i <= b - 2; i += 5) [-1, 1].forEach((sd) => { const j = J(i), q = at(j, sd * (wid(j) - 0.4), 6.2); lamps.push({ x: q[0], y: q[1], z: q[2], sx: 0.45 }); });
+    const lamps = [], flaques = [], glow = B(th.lamp); for (let i = a + 2; i <= b - 2; i += 5) [-1, 1].forEach((sd) => { const j = J(i), q = at(j, sd * (wid(j) * 0.8 - 0.7), 6.2), s = at(j, sd * (wid(j) - 4.5), 0.1); lamps.push({ x: q[0], y: q[1], z: q[2], sx: 0.7, sy: 0.9 }); flaques.push({ x: s[0], y: s[1], z: s[2], s: 7, j }); });
+    flaques.forEach((f) => { const j = f.j, k = J(j + 1), e = new THREE.Mesh(GEO.flaque, flaqueM(th.lamp)), a1 = at(j, 0, 0), a2 = at(k, 0, 0), b1 = at(j, 1, 0), c1 = at(j, 0, 1), Tv = new THREE.Vector3(a2[0] - a1[0], a2[1] - a1[1], a2[2] - a1[2]).normalize(), Rv = new THREE.Vector3(b1[0] - a1[0], b1[1] - a1[1], b1[2] - a1[2]).normalize(), Uv = new THREE.Vector3(c1[0] - a1[0], c1[1] - a1[1], c1[2] - a1[2]).normalize(); e.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Tv, Uv, Rv)); e.position.set(f.x, f.y, f.z); e.scale.setScalar(f.s); group.add(e); }); // lumière des lampes sur la route
     const lm = inst(lamps, GEO.sph, glow); if (lm) anim.push((t) => { glow.color.set(th.lamp).multiplyScalar(0.85 + 0.15 * Math.sin(t * 5)); });
     // décor du thème le long des parois (toujours hors de la chaussée : au pied du mur ou au plafond)
     const foot = [], ceil = [], extra = [];
@@ -164,7 +166,7 @@ export function galeries(K) {
   zones.filter((z) => z[0] === "salle").forEach(([, a0, b0], zi) => {
     const th = SALLES[(def.salle && (def.salle[zi] || def.salle[0])) || "halle"] || SALLES.halle, R = rnd(a0 * 13 + 5), a = a0 - 1, b = b0 + 1;
     const WD = (j) => HB[j] + 5.5, H = 13;
-    const wallM = L("#ffffff", { map: windowTex(th.name, th.out, th.trim, true), side: THREE.DoubleSide, emissive: new THREE.Color(shade(th.out, 0.12)) });
+    const wallM = L("#ffffff", { map: windowTex(th.name, th.out, th.trim, true), side: THREE.DoubleSide, emissive: new THREE.Color(shade(th.out, 0.3)) });
     // murs latéraux (caisson ouvert aux deux bouts), toit (verrière ou tuiles)
     const walls = []; for (let i = a; i <= b; i += 2) { const j = J(i); [-1, 1].forEach((sd) => { const q = at(j, sd * WD(j), H / 2); walls.push({ x: q[0], y: q[1], z: q[2], sx: 1.2, sy: H, sz: 4.3, ry: ry(i) }); }); }
     const wm = inst(walls, GEO.box, wallM); if (wm) out.camCols.push(wm);

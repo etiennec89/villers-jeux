@@ -49,6 +49,7 @@ input { font-family:"Luckiest Guy"; font-size:34px; width:200px; text-align:cent
 #L { left:0; border-radius:0 0 40px 0; padding-left:env(safe-area-inset-left); }
 #R { right:0; border-radius:0 0 0 40px; padding-right:env(safe-area-inset-right); background:linear-gradient(#ff9f1c,#d9730a); }
 .info { position:absolute; top:3vh; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:2.5vh; }
+.ics { display:inline-flex; } .ics svg { width:1.35em; height:1.35em; display:block; } .slotI span { width:80%; } .slotI svg { width:100%; display:block; }
 .slotI { width:17vh; height:17vh; border-radius:50%; background:radial-gradient(#fff,#cfe3ff); border:4px solid #fff; box-shadow:0 0 0 4px #1d3557; display:flex; align-items:center; justify-content:center; font-size:10vh; position:relative; }
 .slotI small { position:absolute; bottom:-4px; right:-6px; font-family:"Luckiest Guy"; font-size:3.4vh; background:#e63946; border-radius:8px; padding:0 5px; }
 .pl { font-size:11vh; line-height:1; }
@@ -114,6 +115,8 @@ html, body { position:fixed; inset:0; overflow:hidden; }
 <div id="app"></div>
 <div id="rot"><div class="ic">📱</div><h2 class="F">Tournez votre téléphone</h2><p>La manette se tient à l'horizontale, comme une console.</p></div>
 <div id="toast"></div>
+<script src="icones.js"></script>
+<script type="module">import { portrait2D } from "../commun/avatars/choix.js"; window.VILLERS_PORTRAIT = portrait2D; document.querySelectorAll("img[data-ami]").forEach((i) => { i.src = portrait2D(i.dataset.ami); });</script>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="../commun/net2.js"></script>
@@ -122,8 +125,7 @@ html, body { position:fixed; inset:0; overflow:hidden; }
 "use strict";
 const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"],["melissa","Mélissa"],["julie","Julie"],["jerome","Jérôme"],["noa","Noa"],["pierre","Pierre"],["nanny","Nanny"],["tatankoko","Tata Nkoko"],["cesar","César"],["theo","Théo"],["antoine","Antoine"],["clement","Clément"],["christelle","Christelle"],["calvin","Calvin"]];
 const NAME = Object.fromEntries(PEOPLE);
-const EMO = { banane:"🍌", banane3:"🍌", vert:"🟢", vert3:"🟢", rouge:"🔴", rouge3:"🔴", bleu:"🔵", turbo:"🔥", turbo3:"🔥", etoile:"⭐", eclair:"⚡", bombe:"💣", encre:"🦑", fusee:"🚀", turboOr:"✨", boomerang:"🪃", feu:"☄️", klaxon:"📯", fausse:"🎁", geant:"💪", "?":"❔" };
-const $ = (s) => document.querySelector(s);
+const $ = (s) => document.querySelector(s), ami = (id, a) => h("img", Object.assign({ src: window.VILLERS_PORTRAIT ? window.VILLERS_PORTRAIT(id) : "persos/" + id + ".webp", "data-ami": id }, a)), seau = () => { const e = h("span", { class: "ics" }); e.innerHTML = window.VKIcone("?"); return e; };
 const h = (tag, a, ...k) => { const e = document.createElement(tag); if (a) for (const x in a) { if (x.startsWith("on")) e[x] = a[x]; else if (x === "style") e.style.cssText = a[x]; else if (a[x] != null) e.setAttribute(x, a[x]); } k.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
 let pid = localStorage.getItem("vk_pid"); if (!pid) { pid = "p" + Math.random().toString(36).slice(2, 9); localStorage.setItem("vk_pid", pid); }
 const room = (new URLSearchParams(location.search).get("r") || "").toUpperCase();
@@ -192,7 +194,7 @@ function render() {
       h("div", { class: "F st", style: "font-size:22px;margin-bottom:6px;display:flex;gap:14px;align-items:center" }, "Joueur " + (L.slot + 1) + " · Choisis ton pilote !",
         L.char ? h("button", { class: "btn go", style: "font-size:22px;padding:6px 20px", onclick: () => { askMotion(); sendCfg(0); if (navigator.vibrate) navigator.vibrate(30); } }, "Valider " + NAME[L.char] + " ✓") : null),
       h("div", { class: "grid" }, PEOPLE.map(([id, n]) => { const tk = L.taken.includes(id) && L.char !== id;
-        return h("button", { class: "pc" + (tk ? " tk" : "") + (L.char === id ? " me" : ""), onclick: () => { if (tk) return toast("Déjà pris !"); link.send({ t: "char", char: id }, true); if (navigator.vibrate) navigator.vibrate(20); } }, h("img", { src: "persos/" + id + ".webp" }), n); }))));
+        return h("button", { class: "pc" + (tk ? " tk" : "") + (L.char === id ? " me" : ""), onclick: () => { if (tk) return toast("Déjà pris !"); link.send({ t: "char", char: id }, true); if (navigator.vibrate) navigator.vibrate(20); } }, ami(id), n); }))));
     return;
   }
   if (sn === "garage") {
@@ -214,7 +216,7 @@ function render() {
   }
   if (sn === "ready") {
     app.append(h("div", { class: "scr" },
-      h("div", { style: "display:flex;align-items:center;gap:16px" }, h("img", { src: "persos/" + L.char + ".webp", style: "height:30vh" }),
+      h("div", { style: "display:flex;align-items:center;gap:16px" }, ami(L.char, { style: "height:30vh" }),
         h("div", null, h("div", { class: "F st", style: "font-size:30px" }, "Prêt ! ✓"), h("p", null, GARAGE.map(([k, , o]) => (o.find(([v]) => v === S.cfg[k]) || o[0])[1]).join(" · ")),
           h("p", { class: "F st", style: "font-size:18px" }, "On attend les autres joueurs…"),
           h("button", { class: "btn", style: "font-size:16px;padding:6px 14px", onclick: () => sendCfg(2) }, "Modifier mon kart"))),
@@ -224,7 +226,7 @@ function render() {
     return;
   }
   if (sn === "select") {
-    if (!L.chef) { app.append(h("div", { class: "scr" }, h("img", { src: "persos/" + L.char + ".webp", style: "height:30vh" }), h("div", { class: "F st", style: "font-size:26px" }, "Le joueur 1 choisit le circuit…"), h("p", { class: "F st" }, "Circuit : " + L.tracks[L.track]), h("button", { class: "btn", style: "font-size:14px;padding:6px 12px", onclick: goFull }, "Plein écran"))); return; }
+    if (!L.chef) { app.append(h("div", { class: "scr" }, ami(L.char, { style: "height:30vh" }), h("div", { class: "F st", style: "font-size:26px" }, "Le joueur 1 choisit le circuit…"), h("p", { class: "F st" }, "Circuit : " + L.tracks[L.track]), h("button", { class: "btn", style: "font-size:14px;padding:6px 12px", onclick: goFull }, "Plein écran"))); return; }
     const O = L.opt || {}, V = L.vol || {};
     const chips = (lab, key, list, cur, act) => h("div", { class: "grow" }, h("b", { class: "F" }, lab), h("div", { class: "gch" }, list.map(([v, t]) => h("button", { class: (key === "vol" ? Math.abs(cur - v) < 0.13 : cur === v) ? "on" : "", onclick: () => { link.send(act(v), true); if (navigator.vibrate) navigator.vibrate(12); } }, t))));
     app.append(h("div", { class: "scr rdy" },
@@ -233,7 +235,7 @@ function render() {
       h("button", { class: "btn go", style: "margin:8px 0;font-size:28px", onclick: () => { goFull(); link.send({ t: "menu", a: "start" }, true); } }, "C'EST PARTI !"),
       h("div", { class: "garage" },
         chips("Bots", "bots", [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], O.bots, (v) => ({ t: "menu", a: "opt", k: "bots", v })),
-        chips("Vitesse", "cc", [[50, "50cc"], [100, "100cc"], [150, "150cc"], [200, "200cc"]], O.cc, (v) => ({ t: "menu", a: "opt", k: "cc", v })),
+        chips("Vitesse", "cc", [[50, "Brise"], [100, "Bon vent"], [150, "Grand vent"], [200, "Tempête"]], O.cc, (v) => ({ t: "menu", a: "opt", k: "cc", v })),
         chips("Objets", "items", [["normal", "Normaux"], ["frenetique", "Frénétiques"], ["aucun", "Aucun"]], O.items, (v) => ({ t: "menu", a: "opt", k: "items", v })),
         chips("Mode", "gp", [[1, "Course simple"], [4, "Grand Prix"]], O.gp, (v) => ({ t: "menu", a: "opt", k: "gp", v })),
         chips("Musique", "vol", [[0, "Muet"], [0.25, "25 %"], [0.5, "50 %"], [0.75, "75 %"], [1, "100 %"]], V.m, (v) => ({ t: "menu", a: "vol", k: "m", v })),
@@ -250,13 +252,13 @@ function render() {
   }
   // ---------- manette ----------
   const pad = h("div", { id: "pad" },
-    h("div", { class: "sh", id: "L" }, "🎁 OBJET"), h("div", { class: "sh", id: "R" }, "DÉRAPER ↯"),
+    h("div", { class: "sh", id: "L" }, seau(), "OBJET"), h("div", { class: "sh", id: "R" }, "DÉRAPER ↯"),
     h("div", { class: "stick", id: "stick" }, h("div", { class: "knob", id: "knob" })),
-    h("div", { class: "b", id: "X" }, "🎁", h("small", null, "objet")), h("div", { class: "b", id: "A" }, "A", h("small", null, "accélérer")), h("div", { class: "b", id: "B" }, "B", h("small", null, "freiner")), h("div", { class: "b", id: "M" }, "−", h("small", null, "lancer")),
+    h("div", { class: "b", id: "X" }, seau(), h("small", null, "objet")), h("div", { class: "b", id: "A" }, "A", h("small", null, "accélérer")), h("div", { class: "b", id: "B" }, "B", h("small", null, "freiner")), h("div", { class: "b", id: "M" }, "−", h("small", null, "lancer")),
     h("div", { class: "info" }, h("div", { class: "lp F st", id: "lap" }, "TOUR 1/3"), h("div", { class: "slotI", id: "item" }, h("span"), h("small")), h("div", { class: "pl F st", id: "place" }, "–")),
     h("button", { class: "tog" + (S.auto ? " on" : ""), id: "auto", onpointerdown: (e) => { e.stopPropagation(); S.auto = !S.auto; inp.auto = S.auto ? 1 : 0; localStorage.setItem("vk_auto", S.auto ? "1" : "0"); e.target.classList.toggle("on", S.auto); send(true); } }, "Accélération auto"),
-    h("div", { class: "me" }, h("img", { src: "persos/" + L.char + ".webp" }), h("b", { class: "st" }, "J" + (L.slot + 1) + " " + NAME[L.char])),
-    h("div", { class: "hint" }, "🎁 ou − : lancer · maintenir = objet en bouclier · ↓ arrière · ↑ devant"),
+    h("div", { class: "me" }, ami(L.char), h("b", { class: "st" }, "J" + (L.slot + 1) + " " + NAME[L.char])),
+    h("div", { class: "hint" }, "Seau ou − : lancer · maintenir = objet en bouclier · ↓ arrière · ↑ devant"),
     h("div", { class: "lk" }, S.link === "direct" ? "⚡ connexion directe" : "📶 relais"));
   inp.a = 0; inp.b = 0; inp.d = 0; inp.ih = 0; inp.s = 0; inp.y = 0; // nouvelle manette : aucun bouton ne reste « appuyé »
   app.append(pad); bindPad(pad); updHud();
@@ -264,7 +266,7 @@ function render() {
 function updHud() {
   const hd = S.hud; if (!hd || S.screen !== "pad") return;
   const it = $("#item"); if (!it) return;
-  it.querySelector("span").textContent = hd.it ? EMO[hd.it] || "" : "";
+  const ic = hd.it || ""; if (it.dataset.v !== ic) { it.dataset.v = ic; it.querySelector("span").innerHTML = window.VKIcone(ic); it.title = window.VKNom(ic); }
   const c = it.querySelector("small"); c.textContent = hd.it && hd.cnt > 1 && hd.it !== "?" ? "×" + hd.cnt : ""; c.style.display = c.textContent ? "" : "none";
   $("#place").innerHTML = hd.pl ? hd.pl + "<sup>" + (hd.pl === 1 ? "er" : "e") + "</sup>" : "–";
   $("#lap").textContent = hd.fin ? "ARRIVÉE !" : "TOUR " + (hd.lap || 1) + "/3";

@@ -503,7 +503,7 @@ export function portArt(K) {
     const low = footMin(cx, cz, 0.6, mast + 6, mast + 6), wetC = wetAny(cx, cz), bot = Math.min(low, wetC ? K.groundY - 2 : low) - 1, pierH = gy - bot; if (pierH > 1.5) add(root, boxUV(mast + 5, pierH, mast + 5, 2.2), Mt.quay(), cx, gy - pierH / 2, cz, 0, 0.6, 0);
     const gcG = grp(root, cx, gy, cz, 0.6); gcG.userData.base = gy; gcG.add(giantCrane({ h: H, mast, jib: 95, cjib: 32, hookY: Math.max(ymax + 18, 40) - gy + gy * 0 }));
     // poutres qui portent la route sur la grue (la spirale ne flotte pas)
-    for (let i = ha; i <= hb; i += 6) { const j = idx(i), q = at(j, 0, -0.6), dx = q[0] - cx, dz = q[2] - cz, dl = Math.hypot(dx, dz) || 1, a0 = [cx + dx / dl * mast / 2, q[1] - 1.2, cz + dz / dl * mast / 2], b0 = [q[0] - dx / dl * (HB[j] - 2), q[1] - 0.4, q[2] - dz / dl * (HB[j] - 2)];
+    for (let i = ha; i <= hb; i += 6) { const j = idx(i), q = at(j, 0, -0.6), dx = q[0] - cx, dz = q[2] - cz, dl = Math.hypot(dx, dz) || 1, a0 = [cx + dx / dl * mast / 2, q[1] - 1.4, cz + dz / dl * mast / 2], b0 = [-1, 1].map((sd) => at(j, sd * (HB[j] - 1), -0.8)).sort((u, w) => Math.hypot(u[0] - cx, u[2] - cz) - Math.hypot(w[0] - cx, w[2] - cz))[0]; // sous le bord penché de la route, jamais au-dessus
       const v = new THREE.Vector3(b0[0] - a0[0], b0[1] - a0[1], b0[2] - a0[2]), L = v.length(), me = add(root, boxUV(0.9, L, 0.9), C("#1d4e89"), (a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, (a0[2] + b0[2]) / 2); me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); }
     show.giant = [cx, gy, cz, 0, 60, 60, H]; placed.push({ kind: "grue géante", x: cx, z: cz, y: gy, w: mast, d: mast, ry: 0.6, h: H, plinth: pierH + 1, water: wetC }); claim(cx, cz, rr); camCols.push({ x: cx, z: cz, r: mast * 0.75, y0: gy, y1: gy + H }); });
   // ---- plage et promenade en planches, du côté extérieur du virage au raccourci de sable
@@ -513,7 +513,7 @@ export function portArt(K) {
     const Pw = [], Qw = [], Rw = [], okw = [];
     for (let i = A2; i <= B2; i++) { const j = idx(i), ux = rx[j] / hl(j), uz = rz[j] / hl(j), p0 = at(j, out * (HB[j] + 0.25), 0), q = [px[j] + ux * out * (HB[j] + BW), p0[1] - 0.02, pz[j] + uz * out * (HB[j] + BW)];
       const good = free(q[0], q[2], 0.5) && !wetAny(q[0], q[2]) && !claims.some(([cx, cz, r]) => Math.hypot(cx - q[0], cz - q[2]) < r); okw.push(good); Pw.push([p0[0], p0[1] - 0.02, p0[2]]); Qw.push(q); }
-    let run = []; const flushW = () => { if (run.length > 4) { const A_ = run.map((k) => Pw[k]), B_ = run.map((k) => Qw[k]); strip(A_, B_, Mt.wood("#c08a52"), 1.2, 0.3); strip(B_, B_.map((q) => [q[0], q[1] - 3.2, q[2]]), Mt.wood("#7a5232"), 1.5);
+    let run = []; const flushW = () => { if (run.length > 4) { const A_ = run.map((k) => Pw[k]), B_ = run.map((k) => Qw[k]); strip(A_, B_, Mt.wood("#c08a52"), 1.2, 0.3); strip(B_, B_.map((q) => [q[0], q[1] - 1.4, q[2]]), Mt.wood("#7a5232"), 1.5);
         for (let m = 0; m < run.length; m += 2) { const q = Qw[run[m]]; add(root, cyl(0.07, 0.07, 1.1, 5), C("#1d3557"), q[0], q[1] + 0.55, q[2]); }
         add(root, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(B_.map((q) => new THREE.Vector3(q[0], q[1] + 1.1, q[2]))), run.length * 2, 0.06, 5), C("#1d3557"));
         for (let m = 3; m < run.length; m += 12) { const q = Pw[run[m]], q2 = Qw[run[m]]; props.lamp(root, (q[0] + q2[0]) / 2 + (q2[0] - q[0]) * 0.3, q[1], (q[2] + q2[2]) / 2 + (q2[2] - q[2]) * 0.3); } } run = []; };

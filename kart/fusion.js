@@ -118,8 +118,8 @@ export function fusionnerDecor(T, opt = {}) {
 const VIDE = new THREE.BufferGeometry(); VIDE.setAttribute("position", new THREE.Float32BufferAttribute([], 3)); VIDE.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0);
 
 /* ce qui est noyé dans la brume n'est pas dessiné ; les petits détails (fleurs, touffes) disparaissent plus tôt */
-export function visibles(T, cam, loin, petit) {
-  const p = cam.position; if (T.morceaux) for (const q of T.morceaux) q.m.visible = Math.hypot(q.c.x - p.x, q.c.y - p.y, q.c.z - p.z) - q.r < (q.petit ? petit : loin);
+export function visibles(T, cam, loin, petit, abord = loin) { // petit, abord : distances plus courtes pour les petites pièces et le décor de bord de piste
+  const p = cam.position; if (T.morceaux) for (const q of T.morceaux) q.m.visible = Math.hypot(q.c.x - p.x, q.c.y - p.y, q.c.z - p.z) - q.r < (q.petit ? petit : q.abord ? abord : loin);
 }
 export function toutVisible(T) { if (T.morceaux) for (const q of T.morceaux) q.m.visible = true; }
 

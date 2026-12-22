@@ -13,14 +13,15 @@ JOUER
 MANETTE (téléphone à l'horizontale)
 - Rond à gauche : diriger
 - A : accélérer · B : freiner / reculer
-- Bouton DÉRAPER (en haut à droite) : maintenez-le en tournant pour faire un dérapage. Pendant le dérapage, la direction le resserre ou l'élargit. Étincelles bleues puis orange, et au relâchement un mini-turbo.
+- Bouton DÉRAPER (en haut à droite) : maintenez-le en tournant pour faire un dérapage. Pendant le dérapage, la direction le resserre ou l'élargit. Sous les roues : de l'écume, puis du soleil, puis de la braise ; plus on tient, plus le turbo au relâchement est fort.
 - Bouton OBJET (en haut à gauche, ou le bouton jaune) : utiliser l'objet
-- Rond tiré vers le BAS + OBJET : lancer en arrière. Rond vers le HAUT + OBJET : lancer la banane ou la fausse boîte devant.
+- Rond tiré vers le BAS + OBJET : lancer en arrière. Rond vers le HAUT + OBJET : lancer le camembert ou le seau percé devant.
 - « Accélération auto » : pour ceux qui préfèrent ne pas garder A appuyé
-- Départ turbo : appuyez sur A juste après le « 2 » du décompte. Si vous appuyez trop tôt, le kart cale.
+- Départ turbo : appuyez sur A juste avant le troisième feu rouge. Une jauge apparaît : elle doit être dans le vert quand le feu passe au vert. Trop tôt, le moteur est noyé ; sans rien faire (ou en accélération auto), le départ est normal.
 
 OBJETS
-Peau de banane (×1 ou ×3), Galet vert (part tout droit et rebondit), Galet rouge (poursuit le kart devant), Galet bleu ailé (frappe le premier), Turbo (×1 ou ×3), Étoile (invincible et rapide), Éclair (rétrécit tous les autres), Bombe, Seiche (encre sur l'écran des karts de devant), Fusée (pilote automatique ultra-rapide), Turbo doré (turbos à volonté pendant 7 s), Boomerang (3 lancers, il revient), Boules de feu (8 s de tirs), Klaxon (repousse les karts et les objets autour, même le galet bleu), Fausse boîte cadeau, Kart géant (écrase tout le monde).
+Camembert coulant (×1 ou ×3 : on glisse dessus), Boule de pétanque (×1 ou ×3 : part tout droit et rebondit), Mouette chipeuse (×1 ou ×3 : poursuit le kart devant), Mascaret (une vague qui remonte la piste, soulève les karts et renverse le premier), Pétillant de pomme (×1 ou ×3 : un turbo), Fût de pétillant (turbos à volonté pendant 7 s), Plein phare (invincible et rapide), Lessive à 90° (rétrécit tous les autres), Cocotte-minute (explose), Brume de mer (cache la vue des karts de devant), Char à voile (pilote automatique ultra-rapide), Cerf-volant (3 lancers, il revient), Panier de pommes (8 s de tirs), Corne de brume (repousse les karts et les objets autour, même le mascaret), Seau percé (un faux seau surprise, violet), Gonfleur de plage (kart géant, écrase tout le monde).
+Les objets se trouvent dans les seaux de plage colorés posés sur la route. Les coquillages (10 au plus) font rouler un peu plus vite ; un choc en fait perdre trois.
 Les meilleurs objets vont à ceux qui sont derrière.
 
 CIRCUITS (tous différents, en vraie 3D)
@@ -42,7 +43,7 @@ Partout : des dos-d'âne (petits sauts), des tremplins, des nuages, des montgolf
 
 INTRO : avant chaque course, le grand écran survole le circuit et affiche son nom, puis plonge sur la grille. Les feux passent ensuite au rouge un par un, puis au vert. Entrée passe l'intro.
 
-BRUITAGES : roulette d'objet, « aïe » quand on est touché, glissade sur banane, « touché ! » pour le lanceur, coups de carrosserie, moteur, crissement et charges du dérapage, atterrissage, musique d'étoile, sirène du galet bleu, dépassements.
+BRUITAGES : roulette d'objet, « aïe » quand on est touché, glissade, « touché ! » pour le lanceur, coups de carrosserie, moteur, crissement et charges du dérapage, atterrissage, musique du plein phare, sirène du mascaret, dépassements.
 
 SUPPORTERS : les personnages qui ne courent pas sont en tribune au bord de la piste. Quand un joueur passe, ils sautent et applaudissent.
 

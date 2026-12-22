@@ -14,6 +14,13 @@ import * as THREE from "./vendor/three.module.min.js";
 
 const V3 = THREE.Vector3, col = (c) => new THREE.Color(c);
 const glsl = (s) => s.replace(/[ \t]*(#include <\w+>)[ \t]*/g, "\n$1\n"); // Three.js veut chaque « #include » seul sur sa ligne
+{ // ombres : quatre lectures de la carte (filtrées entre elles) au lieu de dix-sept ; à l'écran le bord reste doux, et l'image coûte bien moins cher
+  const f = THREE.ShaderChunk.shadowmap_pars_fragment, a = f.indexOf("#if defined( SHADOWMAP_TYPE_PCF )"), b = f.indexOf("#elif defined( SHADOWMAP_TYPE_PCF_SOFT )");
+  if (a > 0 && b > a) THREE.ShaderChunk.shadowmap_pars_fragment = f.slice(0, a) + `#if defined( SHADOWMAP_TYPE_PCF )
+			vec2 pasO = 1.35 / shadowMapSize, qO = shadowCoord.xy / pasO - 0.5, fO = fract( qO ), oO = ( floor( qO ) + 0.5 ) * pasO; fO = smoothstep( 0.0, 1.0, fO );
+			shadow = mix( mix( texture2DCompare( shadowMap, oO, shadowCoord.z ), texture2DCompare( shadowMap, oO + vec2( pasO.x, 0.0 ), shadowCoord.z ), fO.x ),
+				mix( texture2DCompare( shadowMap, oO + vec2( 0.0, pasO.y ), shadowCoord.z ), texture2DCompare( shadowMap, oO + pasO, shadowCoord.z ), fO.x ), fO.y );
+		` + f.slice(b); }
 export const TEMPS = { value: 0 };                                       // horloge partagée par toutes les matières animées
 const SOLEIL = { value: new V3(0.4, 0.7, 0.3) }, COUL_SOLEIL = { value: col("#ffffff") }, CIEL_BAS = { value: col("#cfeaff") }, CIEL_HAUT = { value: col("#5fb4ff") };
 
@@ -32,15 +39,18 @@ export function texBruit() {
 }
 
 /* ---------- ambiance de chaque circuit ---------- */
-const JOUR = { dir: [0.55, 0.62, 0.42], soleil: "#fff1d6", force: 2.5, ciel: "#cfe6ff", sol: "#8a8f78", fond: 1.15, nuages: 0.55, coulNuages: "#ffffff", etoiles: 0 };
+// horizon : [genre, couleur proche, couleur lointaine, hauteur] ; genres : 0 collines, 1 dunes, 2 ville, 3 mer et voiles, 4 montagnes
+const HORIZONS = { plage: [3, "#2f9fd0", "#8fd0ea", 0.05], falaises: [0, "#7f9c6a", "#aebfb4", 0.12], foret: [0, "#5e9d5a", "#a3cfa0", 0.13], neige: [4, "#8fb0dc", "#cfdff4", 0.24], desert: [1, "#d98a4a", "#f0bd80", 0.10], ville: [2, "#241f57", "#3a3180", 0.15],
+  volcan: [4, "#3a1418", "#6d2418", 0.20], celeste: [1, "#4a1f86", "#2c1260", 0.05], haras: [0, "#6fb05a", "#a9d3a6", 0.11], port: [3, "#2f9ec4", "#93cfe6", 0.05], chateau: [0, "#6a9c5c", "#a8c6b0", 0.12], mont: [3, "#7fa9b8", "#c3d3d2", 0.04] };
+const JOUR = { dir: [0.55, 0.62, 0.42], soleil: "#fff1d6", force: 2.6, ciel: "#dcecff", sol: "#a9a58a", fond: 1.55, nuages: 0.55, coulNuages: "#ffffff", etoiles: 0 };
 const AMBIANCES = {
   plage: { dir: [0.6, 0.55, 0.3], soleil: "#fff0cf", force: 2.6, sol: "#d9c08a", nuages: 0.45 },
   falaises: { dir: [-0.5, 0.42, 0.6], soleil: "#ffe9c8", force: 2.3, ciel: "#bfd3e6", sol: "#6f8a5a", nuages: 0.85, coulNuages: "#e9eef4" },
   foret: { dir: [0.35, 0.72, -0.5], soleil: "#fff6c9", force: 2.4, ciel: "#cfeede", sol: "#4f7a3c", nuages: 0.4 },
-  neige: { dir: [-0.6, 0.4, -0.35], soleil: "#fff2e2", force: 2.0, ciel: "#cfe0ff", sol: "#c9d6ea", fond: 1.3, nuages: 0.5 },
-  desert: { dir: [0.7, 0.34, -0.35], soleil: "#ffd9a0", force: 2.7, ciel: "#ffe6c2", sol: "#c58c4d", fond: 1.0, nuages: 0.12, coulNuages: "#fff2dc" },
-  ville: { dir: [-0.45, 0.6, 0.5], soleil: "#a9b9ff", force: 1.0, ciel: "#7a7fd0", sol: "#3a2f5a", fond: 1.15, nuages: 0.25, coulNuages: "#3a3576", etoiles: 1, lune: true },
-  volcan: { dir: [0.5, 0.5, -0.5], soleil: "#ffb38a", force: 1.2, ciel: "#c06a50", sol: "#5a2416", fond: 1.15, nuages: 0.9, coulNuages: "#5b2018", etoiles: 0.15 },
+  neige: { dir: [-0.6, 0.4, -0.35], soleil: "#fff2e2", force: 2.0, ciel: "#cfe0ff", sol: "#dfe8f6", fond: 1.5, nuages: 0.5 },
+  desert: { dir: [0.7, 0.34, -0.35], soleil: "#ffd9a0", force: 2.7, ciel: "#ffe6c2", sol: "#d9a066", fond: 1.35, nuages: 0.12, coulNuages: "#fff2dc" },
+  ville: { dir: [-0.45, 0.6, 0.5], soleil: "#a9b9ff", force: 1.0, ciel: "#969bff", sol: "#5a4690", fond: 1.7, nuages: 0.25, coulNuages: "#3a3576", etoiles: 1, lune: true },
+  volcan: { dir: [0.5, 0.5, -0.5], soleil: "#ffc08f", force: 1.7, ciel: "#c79adf", sol: "#c05a35", fond: 1.75, nuages: 0.9, coulNuages: "#5b2018", etoiles: 0.15 },
   celeste: { dir: [0.3, 0.8, 0.45], soleil: "#d9ccff", force: 1.3, ciel: "#a58cff", sol: "#3b1b7a", fond: 1.3, nuages: 0.35, coulNuages: "#6a2fa0", etoiles: 1.6 },
   haras: { dir: [0.5, 0.6, 0.5], soleil: "#fff0d0", force: 2.5, sol: "#6c9a4c", nuages: 0.5 },
   port: { dir: [0.62, 0.5, 0.36], soleil: "#ffeccb", force: 2.4, ciel: "#d6efff", sol: "#d9bf98", fond: 1.2, nuages: 0.45 },
@@ -55,13 +65,27 @@ export function eclairer(def, hemi, soleil) {
 
 /* ---------- ciel ---------- */
 export function creerCiel() {
-  const U = { haut: { value: col("#5fb4ff") }, milieu: { value: col("#d8f0ff") }, bas: CIEL_BAS, soleil: SOLEIL, coulSoleil: COUL_SOLEIL, coulNuages: { value: col("#ffffff") }, nuages: { value: 0.5 }, etoiles: { value: 0 }, lune: { value: 0 }, t: TEMPS, bruit: { value: texBruit() } };
+  const U = { haut: { value: col("#5fb4ff") }, milieu: { value: col("#d8f0ff") }, bas: CIEL_BAS, soleil: SOLEIL, coulSoleil: COUL_SOLEIL, coulNuages: { value: col("#ffffff") }, nuages: { value: 0.5 }, hz: { value: new THREE.Vector4(0, 0.1, 0, 0) }, hzPres: { value: col("#6a9c5c") }, hzLoin: { value: col("#a8c6b0") }, etoiles: { value: 0 }, lune: { value: 0 }, t: TEMPS, bruit: { value: texBruit() } };
   const m = new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false,
     vertexShader: "varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }",
-    fragmentShader: glsl(`uniform vec3 haut, milieu, bas, soleil, coulSoleil, coulNuages; uniform float nuages, etoiles, lune, t; uniform sampler2D bruit; varying vec3 vD;
+    fragmentShader: glsl(`uniform vec3 haut, milieu, bas, soleil, coulSoleil, coulNuages; uniform float nuages, etoiles, lune, t; uniform sampler2D bruit; varying vec3 vD; uniform vec4 hz; uniform vec3 hzPres, hzLoin;
+      float br(float u, float v){ return textureLod(bruit, vec2(u, v), 0.0).b; }
+      float crete(float az, float k){ // hauteur (0 à 1) de la couche k de l'horizon ; az fait un tour de 0 à 1, les fréquences sont entières : aucun raccord visible
+        float f = 2.0 + k; if (hz.x < 0.5) return br(az * f, 0.13 + k * 0.21) * 0.75 + br(az * f * 5.0, 0.4 + k * 0.1) * 0.25;
+        if (hz.x < 1.5) { float a = br(az * f, 0.2 + k * 0.2); return a * 0.8 + 0.12 * abs(sin(az * 6.28318 * (9.0 + k * 4.0) + a * 9.0)); }
+        if (hz.x < 2.5) { float n = 150.0 - k * 34.0, c = floor(az * n), h = fract(sin(c * 12.9898 + k * 78.2) * 43758.55), q = br(az * 3.0, 0.3); return (0.18 + h * h * 0.8) * (0.35 + q * 0.9); }
+        if (hz.x < 3.5) return k < 0.5 ? 0.0 : max(0.0, br(az * f, 0.55) - 0.48) * 2.2;
+        float a = br(az * f * 2.0, 0.17 + k * 0.23), b = abs(fract(az * (23.0 + k * 8.0) + a) - 0.5) * 2.0; return a * 0.6 + b * 0.38 * (0.4 + a); }
       float hs(vec3 p){ return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
       void main(){ vec3 d = normalize(vD); float y = d.y, s = max(0.0, dot(d, soleil));
         vec3 c = mix(bas, milieu, smoothstep(0.0, 0.16, y)); c = mix(c, haut, smoothstep(0.08, 0.75, y)); c = mix(c, bas, smoothstep(0.02, -0.12, y));
+        if (y < hz.y * 1.2 && y > -0.12) { float az = atan(d.z, d.x) / 6.28318 + 0.5;
+          for (int i = 0; i < 3; i++) { float k = 2.0 - float(i), pr = k / 2.0, hh = crete(az, k) * hz.y * mix(0.62, 1.0, pr), m = smoothstep(0.0022, -0.0022, y - hh); if (hz.x > 2.5 && hz.x < 3.5 && k < 0.5) m = smoothstep(0.004, -0.004, y - 0.004);
+            vec3 q = mix(mix(hzPres, hzLoin, pr), bas, 0.12 + pr * 0.38); q *= 0.94 + 0.14 * smoothstep(hh - 0.05, hh, y);
+            if (hz.x > 1.5 && hz.x < 2.5 && k < 1.5) { vec2 e = vec2(az * 900.0, y * 260.0), fe = fract(e); float al = hs(vec3(floor(e), k)); q += step(0.62, al) * step(0.22, fe.x) * step(fe.x, 0.78) * step(0.25, fe.y) * step(fe.y, 0.75) * mix(vec3(1.0, 0.75, 0.35), vec3(0.45, 0.8, 1.0), step(0.86, al)) * 0.55 * step(0.0, y); }
+            c = mix(c, q, m * smoothstep(-0.12, -0.03, y)); }
+          if (hz.x > 2.5 && hz.x < 3.5) { float n = az * 46.0, id = floor(n), h = fract(sin(id * 91.7) * 43758.5), u = (fract(n) - 0.3 - h * 0.4) * 0.1366, v = y - 0.002, T = 0.018 + h * 0.022; // petites voiles
+            if (h > 0.45 && v > 0.0) { float voile = step(0.0, u) * step(u, (T - v) * 0.55) + step(u, -0.0012) * step(-u, (T * 0.8 - v) * 0.4); c = mix(c, mix(vec3(1.0), mix(vec3(1.0, 0.35, 0.3), vec3(1.0, 0.8, 0.25), step(0.8, h)), step(0.65, h)), min(1.0, voile) * 0.92); } } }
         if (etoiles > 0.0 && y > 0.0) { vec3 q = d * 90.0, g = floor(q); float h = hs(g); vec3 o = fract(q) - 0.5 - (vec3(hs(g + 1.7), hs(g + 4.1), hs(g + 8.3)) - 0.5) * 0.7; c += step(0.965, h) * smoothstep(0.16, 0.0, length(o)) * etoiles * (0.6 + 0.4 * sin(t * 2.0 + h * 900.0)) * smoothstep(0.02, 0.2, y); }
         c += coulSoleil * (pow(s, 6.0) * 0.12 + pow(s, 60.0) * 0.25) * (1.0 - 0.6 * lune);
         float disque = smoothstep(mix(0.9992, 0.9975, lune), mix(0.9996, 0.9982, lune), s);
@@ -71,8 +95,9 @@ export function creerCiel() {
         c = mix(c, mix(coulSoleil * 1.05, vec3(0.93, 0.95, 1.0), lune), disque);
         gl_FragColor = vec4(c, 1.0); #include <colorspace_fragment>
       }`) });
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), m); dome.frustumCulled = false; dome.renderOrder = -100; dome.name = "ciel"; dome.raycast = () => {};
-  dome.regler = (def) => { const A = ambiance(def); U.haut.value.set(def.sky[0]); U.milieu.value.set(def.sky[1]); U.coulNuages.value.set(A.coulNuages); U.nuages.value = A.nuages; U.etoiles.value = A.etoiles; U.lune.value = A.lune ? 1 : 0; };
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), m); dome.frustumCulled = false; dome.renderOrder = 100; // dessiné en dernier : seulement là où rien ne le cache
+  dome.name = "ciel"; dome.raycast = () => {};
+  dome.regler = (def) => { const A = ambiance(def); U.haut.value.set(def.sky[0]); U.milieu.value.set(def.sky[1]); U.coulNuages.value.set(A.coulNuages); U.nuages.value = A.nuages; U.etoiles.value = A.etoiles; U.lune.value = A.lune ? 1 : 0; const Z = HORIZONS[def.id] || (def.sea ? HORIZONS.port : def.night ? HORIZONS.ville : HORIZONS.haras); U.hz.value.set(Z[0], Z[3], 0, 0); U.hzPres.value.set(Z[1]); U.hzLoin.value.set(Z[2]); };
   return dome;
 }
 
@@ -89,7 +114,7 @@ export function ombresPiste(T, soleil, renderer, cote = 4096) {
   T.group.traverse((o) => { if (!o.isMesh) return; const m = [].concat(o.material)[0]; if (!m) return; const u = o.userData;
     const mate = m.type === "MeshLambertMaterial" || m.type === "MeshStandardMaterial";
     o.castShadow = mate && !m.transparent && !u.terrain && !u.sansOmbre && (!u.road || !!u.portee); o.receiveShadow = mate; });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   return pas;
 }
 // ombre de contact des karts : une tache douce, un seul appel pour les huit
@@ -98,6 +123,7 @@ export function ombresKarts(n) {
   if (!g.getImageData(64, 32, 1, 1).data[3]) { g.beginPath(); g.ellipse(64, 32, 50, 22, 0, 0, 7); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.userData = { keep: true }; const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
   const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: "#05060c", map: t, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), n);
+  im.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <fog_fragment>", "gl_FragColor.a *= smoothstep(5.5, 9.0, vFogDepth);\n#include <fog_fragment>"); }; // tout près de la caméra, l'ombre d'un kart qui suit ne tache pas l'image
   im.frustumCulled = false; im.renderOrder = 1; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return im;
 }
 
@@ -123,12 +149,12 @@ export function eau(couleur, opt = {}) {
 
 /* ---------- sols ---------- */
 export function enrichir(mat, opt = {}) { // grandes taches claires et sombres calculées sur la position : la texture ne se répète plus à l'œil
-  const f = (opt.force ?? 0.35).toFixed(3), e = (opt.echelle ?? 0.006).toFixed(5), h = (opt.teinte ?? 0).toFixed(3);
+  const f = (opt.force ?? 0.35).toFixed(3), e = (opt.echelle ?? 0.006).toFixed(5), h = (opt.teinte ?? 0).toFixed(3), pente = opt.pente ? (1 / opt.pente).toFixed(4) : ""; // pente : sur les talus raides, la matière est plaquée de côté (elle ne s'étire plus)
   mat.onBeforeCompile = (s) => { s.uniforms.bruitSol = { value: texBruit() };
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSol;").replace("#include <project_vertex>", "#include <project_vertex>\nvSol = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vSol; uniform sampler2D bruitSol;")
-      .replace("#include <map_fragment>", `#include <map_fragment>\n{ float g1 = texture2D(bruitSol, vSol.xz * ${e}).b, g2 = texture2D(bruitSol, vSol.xz * ${e} * 5.3 + 0.37).b, g3 = texture2D(bruitSol, vSol.xz * ${e} * 23.0).a; float g = (g1 * 0.5 + g2 * 0.32 + g3 * 0.18 - 0.5) * 2.0; diffuseColor.rgb *= 1.0 + g * ${f}; diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0 + ${h}, 1.0, 1.0 - ${h}), g1); }`); };
-  mat.customProgramCacheKey = () => "sol" + f + e + h; return mat;
+      .replace("#include <map_fragment>", `#include <map_fragment>\n${pente ? `{ vec3 nS = normalize(cross(dFdx(vSol), dFdy(vSol))); float raide = smoothstep(0.12, 0.42, 1.0 - abs(nS.y)); vec2 uS = (abs(nS.x) > abs(nS.z) ? vSol.zy : vSol.xy) * ${pente}, uX = dFdx(vSol.xz) * ${pente}, uY = dFdy(vSol.xz) * ${pente}; if (raide > 0.01) { vec4 cote = textureGrad(map, uS, uX, uY); diffuseColor.rgb *= mix(vec3(1.0), (cote.rgb * 0.45 + 0.44) / max(vec3(0.2), texture2D(map, vMapUv).rgb), raide); } }` : ""}\n{ float g1 = texture2D(bruitSol, vSol.xz * ${e}).b, g2 = texture2D(bruitSol, vSol.xz * ${e} * 5.3 + 0.37).b, g3 = texture2D(bruitSol, vSol.xz * ${e} * 23.0).a; float g = (g1 * 0.5 + g2 * 0.32 + g3 * 0.18 - 0.5) * 2.0; diffuseColor.rgb *= 1.0 + g * ${f}; diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0 + ${h}, 1.0, 1.0 - ${h}), g1); }`); };
+  mat.customProgramCacheKey = () => "sol" + f + e + h + pente; return mat;
 }
 const alea = (gr) => { let s = gr; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 function toile(w, h, dessin, rep) { const c = document.createElement("canvas"); c.width = w; c.height = h; dessin(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]); t.anisotropy = 8; return t; }
@@ -152,22 +178,40 @@ export function texSol(genre, c1, c2, rep) {
     g.globalAlpha = 1;
   }, rep);
 }
+/* revêtement de chaque circuit : base = teinte, motif = matière, rive = bande peinte de chaque côté, axe = pointillés, fleche = grands chevrons pâles
+   qui défilent sous les roues (repère de vitesse) */
+const PISTES = {
+  plage: { base: "#e6c48c", motif: "dalles", rive: "#17a9bf", axe: "#fff8e6", fleche: "#fffaf0" },
+  falaises: { base: "#b9ad98", motif: "bitume", rive: "#5f9a3c", axe: "#ffffff", fleche: "#e8dfcb" },
+  foret: { base: "#c58f56", motif: "terre", rive: "#5f9a35", axe: "#ffe9a8", fleche: "#e3b67c" },
+  neige: { base: "#86a9cf", motif: "glace", rive: "#f7fbff", axe: "#ffffff", fleche: "#c3dcf4" },
+  desert: { base: "#cf7f4c", motif: "terre", rive: "#f1c777", axe: "#ffe9bd", fleche: "#e9a26c" },
+  ville: { base: "#4b4a86", motif: "bitume", rive: "#ff4fa3", axe: "#7df3ff", fleche: "#6a66b4" },
+  volcan: { base: "#5b4550", motif: "basalte", rive: "#ff7a1f", axe: "#ffc65c", fleche: "#7a5661" },
+  haras: { base: "#c9764f", motif: "terre", rive: "#fdf6e6", axe: "#fff4dc", fleche: "#dd926c" },
+  chateau: { base: "#c9b596", motif: "paves", rive: "#b3293a", axe: "#fff3d6", fleche: "#dfcfb3" },
+  mont: { base: "#cdb58a", motif: "dalles", rive: "#2f6f9f", axe: "#fffaf0", fleche: "#e5d3ae" }
+};
 export function texRoute(def) { // une longueur de texture = 28 m de piste
-  const base = col(def.road).convertLinearToSRGB(), k = (m, a) => `rgba(${Math.min(255, base.r * 255 * m) | 0},${Math.min(255, base.g * 255 * m) | 0},${Math.min(255, base.b * 255 * m) | 0},${a == null ? 1 : a})`, r = alea(def.id.length * 71 + 5);
-  const terre = def.id === "foret" || def.id === "desert", neige = def.id === "neige";
+  const S = PISTES[def.id] || { base: def.road, motif: "bitume", rive: def.curb[0], axe: "#ffffff", fleche: "#ffffff" }, base = col(S.base).convertLinearToSRGB(), r = alea(def.id.length * 71 + 5);
+  const k = (m, al) => `rgba(${Math.min(255, base.r * 255 * m) | 0},${Math.min(255, base.g * 255 * m) | 0},${Math.min(255, base.b * 255 * m) | 0},${al == null ? 1 : al})`, dur = S.motif === "bitume" || S.motif === "basalte";
   return toile(512, 1024, (g, w, h) => {
     g.fillStyle = k(1); g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * h, R = 40 + r() * 90, m = 0.88 + r() * 0.24; partout(w, h, x, y, R, (a, b) => { const gr = g.createRadialGradient(a, b, 0, a, b, R); gr.addColorStop(0, k(m, 0.4)); gr.addColorStop(1, k(m, 0)); g.fillStyle = gr; g.fillRect(a - R, b - R, 2 * R, 2 * R); }); }
-    for (let i = 0; i < 15000; i++) { const m = 0.62 + r() * 0.85; g.fillStyle = k(m, 0.42); const s = 1 + r() * 1.8; g.fillRect(r() * w, r() * h, s, s); }
-    [0.3, 0.7].forEach((u) => { const gr = g.createLinearGradient((u - 0.12) * w, 0, (u + 0.12) * w, 0), m = terre ? 1.16 : neige ? 1.2 : 0.8; gr.addColorStop(0, k(m, 0)); gr.addColorStop(0.5, k(m, 0.42)); gr.addColorStop(1, k(m, 0)); g.fillStyle = gr; g.fillRect((u - 0.12) * w, 0, 0.24 * w, h); }); // bandes usées par les pneus
-    if (!terre) { // traces de freinage, rapiéçages et fissures
-      for (let i = 0; i < 5; i++) { const x = w * (0.2 + r() * 0.6), y = r() * h * 0.7, l = 90 + r() * 160, dx = (r() - 0.5) * 50; g.strokeStyle = "rgba(12,12,16,0.2)"; g.lineWidth = 9; [0, 46].forEach((o) => { g.beginPath(); g.moveTo(x + o, y); g.quadraticCurveTo(x + o + dx, y + l / 2, x + o + dx * 1.6, y + l); g.stroke(); }); }
-      for (let i = 0; i < 3; i++) { g.fillStyle = k(0.86, 0.55); g.beginPath(); g.roundRect(w * (0.15 + r() * 0.6), h * r() * 0.85, 60 + r() * 60, 50 + r() * 70, 8); g.fill(); }
-      g.strokeStyle = k(0.55, 0.6); g.lineWidth = 1.6; for (let i = 0; i < 7; i++) { let x = r() * w, y = r() * h * 0.9; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 6; q++) { x += (r() - 0.5) * 34; y += 5 + r() * 16; g.lineTo(x, y); } g.stroke(); }
-    }
-    // marquage un peu usé : axe en pointillés et filets de rive
-    const peint = (x, y, l, hh, a) => { g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(x, y, l, hh); g.fillStyle = k(1, 0.55); for (let i = 0; i < l * hh / 90; i++) g.fillRect(x + r() * l, y + r() * hh, 1.5 + r() * 2.5, 1.5 + r() * 2.5); };
-    [0, 0.5].forEach((v) => peint(w / 2 - 5, v * h, 10, h * 0.24, 0.62)); peint(12, 0, 9, h, 0.75); peint(w - 21, 0, 9, h, 0.75);
+    for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, R = 40 + r() * 90, m = 0.92 + r() * 0.16; partout(w, h, x, y, R, (p, q) => { const gr = g.createRadialGradient(p, q, 0, p, q, R); gr.addColorStop(0, k(m, 0.5)); gr.addColorStop(1, k(m, 0)); g.fillStyle = gr; g.fillRect(p - R, q - R, 2 * R, 2 * R); }); }
+    if (S.motif === "dalles" || S.motif === "paves") { // rangées décalées, joints doux, une dalle sur six plus claire
+      const nl = S.motif === "dalles" ? 16 : 40, nc = S.motif === "dalles" ? 7 : 14, H = h / nl, W = w / nc; for (let y = 0; y < nl; y++) for (let x = -1; x < nc; x++) { const m = r() < 0.17 ? 1.1 : 0.93 + r() * 0.1, X = (x + (y % 2) * 0.5) * W; g.fillStyle = k(m); g.beginPath(); g.roundRect(X + 1.5, y * H + 1.5, W - 3, H - 3, 5); g.fill(); g.fillStyle = "rgba(255,255,255,0.13)"; g.fillRect(X + 5, y * H + 3, W - 10, 3); g.fillStyle = "rgba(60,30,10,0.12)"; g.fillRect(X + 4, y * H + H - 4, W - 8, 2.5); }
+    } else if (S.motif === "terre") { // cailloux arrondis et ornières claires
+      for (let i = 0; i < 520; i++) { const x = r() * w, y = r() * h, R = 2 + r() * 6; partout(w, h, x, y, R, (p, q) => { g.fillStyle = k(0.8, 0.5); g.beginPath(); g.ellipse(p, q + 1.5, R * 1.25, R, 0, 0, 7); g.fill(); g.fillStyle = k(1.02 + r() * 0.2, 0.9); g.beginPath(); g.ellipse(p, q, R * 1.25, R * 0.9, 0, 0, 7); g.fill(); }); }
+    } else if (S.motif === "glace") { // longues griffures blanches
+      g.lineCap = "round"; for (let i = 0; i < 130; i++) { const x = r() * w, y = r() * h, l = 20 + r() * 90, an = 1.2 + r() * 0.8; g.strokeStyle = `rgba(255,255,255,${0.12 + r() * 0.3})`; g.lineWidth = 1 + r() * 3; partout(w, h, x, y, 95, (p, q) => { g.beginPath(); g.moveTo(p, q); g.lineTo(p + Math.cos(an) * l, q + Math.sin(an) * l); g.stroke(); }); }
+    } else { for (let i = 0; i < 5200; i++) { const m = 0.8 + r() * 0.45; g.fillStyle = k(m, 0.45); const q = 1.2 + r() * 2.2; g.fillRect(r() * w, r() * h, q, q); } }
+    if (S.motif === "basalte") { g.lineCap = "round"; for (let i = 0; i < 16; i++) { let x = r() * w, y = 30 + r() * h * 0.85, p = [[x, y]]; for (let q = 0; q < 6; q++) { x += (r() - 0.5) * 70; y += 6 + r() * 22; p.push([x, y]); } [["rgba(255,90,20,0.30)", 11], ["rgba(255,150,40,0.75)", 4], ["#ffe08a", 1.4]].forEach(([c, l]) => { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); p.forEach((q, n) => (n ? g.lineTo(...q) : g.moveTo(...q))); g.stroke(); }); } }
+    // grands chevrons pâles : deux par longueur de texture
+    g.save(); g.globalAlpha = dur ? 0.34 : 0.42; g.fillStyle = S.fleche; for (const y0 of [0, h / 2]) for (const e of [0, 62]) { g.beginPath(); const y = y0 + 300 - e, E = 30; g.moveTo(w * 0.13, y); g.lineTo(w / 2, y - 150); g.lineTo(w * 0.87, y); g.lineTo(w * 0.87, y + E); g.lineTo(w / 2, y - 150 + E); g.lineTo(w * 0.13, y + E); g.fill(); } g.restore();
+    [0.3, 0.7].forEach((u) => { const gr = g.createLinearGradient((u - 0.1) * w, 0, (u + 0.1) * w, 0), m = dur ? 0.86 : 1.12; gr.addColorStop(0, k(m, 0)); gr.addColorStop(0.5, k(m, 0.3)); gr.addColorStop(1, k(m, 0)); g.fillStyle = gr; g.fillRect((u - 0.1) * w, 0, 0.2 * w, h); }); // trajectoire usée
+    // bandes de rive : couleur du circuit, filet blanc, et marques d'échelle tous les 3,5 m
+    for (const sd of [0, 1]) { const X = (x, l) => (sd ? w - x - l : x); g.fillStyle = S.rive; g.fillRect(X(0, 34), 0, 34, h); g.fillStyle = "rgba(255,255,255,0.9)"; g.fillRect(X(34, 7), 0, 7, h); g.fillStyle = "rgba(255,255,255,0.34)"; for (let y = 0; y < 8; y++) { g.beginPath(); g.moveTo(X(0, 0), y * 128); g.lineTo(X(34, 0), y * 128 + 26); g.lineTo(X(34, 0), y * 128 + 66); g.lineTo(X(0, 0), y * 128 + 40); g.fill(); } }
+    g.fillStyle = S.axe; g.globalAlpha = 0.85; for (const v of [0.02, 0.27, 0.52, 0.77]) { g.beginPath(); g.roundRect(w / 2 - 6, v * h, 12, h * 0.12, 6); g.fill(); } g.globalAlpha = 1;
   });
 }
 
@@ -243,16 +287,21 @@ export function creerBanderoles(places, textes) {
 }
 
 /* ---------- qualité automatique ---------- */
-export class Qualite { // temps moyen d'image au-dessus de 24 ms : on réduit la définition ; si cela ne change rien (télé à 30 Hz, processeur trop lent), on revient en arrière
-  constructor(appliquer) { this.niveau = 0; this.appliquer = appliquer; this.raz(); this.bloque = false; }
-  static ECHELLES = [1, 0.85, 0.7, 0.55];
+export class Qualite { // vise 60 images par seconde : la définition baisse par petits pas quand l'ordinateur ne suit pas, et remonte après un moment de calme
+  constructor(appliquer) { this.niveau = 0; this.appliquer = appliquer; this.essais = 0; this.repos = 0; this.attente = 40; this.raz(); }
+  static ECHELLES = [1, 0.9, 0.8, 0.7, 0.6];
   get echelle() { return Qualite.ECHELLES[this.niveau]; }
-  raz() { this.som = 0; this.n = 0; this.pause = 1.5; this.avant = null; }
+  raz() { this.som = 0; this.n = 0; this.pause = 1.2; this.avant = null; this.vains = 0; this.calme = 0; }
+  aller(n) { this.niveau = Math.max(0, Math.min(Qualite.ECHELLES.length - 1, n)); this.pause = 0.4; this.appliquer(); }
   image(dt) {
-    if (window.VK_sansBaisse || this.bloque || dt > 0.25 || document.hidden) return; if (this.pause > 0) { this.pause -= dt; return; }
-    this.som += dt; this.n++; if (this.som < 1.5) return; const moy = this.som / this.n * 1000; this.som = this.n = 0;
-    if (this.avant != null) { if (moy > this.avant * 0.93) { this.niveau--; this.bloque = true; this.appliquer(); return; } this.avant = null; }
-    if (moy > 24 && this.niveau < Qualite.ECHELLES.length - 1) { this.avant = moy; this.niveau++; this.pause = 0.6; this.appliquer(); }
+    if (window.VK_sansBaisse || dt > 0.25 || document.hidden) return; if (this.pause > 0) { this.pause -= dt; return; }
+    this.som += dt; this.n++; if (this.som < 1) return; const moy = this.som / this.n * 1000, t = this.som; this.som = this.n = 0;
+    if (this.repos > 0) { this.repos -= t; return; }
+    if (moy <= 18.4) { this.avant = null; this.vains = 0; this.calme += t; if (this.niveau && this.essais < 3 && this.calme > 12 + 15 * this.essais) { this.essais++; this.calme = 0; this.aller(this.niveau - 1); } return; }
+    this.calme = 0; if (this.avant != null && moy > this.avant * 0.97) { if (!this.vains++) this.bon = this.prec; } else this.vains = 0;
+    // deux baisses sans effet (télé à 30 images par seconde, processeur trop lent) : inutile de flouter, on revient à l'image nette
+    if (this.vains > 1) { this.repos = this.attente; this.attente *= 4; this.avant = null; this.vains = 0; this.aller(this.bon); return; }
+    if (this.niveau < Qualite.ECHELLES.length - 1) { this.avant = moy; this.prec = this.niveau; this.aller(this.niveau + (moy > 26 ? 2 : 1)); }
   }
 }
 // définition de rendu : fine sur une petite fenêtre, plafonnée sur un grand écran 4K

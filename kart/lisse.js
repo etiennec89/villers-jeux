@@ -1,4 +1,4 @@
-/* Style « lisse » façon Mario Kart 8 Deluxe : carrosserie arrondie et vernie, roues à jantes chromées, personnage cartoon.
+/* Style « lisse » : carrosserie arrondie et vernie, roues à jantes chromées, personnage cartoon.
    Utilise le même constructeur que les briques (Lego) : mêmes méthodes, mais boîtes arrondies, aucun tenon, matière vernie. */
 import * as THREE from "./vendor/three.module.min.js";
 import { Lego, C, PH } from "./lego.js";
@@ -90,7 +90,7 @@ export function chassisLisse(b, c) {
   [-1, 1].forEach((s) => { b.arc(-4.0, 2.1, s * 4.25, 2.5, 2.4, -2.2, 2.3, c.main); b.arc(5.0, 1.4, s * 3.9, 1.75, 1.6, -1.2, 2.2, c.main); });
 }
 
-/* ---------- personnage cartoon lisse (style Mario Kart) ---------- */
+/* ---------- personnage cartoon lisse ---------- */
 /** o : peau, haut, bas, chaussures, cheveux {type:'boucles'|'long'|'court', color}, lunettes, robe, pose 'assis'|'debout'. Origine : bassin (assis) ou pieds (debout). */
 export function cartoon(o) {
   o = o || {}; const b = new Lisse(), skin = o.peau || "#f3c9a5", haut = o.haut || C.bleu, bas = o.bas || C.bleuF, sh = o.chaussures || C.brun;
