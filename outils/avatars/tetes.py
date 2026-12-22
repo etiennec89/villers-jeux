@@ -50,7 +50,7 @@ def oreilles():
     for s in (-1, 1):
         from mathutils import Matrix
         rot = Matrix.Rotation(rad(-s * 24), 3, "Y") @ Matrix.Rotation(rad(-10), 3, "Z"); c = Vector((-.012, .245, s * .272))
-        p.boule(c, (.036, .05, .017), "peau", 10, 5, 1, rot); p.boule(c + Vector((.006, .002, s * .0105)), (.022, .033, .011), "creux", 6, 4, 1, rot)
+        p.boule(c, (.036, .05, .017), "peau", 9, 4, 1, rot); p.boule(c + Vector((.006, .002, s * .0105)), (.022, .033, .011), "creux", 6, 4, 1, rot)
     return [p]
 
 
@@ -65,15 +65,20 @@ DEGARNI = [(0, 74), (30, 70), (55, 48), (68, 18), (76, -8), (86, -9), (98, 10), 
 def ligne(L, a): return courbe(L, abs((a + 180) % 360 - 180))
 
 
-def calotte(p, L, d, na=24, nr=6, role="cheveux", teinte=1.0, sommet=(0, 90)):
+def nuque(a, lat):
+    """Le crâne est plus bombé derrière que l'ellipsoïde de S() : épaisseur à ajouter pour ne pas laisser percer la peau."""
+    return .015 * max(0, -math.cos(rad(a))) * math.cos(rad(lat)) ** .5 if lat < 89 else 0
+
+
+def calotte(p, L, d, na=24, nr=6, role="cheveux", teinte=1.0, sommet=None):
     """Volume lisse posé sur le crâne jusqu'à la ligne L ; d(a, lat) = épaisseur."""
-    an = [[S(360 * i / na, ligne(L, 360 * i / na) - 1, -.006) for i in range(na)]]
+    an = [[S(360 * i / na, ligne(L, 360 * i / na) - 1, -.006) for i in range(na)]]; base = lambda a, lat: d(a, lat) + .003 + nuque(a, lat)
     for k in range(nr + 1):
         t = k / nr; r = []
         for i in range(na):
-            a = 360 * i / na; b = ligne(L, a); lat = melange(b, 89, t ** .9); r.append(S(a, lat, d(a, lat) * (.72 if k == 0 else 1)))
+            a = 360 * i / na; b = ligne(L, a); lat = melange(b, ligne(sommet, a) if sommet else 89, t ** .9); r.append(S(a, lat, base(a, lat) * (.85 if k == 0 else 1)))
         an.append(r)
-    p.loft(an, role, teinte, False, True)
+    p.loft(an, role, teinte, False, not sommet)
 
 
 def semis(n, L, graine=1, haut=90, marge=4):
@@ -88,13 +93,18 @@ def semis(n, L, graine=1, haut=90, marge=4):
         tot += max(2, (n - len(out)))
 
 
-def boucles(p, pts, rho, r, dec, rnd, role="cheveux", k=5, n=4, tour=225, roles=None):
-    """Boucles : petits croissants dodus qui s'enroulent sur le crâne."""
-    for a, lat in pts:
-        c = S(a, lat, dec * rnd.uniform(.8, 1.25)); o = (c - C).normalized(); u = o.cross(Vector((rnd.uniform(-1, 1), rnd.uniform(-.4, 1), rnd.uniform(-1, 1)))).normalized(); w = u.cross(o)
-        g = rho * rnd.uniform(.82, 1.18); s = rnd.choice((-1, 1)); a0 = rnd.uniform(-.6, .6) + math.pi
-        P = [c + (u * math.cos(a0 + s * rad(tour) * j / k) + (o * .34 + w * .84) * math.sin(a0 + s * rad(tour) * j / k)) * g * (1 - .3 * j / k) for j in range(k + 1)]
-        p.tube(P, [r * .8, r * 1.05, r * 1.1, r * .95, r * .4], (roles or [role])[rnd.randrange(len(roles or [role]))], n, None, rnd.uniform(.88, 1.12))
+def olive(p, c, o, r, rnd, role, garde=-.62, n=8, m=5):
+    """Boucle : olive bien ronde, couchée sur le volume (o = extérieur). Ce qui est enfoncé de plus de « garde » n'est pas fabriqué."""
+    from mathutils import Matrix
+    u = o.cross(Vector((rnd.uniform(-1, 1), rnd.uniform(-.4, 1), rnd.uniform(-1, 1)))).normalized(); g = r * rnd.uniform(.88, 1.14)
+    k = len(p.f); p.boule(c, (g * 1.04, g * rnd.uniform(1.2, 1.45), g * 1.12), role, n, m, rnd.uniform(.94, 1.08), Matrix((o, u, o.cross(u))).transposed())
+    for i in range(len(p.f) - 1, k - 1, -1):
+        if (sum((p.v[j] for j in p.f[i]), Vector()) / len(p.f[i]) - c).dot(o) < garde * g: del p.f[i], p.r[i], p.t[i]
+
+
+def boucles(p, pts, r, dec, rnd, role="cheveux", roles=None, garde=-.62):
+    """Boucles posées sur le crâne : une olive par point (azimut, hauteur)."""
+    for a, lat in pts: c = S(a, lat, dec + r * rnd.uniform(-.18, .12)); olive(p, c, (c - C).normalized(), r, rnd, (roles or [role])[rnd.randrange(len(roles or [role]))], garde)
 
 
 def rideau(p, L, yfin, l, h, onde=0.0, nb=3, azs=range(96, 266, 21), evase=.02, rnd=None, roles=("cheveux",), dep=34, pointe=(.8, 1, 1, .92, .12), fond=True):
@@ -114,22 +124,23 @@ def rideau(p, L, yfin, l, h, onde=0.0, nb=3, azs=range(96, 266, 21), evase=.02, 
             q = p.f[j]; ce = sum((p.v[i] for i in q), Vector()) / len(q); nn = (p.v[q[1]] - p.v[q[0]]).cross(p.v[q[2]] - p.v[q[0]]); hor = Vector((ce.x, 0, ce.z)); ref = hor if hor.length > R.x * .97 else -hor
             if nn.dot(ref) < 0: p.f[j] = q[::-1]
     for i, a in enumerate(azs):
-        pts = [S(a, dep, .012)]; ph = rnd.uniform(0, 6.3); yf = yfin + rnd.uniform(-.02, .025); m = 6
+        pts = [S(a, 66, -.006), S(a, 42, .012)]; ph = rnd.uniform(0, 6.3); yf = yfin + rnd.uniform(-.02, .025); m = 6
         for k in range(1, m + 1):
             t = k / m; y = melange(C.y + .05, yf, t); e = evase * t + .014; w = onde * math.sin(ph + t * nb * math.pi * 2 / 2) * (.3 + .7 * t); az = a + w / R.z * 57 * .8
             pts.append(Vector(((R.x + e + w * .35) * math.cos(rad(az)), y, (R.z + e + w * .35) * math.sin(rad(az)))))
-        p.meche(pts, l * rnd.uniform(.9, 1.1), h, roles[i % len(roles)], AXE, 8 if onde else 5, rnd.uniform(.94, 1.08), pointe, 1)
+        p.meche(pts, l * rnd.uniform(.9, 1.1), h, roles[i % len(roles)], AXE, 7 if onde else 4, rnd.uniform(.94, 1.08), pointe, 1)
 
 
-def pans(p, cotes, depart, yfin, l, h, onde=0.0, nb=3, rnd=None, roles=("cheveux",), front=(38, 62, 84), pointe=(.45, .9, 1, .9, .1), decolle=.016, evase=.02, lat0=80):
-    """Mèches de devant : partent de la raie et encadrent le visage."""
+def pans(p, cotes, depart, yfin, l, h, onde=0.0, nb=3, rnd=None, roles=("cheveux",), front=(74, 90), pointe=(.45, .9, 1, .9, .1), decolle=.016, evase=.02, lat0=82, vo=.026):
+    """Mèches de devant : de la raie, elles filent au-dessus du front, passent derrière la tempe et tombent devant l'oreille.
+    Les deux yeux doivent rester visibles jusqu'à 40 degrés de rotation (mesuré par pieces.py)."""
     for s in cotes:
         for i, a in enumerate(front):
-            ph = rnd.uniform(0, 3) + i; a *= s; pts = [S(depart + s * (4 + i * 5), lat0 - i * 9, .012 + .004 * i), S(melange(depart, a, .55), 58 - i * 5, decolle + .012), S(a, 30, decolle + .006)]; yf = yfin + rnd.uniform(-.015, .03) + i * -.01
+            ph = rnd.uniform(0, 3) + i; a *= s; pts = [S(melange(depart + s * 4, a, u ** 1.5), melange(lat0 - i * 7, 26, u), vo - .009 - .004 * i) for u in (0, .2, .4, .6, .8, 1)]; yf = yfin + rnd.uniform(-.015, .03) + i * -.01
             for k in range(1, 6):
-                t = k / 5; y = melange(C.y + .04, yf, t); w = onde * math.sin(ph + t * nb * math.pi) * (.35 + .65 * t); az = melange(a, s * max(abs(a), 78), doux(t * 1.4)); e = decolle + evase * t + w * .5
+                t = k / 5; y = melange(C.y + .04, yf, t); w = onde * math.sin(ph + t * nb * math.pi) * (.35 + .65 * t); az = melange(a, s * max(abs(a), 84), doux(t * 1.4)); e = decolle + evase * t + w * .5
                 pts.append(Vector(((R.x + e) * math.cos(rad(az)) + w * .6, y, (R.z + e) * math.sin(rad(az)))))
-            p.meche(pts, l * rnd.uniform(.92, 1.08), h, roles[i % len(roles)], AXE, 10 if onde else 7, rnd.uniform(.95, 1.1), pointe, 1)
+            p.meche(pts, l * rnd.uniform(.92, 1.08), h, roles[i % len(roles)], AXE, 9 if onde else 6, rnd.uniform(.95, 1.08), pointe, 1)
 
 
 def coiffures():
@@ -146,7 +157,7 @@ def coiffures():
             p.meche(q, l * r.uniform(.95, 1.25), h, "cheveux", AXE, 5, r.uniform(.92, 1.12), (.5, 1, 1.05, .85, .12), 1 if releve else 0)
         for s in (-1, 1):                                                   # côtés
             for a in (70, 104, 128): p.meche([S(s * a, 58, dc + .004), S(s * a, 34, dc), S(s * (a + 3), ligne(L, a) + 3, dc * .3)], l * .85, h * .55, "cheveux", AXE, 4, r.uniform(.92, 1.06), (.6, 1, 1, .8, .15))
-        for a in (150, 180, 210): p.meche([S(a, 66, dh - .004), S(a, 30, dc + .006), S(a, -8, dc), S(a, -33, -.002)], l * 1.1, h * .6, "cheveux", AXE, 5, r.uniform(.92, 1.06), (.6, 1, 1, .8, .1))
+        for a in (150, 180, 210): p.meche([S(a, 66, dh - .002), S(a, 30, dc + .018), S(a, -8, dc + .014), S(a, -30, dc * .8 + .011)], l * 1.1, h * .6, "cheveux", AXE, 5, r.uniform(.92, 1.06), (.6, 1, 1, .8, .1))
         return p, r
 
     court("courte", .026, .012, 15, .064, .036, 3, COURT, 1, .004, 5)
@@ -161,23 +172,23 @@ def coiffures():
         for i, (a, l) in enumerate(((14, .06), (32, .072), (52, .075), (72, .07), (92, .062), (114, .065), (138, .065), (162, .06))):
             b = max(ligne(COURT, a), 6 if a < 80 else -30); p.meche([S(s * 6, 80 - i * 1.5, .040), S(s * (a * .7 + 8), 72 - i * 2.5, .098), S(s * (a + 14), 50 - (6 if a < 40 else 0), .092 - .005 * i), S(s * (a + (34 if a < 40 else 16)), (30 if a < 40 else b + 3 if a < 80 else b), .030)], l * 1.1, .050, "cheveux", AXE, 7, r.uniform(.84, 1.2), (.35, 1, 1.1, .95, .10), 1)
     # boucles
-    def bouclee(nom, dh, dc, n, rho, rr, graine, L=COURT, L2=None):
-        p, r = neuf(nom, graine); calotte(p, L, vol(dh, dc), 22, 6, teinte=.82); D = vol(dh, dc); [boucles(p, [q], rho, rr, D(*q) + rr * .25, r) for q in semis(n, L2 or L, graine, 90, 4)]
-        for i in range(6): a = -50 + 20 * i; boucles(p, [(a, ligne(L2 or L, a) + r.uniform(-3, 4))], rho * .9, rr * .9, dh * .62, r)
+    def bouclee(nom, dh, dc, n, rr, graine, L=COURT, L2=None):
+        p, r = neuf(nom, graine); calotte(p, L, vol(dh, dc), 22, 6, teinte=.92); D = vol(dh, dc); [boucles(p, [q], rr, D(*q), r) for q in semis(n, L2 or L, graine, 90, 4)]
+        for i in range(5): a = -50 + 25 * i; boucles(p, [(a, ligne(L2 or L, a) + r.uniform(-3, 4))], rr * .9, dh * .62, r)
         return p, r
-    bouclee("boucles_courtes", .036, .008, 24, .036, .029, 2, COURT, HAUT)
-    bouclee("boucles", .040, .026, 28, .042, .033, 4)
-    bouclee("boucles_folles", .064, .042, 29, .050, .038, 6)
-    p, r = bouclee("boucles_volume", .088, .098, 32, .066, .048, 8, COURT)
-    p, r = neuf("degrade", 5); calotte(p, HAUT, vol(.062, .004), 24, 6); calotte(p, COURT, lambda a, l: .003, 26, 4, "ombre")
-    for a, lat in semis(40, [(0, 47), (32, 46), (50, 42), (64, 40), (180, 28)], 3, 90, 1): p.boule(S(a, lat, .054 if lat > 52 else .046), .027 * r.uniform(.85, 1.1), "cheveux", 6, 3, r.uniform(.9, 1.12))
+    bouclee("boucles_courtes", .036, .008, 27, .039, 2, COURT, HAUT)
+    bouclee("boucles", .040, .026, 30, .046, 4)
+    bouclee("boucles_folles", .064, .042, 32, .049, 6)
+    p, r = bouclee("boucles_volume", .088, .090, 32, .064, 8, COURT); boucles(p, [(s * a, l) for s in (-1, 1) for a, l in ((106, -8), (128, -27), (158, -31))], .062, .070, r)
+    p, r = neuf("degrade", 5); calotte(p, HAUT, vol(.062, .016), 24, 5); calotte(p, COURT, lambda a, l: .004, 26, 3, "ombre", sommet=[(x, y + 12) for x, y in HAUT])
+    for a, lat in semis(31, [(0, 47), (32, 46), (50, 42), (64, 40), (180, 28)], 3, 90, 1): boucles(p, [(a, lat)], .032, .054 if lat > 52 else .046, r)
     # longues
-    def longue(nom, yfin, onde, nb, l, h, graine, evase, roles=("cheveux",), raie=0, vo=.026, pts=(.45, .9, 1, .9, .1), front=(38, 62, 84), k=21):
-        p, r = neuf(nom, graine); calotte(p, FEMME, vol(vo, vo * .8)); pans(p, (-1, 1), raie, yfin, l, h, onde, nb, r, roles, front, pts, .018, evase)
-        for s in (-1, 1): p.meche([S(raie, 84, vo), S(s * 40 + raie, 66, vo + .014), S(s * 80, 42, vo + .012), S(s * 104, 12, vo + .008)], l * 1.15, h * .9, roles[-1], AXE, 6, 1.05, (.4, 1, 1, .9, .4))
+    def longue(nom, yfin, onde, nb, l, h, graine, evase, roles=("cheveux",), raie=0, vo=.026, pts=(.45, .9, 1, .9, .1), front=(72, 92), k=21):
+        p, r = neuf(nom, graine); calotte(p, FEMME, vol(vo, vo * .8)); pans(p, (-1, 1), raie, yfin, l, h, onde, nb, r, roles, front, pts, .018, evase, vo=vo)
+        for s in (-1, 1): p.meche([S(raie, 84, vo - .016), S(s * 40 + raie, 66, vo - .012), S(s * 80, 42, vo - .012), S(s * 104, 12, vo - .004)], l * 1.15, h * .9, roles[-1], AXE, 6, 1.05, (.4, 1, 1, .9, .4))
         q, r = neuf(nom, graine + 1, True); rideau(q, FEMME, yfin, l * 1.12, h, onde, nb, range(90, 271, k + 1), evase, r, roles, pointe=(.8, 1, 1.05, 1, .35)); return p, q, r
     longue("longue_raide", -.22, .0, 1, .06, .02, 21, .012, pts=(.45, .9, 1, .95, .35))
-    longue("longue_ondulee", -.20, .050, 3.0, .068, .040, 22, .060, ("cheveux", "cheveux", "meches"), pts=(.45, .9, 1.05, 1, .30))
+    longue("longue_ondulee", -.20, .056, 3.0, .076, .042, 22, .066, ("cheveux", "cheveux", "meches"), vo=.034, pts=(.45, .9, 1.05, 1, .30))
     longue("longue_souple", -.18, .040, 2.4, .070, .042, 23, .065, ("cheveux", "meches", "cheveux"), vo=.040, raie=14, pts=(.45, .9, 1.05, 1, .25))
     longue("mi_longue", -.02, .012, 1.4, .068, .028, 24, .040, ("cheveux", "meches", "cheveux"), vo=.034, raie=-8, pts=(.45, .9, 1, .95, .2))
     longue("mi_longue_ondulee", -.055, .046, 2.8, .070, .044, 25, .075, ("cheveux", "meches", "cheveux"), vo=.050, raie=-14, pts=(.45, .9, 1.05, 1, .3))
@@ -185,7 +196,7 @@ def coiffures():
     for nom, frange in (("carre", False), ("frange", True)):
         p, r = neuf(nom, 31); calotte(p, FEMME, vol(.034, .03)); ra = -16
         for s in (-1, 1):
-            for i, a in enumerate((44, 62, 80, 98)):
+            for i, a in enumerate((74, 88, 104)):
                 e = s * a; f = .046 + .006 * i; p.meche([S(ra + s * 3, 82 - 3 * i, .036), S(melange(ra, e, .55), 60, .044), S(e, 28, .034), Vector(((R.x + f) * math.cos(rad(e * 1.02)), .17, (R.z + f) * math.sin(rad(e * 1.02)))), Vector(((R.x + f * .8) * math.cos(rad(e)), .055, (R.z + f * .72) * math.sin(rad(e))))], .058, .026, "cheveux", AXE, 8, r.uniform(.94, 1.1), (.4, .95, 1.05, 1.1, .5), 1)
         rideau(p, FEMME, .05, .062, .024, 0, 1, range(112, 250, 17), .036, r, pointe=(.8, 1, 1, 1.05, .55))
         if frange:
@@ -198,31 +209,37 @@ def coiffures():
     for i in range(14): a = 2 * math.pi * i / 14; q = c + Vector((-.045 - .02 * (i % 2), .105 * math.sin(a), .125 * math.cos(a))); p.boule(q, (.05, .042, .046), ("cheveux", "meches", "cheveux")[i % 3], 6, 4, r.uniform(.9, 1.1))
     p.boule(c + Vector((-.05, 0, 0)), (.055, .085, .1), "cheveux", 10, 6, .95)
     for s in (-1, 1): p.meche([S(s * 34, 56, .03), S(s * 62, 30, .03), Vector((.10, .20, s * .272)), Vector((.115, .10, s * .262)), Vector((.09, .02, s * .285))], .02, .014, "meches", AXE, 9, 1.05, (.6, 1, .8, .7, .1))
-    p, r = neuf("chignon_flou", 43); tiree(p, r, .03); boucles(p, [(180 + x, y) for x, y in ((0, 46), (-20, 40), (20, 40), (0, 28), (-26, 24), (26, 24), (-10, 60), (12, 58), (0, 12))], .062, .042, .085, r); p.boule(S(180, 36, .05), .085, "cheveux", 10, 7, .85)
+    p, r = neuf("chignon_flou", 43); tiree(p, r, .03); boucles(p, [(180 + x, y) for x, y in ((0, 46), (-20, 40), (20, 40), (0, 28), (-26, 24), (26, 24), (-10, 60), (12, 58), (0, 12))], .048, .085, r); p.boule(S(180, 36, .05), .085, "cheveux", 10, 7, .85)
     for s in (-1, 1): p.meche([S(s * 38, 54, .028), S(s * 66, 26, .028), Vector((.07, .19, s * .285)), Vector((.085, .11, s * .28))], .015, .012, "cheveux", AXE, 7, 1.08, (.6, 1, .8, .6, .1)); p.meche([S(s * 96, 8, .02), Vector((-.03, .15, s * .285)), Vector((-.02, .08, s * .27))], .014, .01, "cheveux", AXE, 5, 1.05, (.6, 1, .8, .6, .1))
     p, r = neuf("queue", 45); tiree(p, r); p.boule(S(180, 40, .045), (.035, .04, .045), "elastique", 8, 6)
     q, r = neuf("queue", 46, True); b = S(180, 40, .05)
     for i in range(6): z = (i - 2.5) * .022; q.meche([b, b + Vector((-.09, .02, z)), b + Vector((-.13, -.10, z * 1.7)), b + Vector((-.10, -.26, z * 1.3)), b + Vector((-.06, -.38, z * .5))], .034, .032, "cheveux", lambda v: (v.x + .2, 0, v.z * 3), 9, r.uniform(.92, 1.1), (.6, 1, 1.1, .8, .05))
     # boucles longues (frange bouclée) et crinière tirée en arrière
-    def criniere(nom, L, bas, n, rho, rr, graine, larg, roles=None):
-        q, r = neuf(nom, graine, True); m = 0; V = []
-        for i in range(n):
-            t = (i + .5) / n; y = melange(.44, bas, t); a = 90 + ((i * 137.508) % 180); e = larg * (1.05 if larg > .1 else 1) * math.sin(math.pi * min(1, .28 + t * .58)) ; V.append((Vector(((R.x + e) * math.cos(rad(a)) * 1.02, y, (R.z + e) * math.sin(rad(a)))), t))
-        for v, t in V:
-            o = Vector((v.x, 0, v.z)).normalized(); u = Vector((-o.z, 0, o.x)); g = rho * r.uniform(.85, 1.2); s = r.choice((-1, 1)); a0 = r.uniform(2.4, 3.8)
-            q.tube([v + (u * math.cos(a0 + s * 4.3 * j / 5) + (o * .35 + Vector((0, .85, 0))) * math.sin(a0 + s * 4.3 * j / 5)) * g * (1 - .28 * j / 5) for j in range(6)], [rr * .8, rr * 1.05, rr * 1.1, rr * .95, rr * .4], (roles or ["cheveux"])[r.randrange(len(roles or [1]))], 5, None, r.uniform(.86, 1.14))
-        if larg > .1:
-            for s in (-1, 1): q.boule((-.05, .20, s * (R.z + larg * .18)), (.16, .25, larg * .66), "cheveux", 8, 5, .74)
-            q.boule((-R.x * .8, .17, 0), (.17, .29, .27), "cheveux", 10, 6, .72); return r
-        an = [[Vector(((R.x + larg * .62 * math.sin(math.pi * min(1, .3 + t * .6))) * math.cos(rad(a)), melange(.42, bas + .02, t), (R.z + larg * .62 * math.sin(math.pi * min(1, .3 + t * .6))) * math.sin(rad(a)))) for a in range(94, 267, 19)] for t in (0, .25, .5, .75, 1)]
-        an = [r0 + [Vector((x.x * .8, x.y, x.z * .8)) for x in reversed(r0)] for r0 in an]; q.loft(an, "cheveux", .72); return r
-    p, r = neuf("boucles_longues", 51); calotte(p, FEMME, vol(.04, .036), 26, 6, teinte=.8); boucles(p, semis(15, [(0, 52), (40, 40), (70, 26), (180, 24)], 2, 90, 0), .048, .034, .040, r)
-    boucles(p, [(-26, 44), (-9, 40), (9, 41), (25, 45), (-42, 36), (42, 36)], .040, .029, .030, r)
-    boucles(p, [(s * a, l) for s in (-1, 1) for a, l in ((58, 20), (70, 0), (80, -18), (82, -36))], .048, .036, .045, r); criniere("boucles_longues", FEMME, -.10, 18, .060, .042, 52, .07)
-    p, r = neuf("criniere", 53); calotte(p, FEMME, lambda a, l: .012 if abs((a + 180) % 360 - 180) < 95 else .035, 30, 7, "racines")
-    for i in range(9): a = -64 + 16 * i; p.meche([S(a, ligne(FEMME, a) + 3, .008), S(a * 1.05, 62, .018), S(180 if a >= 0 else -180, 70 - abs(a) * .2, .03)], .046, .012, "racines", AXE, 5, r.uniform(.9, 1.1), (.5, 1, 1, .9, .4))
-    boucles(p, [(s * a, l) for s in (-1, 1) for a, l in ((104, 46), (128, 56), (150, 62), (175, 66), (106, 24), (104, 4), (104, -16))], .062, .044, .055, r, roles=["cheveux", "meches"]); criniere("criniere", FEMME, -.13, 28, .070, .050, 54, .15, ["cheveux", "cheveux", "meches"])
-    p, r = neuf("bebe", 61); calotte(p, BEBE, lambda a, l: .007, 28, 6)
+    def criniere(nom, bas, rr, graine, larg, roles=("cheveux",)):
+        """Longueurs bouclées : une masse sombre, couverte de boucles rondes."""
+        q, r = neuf(nom, graine, True); V = []
+        if larg > .1:                                                         # deux grosses touffes et la nuque
+            for s in (-1, 1):
+                c, d = Vector((-.05, .19, s * (R.z + .035))), Vector((.135, .235, .095)); q.boule(c, d, "cheveux", 10, 6, .78)
+                for a, l in ((8, 46), (18, 4), (12, -42), (62, 66), (66, 22), (70, -20), (70, -64), (124, 40), (124, -8), (126, -52)):
+                    o = Vector((math.cos(rad(l)) * math.cos(rad(a)), math.sin(rad(l)), s * math.cos(rad(l)) * math.sin(rad(a)))); V.append((c + Vector((o.x * d.x, o.y * d.y, o.z * d.z)) * .97, o))
+            q.boule((-R.x * .8, .17, 0), (.17, .27, .27), "cheveux", 10, 6, .76)
+            for a, y in ((180, .36), (158, .22), (202, .22), (180, .07), (155, -.04), (205, -.04)): V.append((Vector((-.12 + .22 * math.cos(rad(a)), y, .30 * math.sin(rad(a)))), Vector((math.cos(rad(a)), 0, math.sin(rad(a))))))
+        else:
+            e = lambda t: larg * .55 * math.sin(math.pi * min(1, .3 + t * .6)) - .075 * max(0, t - .8) / .2
+            an = [[Vector(((R.x + e(t)) * math.cos(rad(a)), melange(.42, bas + .03, t), (R.z + e(t)) * math.sin(rad(a)))) for a in range(94, 267, 19)] for t in (0, .25, .5, .8, 1)]; an[0] = [Vector((x.x * .82, x.y + .03, x.z * .82)) for x in an[0]]
+            q.loft([r0 + [Vector((x.x * .8, x.y, x.z * .8)) for x in reversed(r0)] for r0 in an], "cheveux", .80)
+            for k, (y, n, z) in enumerate(((.24, 5, 97), (.11, 6, 93), (-.01, 6, 92), (bas + .02, 5, 99))):
+                for i in range(n): a = melange(z, 360 - z, i / (n - 1)); o = Vector((math.cos(rad(a)), 0, math.sin(rad(a)))); V.append((Vector(((R.x + larg * .62) * o.x, y + r.uniform(-.02, .02), (R.z + larg * .62) * o.z)), o))
+        for v, o in V: olive(q, v, o, rr, r, roles[r.randrange(len(roles))], -.72)
+        return r
+    p, r = neuf("boucles_longues", 51); calotte(p, FEMME, vol(.04, .036), 22, 5, teinte=.8); boucles(p, semis(15, [(0, 52), (40, 40), (70, 26), (180, 24)], 2, 90, 0), .046, .036, r)
+    boucles(p, [(-26, 44), (-9, 40), (9, 41), (25, 45), (-42, 36), (42, 36)], .036, .030, r)
+    boucles(p, [(s * a, l) for s in (-1, 1) for a, l in ((58, 20), (70, 0), (80, -18), (82, -36))], .042, .034, r, garde=-.85); criniere("boucles_longues", -.10, .058, 52, .07)
+    p, r = neuf("criniere", 53); calotte(p, FEMME, lambda a, l: .012 if abs((a + 180) % 360 - 180) < 95 else .035, 24, 5, "racines")
+    for i in range(7): a = -63 + 21 * i; p.meche([S(a, ligne(FEMME, a) + 3, .008), S(a * 1.05, 62, .018), S(180 if a >= 0 else -180, 70 - abs(a) * .2, .03)], .058, .012, "racines", AXE, 4, r.uniform(.9, 1.1), (.5, 1, 1, .9, .4))
+    boucles(p, [(s * a, l) for s in (-1, 1) for a, l in ((106, 46), (132, 58), (165, 64), (108, 20), (104, -8))], .066, .030, r, roles=["cheveux", "meches"], garde=-.85); criniere("criniere", -.13, .070, 54, .15, ("cheveux", "cheveux", "meches"))
+    p, r = neuf("bebe", 61); calotte(p, BEBE, lambda a, l: .010 + .008 * nuque(a, 0) / .015, 28, 6)
     p.meche([S(150, 86, .008), S(20, 84, .03), S(8, 72, .03), S(2, 62, .008)], .035, .016, "cheveux", AXE, 7, 1.08, (.4, 1, 1, .7, .05))
     for s in (-1, 1): p.meche([S(s * 60, 84, .008), S(s * 26, 74, .02), S(s * 20, 60, .006)], .028, .012, "cheveux", AXE, 5, 1.0, (.4, 1, 1, .7, .05))
     return out
@@ -238,7 +255,7 @@ def lunettes():
             P = []
             for i in range(16): a = 2 * math.pi * i / 16; c, q = math.cos(a), math.sin(a); f = (abs(c) ** ex + abs(q) ** ex) ** (-1 / ex); P.append(Vector((X - .11 * (abs(s * YEUX_Z + c * f * l) / .16) ** 2.2, YEUX_Y + q * f * h * (1 if q > 0 else 1.06), s * YEUX_Z + c * f * l)))
             if demi: p.tube(P[15:] + P[:9], ep * 1.25, "monture", 5); p.tube(P[8:] + P[:1], ep * .45, "metal", 4)
-            else: p.tube(P, ep, "monture", 5, ferme=True)
+            else: p.tube(P, ep * 1.05, "monture", 4, ferme=True)
             p.tube([(X - .110, YEUX_Y + .016, s * (YEUX_Z + l - .002)), (.128, YEUX_Y + .016, s * .222), (.05, YEUX_Y + .012, s * .266), (-.015, YEUX_Y + .004, s * .274)], ep * .8, "monture", 4, 5)
         p.tube([(X - .012, YEUX_Y + .012, -(YEUX_Z - l) - .002), (X + .012, YEUX_Y + .02, 0), (X - .012, YEUX_Y + .012, YEUX_Z - l + .002)], ep * .9, "monture", 5, 4); out.append(p)
     p = Piece("lunettes_soleil")                                            # relevées sur les cheveux
@@ -250,7 +267,7 @@ def chapeaux():
     out = []
     p = Piece("chapeau_beret"); an = []                                      # grand béret de marin, porté droit
     for y, r in ((.412, .240), (.398, .258), (.415, .272), (.440, .276), (.450, .292), (.464, .322), (.505, .345), (.560, .330), (.610, .262), (.636, .15), (.642, .01)): an.append([(r * math.cos(2 * math.pi * i / 28) * .98 - .012 - (y - .415) * .30, y + (.02 + .16 * max(0, y - .45)) * math.cos(2 * math.pi * i / 28) + .10 * max(0, y - .45) * math.sin(2 * math.pi * i / 28), r * math.sin(2 * math.pi * i / 28)) for i in range(28)])
-    p.loft(an, "chapeau", 1, False, False); out.append(p)
+    p.loft(an, "chapeau", 1, False, True); out.append(p)
     p = Piece("chapeau_casque"); L = [(0, 40), (30, 39), (52, 26), (64, 2), (72, -26), (100, -34), (180, -34)]; calotte(p, L, lambda a, l: .05, 28, 7, "chapeau")
     p.tube([S(a, ligne(L, a) + 1, .046) for a in range(0, 360, 15)], .011, "noir", 5, ferme=True); p.meche([S(0, 44, .055), S(0, 62, .062), S(0, 84, .058), S(180, 60, .058), S(180, 20, .055)], .04, .008, "bande", AXE, 9, 1, (.8, 1, 1, 1, .8))
     an = []                                                                   # écran relevé : épais, translucide simulé par une teinte claire

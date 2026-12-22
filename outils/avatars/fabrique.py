@@ -91,13 +91,19 @@ class Piece:
         self.loft([[(x + r * sx * math.cos(2 * math.pi * i / n), y, z + r * math.sin(2 * math.pi * i / n)) for i in range(n)] for y, r in L], role, teinte)
 
     def meche(self, pts, l, h, role, ext, k=7, teinte=1.0, profil=(.55, 1, 1, .8, .04), creux=0):
-        """Mèche sculptée : ruban bombé à arête douce, effilé au bout. ext(p) = direction de l'extérieur.
+        """Mèche sculptée : ruban bombé et souple. ext(p) = direction de l'extérieur. Si le profil finit fin, le bout est arrondi en spatule.
         creux = 0 : posée sur la tête, sans dessous ; creux > 0 : pend dans le vide, fermée derrière."""
-        P = spline(pts, k); an = []; m = len(P)
+        rond = profil[-1] < .5; G = spline(pts, 40); lon = [0.0]
+        for a, b in zip(G, G[1:]): lon.append(lon[-1] + (b - a).length)
+        fin = min(l * profil[-2] * 1.15, lon[-1] * .4) / lon[-1] if rond else 0; pr = profil[:-1] if rond else profil
+        T = [(i / (k - 1) * (1 - fin), 1) for i in range(k)] + [(1 - fin * (1 - math.sin(a)), math.cos(a)) for a in (rad(42), rad(76))] if rond else [(i / k, 1) for i in range(k + 1)]
+        def en(t):
+            x = t * lon[-1]; i = max(1, next((i for i, q in enumerate(lon) if q >= x - 1e-9), 40)); return G[i - 1].lerp(G[i], (x - lon[i - 1]) / max(1e-9, lon[i] - lon[i - 1]))
+        P = [en(t) for t, _ in T]; an = []; m = len(P)
         for i, p in enumerate(P):
             t = (P[min(i + 1, m - 1)] - P[max(i - 1, 0)]).normalized(); o = Vector(ext(p)); o = (o - t * o.dot(t)).normalized(); b = t.cross(o)
-            s = courbe([(j / (len(profil) - 1), x) for j, x in enumerate(profil)], i / (m - 1)); L, H = l * s, h * (.35 + .65 * s) * (0.15 if s < .1 else 1)
-            an.append([p + b * x * L + o * y * H for x, y in (((-1, 0), (-.5, .9), (.5, .9), (1, 0)) if creux else ((-1, 0), (-.62, .72), (0, 1), (.62, .72), (1, 0)))])
+            s = courbe([(j / (len(pr) - 1), x) for j, x in enumerate(pr)], min(1, T[i][0] / (1 - fin))) * T[i][1]; L, H = l * s, h * (.35 + .65 * s)
+            an.append([p + b * x * L + o * y * H for x, y in (((-1, .05), (-.60, .78), (0, 1.02), (.60, .78), (1, .05), (0, -.30)) if creux else ((-1, 0), (-.62, .72), (0, 1), (.62, .72), (1, 0)))])
         if creux: return self.loft(an, role, teinte)
         n = 5; V = [q for a in an for q in a]; F = [[j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i] for j in range(m - 1) for i in range(n - 1)]
         k0 = len(self.v); self.v += V                                          # sens des faces : vers l'extérieur
@@ -133,17 +139,63 @@ def ombres(piece, me, contexte, force=.5, portee=.16):
     return out
 
 
-def exporter(fichier, pieces, contextes):
-    bin_, vues, acc, meshes, nds, roles = bytearray(), [], [], [], [], []; bilan = []
+def adoucir(me, om, normales, axe):
+    """Cheveux : ombre étalée entre voisins, normales tirées vers le volume d'ensemble (reflets larges, sans facettes)."""
+    n = len(me.vertices); so, nb = [0.0] * n, [0] * n
+    for l in me.loops: so[l.vertex_index] += om[l.index]; nb[l.vertex_index] += 1
+    val = [a / max(1, b) for a, b in zip(so, nb)]
+    for _ in range(2):
+        s2, n2 = list(val), [1] * n
+        for e in me.edges: a, b = e.vertices; s2[a] += val[b]; s2[b] += val[a]; n2[a] += 1; n2[b] += 1
+        val = [a / b for a, b in zip(s2, n2)]
+    out = []
+    for l in me.loops:
+        o = Vector(axe(me.vertices[l.vertex_index].co)); q = normales[l.index]
+        if o.length > 1e-6: o.normalize(); q = (q + o * .55 * max(0, q.dot(o))).normalized()
+        out.append(q)
+    return [val[l.vertex_index] for l in me.loops], out
+
+
+SPHERE = [(math.cos(i * 2.39996) * math.sqrt(1 - z * z), z, math.sin(i * 2.39996) * math.sqrt(1 - z * z)) for i in range(110) for z in [1 - 2 * (i + .5) / 110]]
+def cachees(me, obstacles, garde=lambda c: True):
+    """Faces qu'on ne voit d'aucun côté : chaque direction de vue est bouchée par une face tournée vers l'œil."""
+    V, F = [], []
+    for vs, fs in obstacles: k = len(V); V += vs; F += [[i + k for i in q] for q in fs]
+    bvh = BVHTree.FromPolygons(V, F); out = set(); D = [Vector(x) for x in SPHERE]
+    def vu(o, d, moi):                                                     # moi : une face un peu gauche ne se cache pas elle-même
+        for _ in range(12):
+            h, n, i, t = bvh.ray_cast(o, d)
+            if h is None: return True
+            if i != moi and n.dot(d) > 1e-4: return False
+            o = h + d * 2e-4
+        return True
+    me.calc_loop_triangles(); TR = {}
+    for t in me.loop_triangles: TR.setdefault(t.polygon_index, []).append([me.vertices[i].co for i in t.vertices])
+    for q in me.polygons:
+        c = q.center; n = q.normal
+        if q.area < 1e-9: out.add(q.index); continue
+        if not garde(c): continue
+        pts = []
+        for T in TR[q.index]: g = (T[0] + T[1] + T[2]) / 3; pts += [g + n * 1e-3] + [g.lerp(x, .85) + n * 1e-3 for x in T]
+        dirs = [d for d in D if d.dot(n) > .03]
+        if not any(vu(p, d, q.index) for d in dirs for p in pts): out.add(q.index)
+    return out
+
+
+def exporter(fichier, pieces, contextes, axe=None, solides=lambda p: [], extras=None):
+    bin_, vues, acc, meshes, nds, roles = bytearray(), [], [], [], [], []; bilan = []; retire = 0
     def bloc(d, cible, pas=None, **a):
         while len(bin_) % 4: bin_.append(0)
         vues.append({"buffer": 0, "byteOffset": len(bin_), "byteLength": len(d), "target": cible, **({"byteStride": pas} if pas else {})}); bin_.extend(d); acc.append({"bufferView": len(vues) - 1, **a}); return len(acc) - 1
     for p in pieces:
-        me = p.maillage(); om = ombres(p, me, contextes(p)); me.calc_loop_triangles(); cn = me.corner_normals; geo = {}
+        me = p.maillage(); om = ombres(p, me, contextes(p)); me.calc_loop_triangles(); cn = [Vector(c.vector) for c in me.corner_normals]; geo = {}
+        if axe and p.nom.startswith('coif_'): om, cn = adoucir(me, om, cn, axe)
+        cache = set() if p.nom.startswith('tete') else cachees(me, [(p.v, p.f)] + solides(p)); retire += sum(len(me.polygons[i].vertices) - 2 for i in cache)
         for t in me.loop_triangles:
+            if t.polygon_index in cache: continue
             g = geo.setdefault(p.r[t.polygon_index], ({}, [], [])); te = p.t[t.polygon_index]
             for li, vi in zip(t.loops, t.vertices):
-                c = me.vertices[vi].co; n = cn[li].vector; o = max(0, min(255, round(om[li] * te * 200)))   # 200 = teinte normale, jusqu'à 255 = plus clair
+                c = me.vertices[vi].co; n = cn[li]; o = max(0, min(255, round(om[li] * te * 200)))   # 200 = teinte normale, jusqu'à 255 = plus clair
                 e = (*(round(x * PAS) for x in c), *(round(x * 127) for x in n), o)
                 if e not in g[0]: g[0][e] = len(g[1]); g[1].append(e)
                 g[2].append(g[0][e])
@@ -155,9 +207,9 @@ def exporter(fichier, pieces, contextes):
             acc.append({"bufferView": acc[pos]["bufferView"], "byteOffset": 6, "componentType": 5121, "normalized": True, "count": n, "type": "SCALAR"}); omb = len(acc) - 1   # ombre rangée dans l'octet libre après la position
             ind = bloc(struct.pack(f"<{len(I)}H", *I), 34963, componentType=5123, count=len(I), type="SCALAR")
             prims.append({"attributes": {"POSITION": pos, "NORMAL": nor, "_OMBRE": omb}, "indices": ind, "material": roles.index(role)})
-        meshes.append({"name": p.nom, "primitives": prims}); nds.append({"name": p.nom, "mesh": len(meshes) - 1, "scale": [1 / PAS] * 3}); bilan.append((p.nom, len(me.loop_triangles)))
+        meshes.append({"name": p.nom, "primitives": prims}); nds.append({"name": p.nom, "mesh": len(meshes) - 1, "scale": [1 / PAS] * 3, **({"extras": extras[p.nom]} if extras and p.nom in extras else {})}); bilan.append((p.nom, sum(len(g[2]) for g in geo.values()) // 3))
     js = {"asset": {"version": "2.0", "generator": "villers-jeux outils/avatars"}, "extensionsUsed": ["KHR_mesh_quantization"], "extensionsRequired": ["KHR_mesh_quantization"], "scene": 0, "scenes": [{"nodes": list(range(len(nds)))}],
           "nodes": nds, "meshes": meshes, "materials": [{"name": r} for r in roles], "accessors": acc, "bufferViews": vues, "buffers": [{"byteLength": len(bin_) + (-len(bin_)) % 4}]}
     j = json.dumps(js, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4); b = bytes(bin_) + b"\0" * (-len(bin_) % 4)
     with open(fichier, "wb") as f: f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(j) + len(b)) + struct.pack("<I4s", len(j), b"JSON") + j + struct.pack("<I4s", len(b), b"BIN\0") + b)
-    print("PIECES", len(pieces), "ROLES", roles); print(" ".join(f"{a}:{b}" for a, b in bilan)); print("OCTETS", os.path.getsize(fichier), flush=True)
+    print("FACES CACHEES RETIREES", retire); print("PIECES", len(pieces), "ROLES", roles); print(" ".join(f"{a}:{b}" for a, b in bilan)); print("OCTETS", os.path.getsize(fichier), flush=True)

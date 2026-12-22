@@ -47,6 +47,7 @@ function mergeNodes(root) {
 }
 // construit un pilote animable à partir du modèle chargé (copie qui partage géométries et matières)
 export async function loadPilot(id, opt = {}) {
+  if (id === "calvin") return robot();
   if (nouveau(id)) try { const rig = await creerAvatar(id, opt); if (rig) return animer(rig); } catch (e) { console.warn("avatar indisponible, ancien modèle :", id, e); }
   const src = await ancien(id); if (!src) return null;
   const root = src.clone(true), N = (n) => root.getObjectByName(n);
@@ -64,6 +65,12 @@ export async function loadPilot(id, opt = {}) {
   const rig = { root, pelvis, torso, head, arms, legs, stars, lids, nextBlink: 1 + Math.random() * 3, id, mode: opt.mode || "kart", wheel: opt.wheel || { x: 0.33, y: shY - 0.2, r: 0.14 }, t: 0, shY, L1, L2, torsoY: torso.position.y, pelvisY: pelvis.position.y };
   if (stars) stars.visible = false;
   return animer(rig);
+}
+// Calvin est un robot (robots.js) : les jeux le construisent eux-mêmes (hasPilot est faux) ; ceci sert à pilotes.html, avec la même forme de réponse
+async function robot() {
+  const { calvinForGame } = await import("./robots.js"), cal = calvinForGame(), root = new THREE.Group(); let t = 0; cal.root.position.set(0.3, -0.88, 0); root.add(cal.root);
+  const rig = { root, id: "calvin", robot: true, meshes: cal.meshes, wheel: { x: 0.33, y: 0.2, r: 0.14 }, pose(s = {}, dt = 1 / 60) { t += dt; if (s.phase) cal.pose(s.phase, t, { seated: true }); else cal.pose("drive", t, { steer: s.steer || 0, snap: !!s.snap }); } };
+  rig.pose({ snap: true }); return rig;
 }
 function animer(rig) { rig.pose = (s, dt) => posePilot(rig, s || {}, dt == null ? 1 / 60 : dt); rig.pose({ snap: true }, 1 / 60); return rig; }
 

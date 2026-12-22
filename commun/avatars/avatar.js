@@ -28,6 +28,7 @@ export function chargerPieces() {
       o.traverse((m) => { if (!m.isMesh) return; const A = m.geometry.attributes, k = A.position.count, p = new Float32Array(k * 3), n = new Float32Array(k * 3), w = new Float32Array(k), s = o.scale.x;
         for (let i = 0; i < k; i++) { p[i * 3] = A.position.getX(i) * s; p[i * 3 + 1] = A.position.getY(i) * s; p[i * 3 + 2] = A.position.getZ(i) * s; n[i * 3] = A.normal.getX(i); n[i * 3 + 1] = A.normal.getY(i); n[i * 3 + 2] = A.normal.getZ(i); w[i] = A._ombre.getX(i) * 255 / 200; }
         L.push({ role: m.material.name, p, n, o: w, i: m.geometry.index.array }); m.geometry.dispose(); }); }
+    for (const o of g.scene.children) if (o.userData.crane) { const h = o.userData.crane; B[o.name].crane = (q) => (parseInt(h[h.length - 1 - (q >> 2)] || "0", 16) >> (q & 3)) & 1; }
     ok(B); }, undefined, ko)); BOITE.catch(() => { BOITE = null; }); }
   return BOITE;
 }
@@ -62,7 +63,7 @@ const SUR_TETE = /^(oreille|lunettes|ecouteur|chapeau)/, SOUS_CHAPEAU = { beret:
 const lin = new Map(); const lineaire = (h) => { if (!lin.has(h)) { const c = new THREE.Color(h); lin.set(h, [c.r, c.g, c.b]); } return lin.get(h); };
 class Tas { // une géométrie en construction
   constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; }
-  poser(piece, F, t = {}) { // t : { e: [ex, ey, ez], c: centre de l'échelle, d: décalage, miroir, plafond, visage }
+  poser(piece, F, t = {}) { // t : { e: [ex, ey, ez], c: centre de l'échelle, d: décalage, miroir, plafond, sommet : enfermé au-dessus, crane(triangle) → 1 si les cheveux le cachent }
     const [ex, ey, ez] = t.e || [1, 1, 1], [cx, cy, cz] = t.c || [0, 0, 0], [dx, dy, dz] = t.d || [0, 0, 0], w = .02 / 4;
     for (const { role, p, n, o, i } of piece) { const base = this.p.length / 3, k = o.length, peau = lineaire(F.peau), col = lineaire(role === "visage" ? F.peau : F.C[role] || "#ff00ff"), face = role === "visage", Z = face && F.barbe && BARBES[F.barbe.type];
       for (let v = 0; v < k; v++) { let x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2];
@@ -72,10 +73,11 @@ class Tas { // une géométrie en construction
         x = (x - cx) * ex + cx + dx; y = (y - cy) * ey + cy + dy; z = (z - cz) * ez + cz + dz; this.p.push(x, y, z);
         const a = n[v * 3] / ex, b = n[v * 3 + 1] / ey, c = n[v * 3 + 2] / ez, l = Math.hypot(a, b, c) || 1; this.n.push(a / l, b / l, c / l);
         const s = o[v]; if (face) { this.c.push(s, s, s); this.u.push(u / 4, vv / 4); } else { this.c.push(col[0] * s, col[1] * s, col[2] * s); this.u.push(w, w); } }
-      if (!face) { for (let q = 0; q < i.length; q++) this.i.push(base + i[q]); continue; }
+      const cime = t.sommet || 9, dessous = (q) => Math.min(p[i[q] * 3 + 1], p[i[q + 1] * 3 + 1], p[i[q + 2] * 3 + 1]) > cime; // enfermé sous le chapeau : on ne pose pas
+      if (!face) { for (let q = 0; q < i.length; q += 3) if (!dessous(q)) this.i.push(base + i[q], base + i[q + 1], base + i[q + 2]); continue; }
       // tête : l'avant lit la texture, l'arrière prend la couleur de peau (sommets doublés à la limite)
       const dos = new Map(), arriere = (v) => { if (!dos.has(v)) { const j = this.p.length / 3, b = (base + v) * 3; this.p.push(this.p[b], this.p[b + 1], this.p[b + 2]); this.n.push(this.n[b], this.n[b + 1], this.n[b + 2]); const s = o[v]; this.c.push(peau[0] * s, peau[1] * s, peau[2] * s); this.u.push(w, w); dos.set(v, j); } return dos.get(v); };
-      for (let q = 0; q < i.length; q += 3) { const T = [i[q], i[q + 1], i[q + 2]]; if (T.every((v) => p[v * 3] > .012)) T.forEach((v) => this.i.push(base + v)); else T.forEach((v) => this.i.push(arriere(v))); }
+      for (let q = 0; q < i.length; q += 3) { const T = [i[q], i[q + 1], i[q + 2]]; if (dessous(q) || (t.crane && t.crane(q / 3))) continue; if (T.every((v) => p[v * 3] > .012)) T.forEach((v) => this.i.push(base + v)); else T.forEach((v) => this.i.push(arriere(v))); }
     }
   }
   geometrie() { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(this.u, 2)); g.setIndex(this.i); g.userData.keep = g.userData.partage = true; return g; }
@@ -96,14 +98,15 @@ function assembler(F, B) { // → { nœud: géométrie }
   const T = {}, tas = (n) => (T[n] = T[n] || new Tas()), P = (n) => { if (!B[n]) console.error("avatar : pièce inconnue", n); return B[n] || []; };
   const bebe = F.corps === "bebe", ten = TENUES[F.tenue.haut] || TENUES.tshirt, E = [1, F.haut, F.larg], jupe = F.tenue.haut === "robe" || F.tenue.jupe;
   // tête
-  const t = tas("tete"); t.poser(P("tete_" + F.tete), F, { e: E }); const nz = F.nez[1] || 1; t.poser(P("nez_" + F.nez[0]), F, { e: [nz, nz * F.haut, nz], c: [.225, .216, 0] });
+  const t = tas("tete"), pl = F.chapeau && SOUS_CHAPEAU[F.chapeau[0]], marge = F.chapeau && F.chapeau[0] === "casque" ? .06 : .03, coif = "coif_" + F.coiffure, chevelu = F.coiffure && F.coiffure !== "chauve";
+  t.poser(P("tete_" + F.tete), F, { e: E, crane: chevelu && !pl && P(coif).crane, sommet: pl && pl + marge }); const nz = F.nez[1] || 1; t.poser(P("nez_" + F.nez[0]), F, { e: [nz, nz * F.haut, nz], c: [.225, .216, 0] });
   const joue = F.tete === "bebe" ? .012 : 0; // oreilles agrandies autour de leur attache
   for (const s of [-1, 1]) { const q = P("oreilles").map((r) => demi(r, s)); t.poser(q, F, { e: [F.oreilles, F.oreilles, F.oreilles], c: [-.012, .245, s * .255], d: [0, 0, s * (F.larg - 1) * .26 + s * joue] }); }
-  const pl = F.chapeau && SOUS_CHAPEAU[F.chapeau[0]], coif = "coif_" + F.coiffure; if (F.coiffure && F.coiffure !== "chauve") t.poser(P(coif), F, { e: E, plafond: pl });
+  if (chevelu) t.poser(P(coif), F, { e: E, plafond: pl, sommet: pl && pl + marge });
   if (F.lunettes) { const k = F.lunettes[2] || 1; t.poser(P("lunettes_" + F.lunettes[0]), F, { e: [1, F.haut * k, F.larg * k], c: [0, F.lunettes[2] ? .262 : 0, 0] }); }
   if (F.chapeau) t.poser(P("chapeau_" + F.chapeau[0]), F, { e: E });
   for (const n of F.plus) if (SUR_TETE.test(n)) t.poser(P(n), F, { e: /lunettes/.test(n) ? E : [1, 1, 1], d: [0, 0, 0] });
-  if (B[coif + "__libre"]) tas("cheveux_libres").poser(P(coif + "__libre"), F, { e: E, d: [0, -PIVOT, 0], plafond: pl });
+  if (B[coif + "__libre"]) tas("cheveux_libres").poser(P(coif + "__libre"), F, { e: E, d: [0, -PIVOT, 0], plafond: pl, sommet: pl && pl + marge });
   tas("etoiles").poser(P("etoiles"), F);
   // buste et bassin
   const b = tas("torse"); b.poser(P("torse_" + F.corps), F); for (const n of ten[0]) b.poser(P(n), F); for (const n of F.plus) if (!SUR_TETE.test(n) && n !== "bracelets") b.poser(P(n), F);

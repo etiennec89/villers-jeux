@@ -101,10 +101,10 @@ def tenues():
     p = neuf("cravate"); plaque(p, .10, .372, lambda y: (-melange(9.5, 4.5, (y - .10) / .272), melange(9.5, 4.5, (y - .10) / .272)), .0125, "cravate", ny=4, na=2); p.boule(T(0, .386, .011), (.014, .018, .019), "cravate", 8, 5, .9)
     p = neuf("pochette"); q = T(42, .262, .016); p.loft([[q + Vector((x, y, z)) for y, z in ((-.006, -.022), (-.006, .022), (.012, .018), (.007, 0), (.014, -.018))] for x in (-.008, .006)], "col")
     p = neuf("gilet_ouvert")                                                  # veste ou gilet porté ouvert : dedans visible sur toute la hauteur
-    plaque(p, -.045, .413, lambda y: (-30 - 16 * doux(y / .4), 30 + 16 * doux(y / .4)), .0070, "dedans", ny=8, na=5)
+    plaque(p, -.045, .413, lambda y: (-30 - 16 * doux(y / .4), 30 + 16 * doux(y / .4)), .0070, "dedans", ny=6, na=4)
     for s in (-1, 1):
         def g(y, s=s): a = 30 + 16 * doux(y / .4); w = 12 + 9 * doux((y - .16) / .1) * (1 - doux((y - .33) / .1)); return (a, a + w) if s > 0 else (-a - w, -a)
-        plaque(p, -.055, .405, g, .013, "revers", ny=8, na=2, ep=.012)
+        plaque(p, -.055, .405, g, .013, "revers", ny=7, na=2, ep=.012)
     p.tube([(.064 * math.cos(rad(a)), .412, .074 * math.sin(rad(a))) for a in range(58, 303, 30)], .016, "revers", 5)
     p = neuf("encolure_dedans"); plaque(p, .325, .413, lambda y: (-54 * math.sqrt(max(0, (y - .323) / .09)), 54 * math.sqrt(max(0, (y - .323) / .09))), .0105, "peau", ny=5, na=5)
     p = neuf("tshirt_dedans"); p.tube([T(a, .378 + .03 * (abs(a) / 50) ** 2, .008) for a in range(-50, 51, 10)], .007, "dedans", 5, teinte=.88)
@@ -138,14 +138,14 @@ def tenues():
     for a, y in ((-12, .13), (13, .165), (-10, .205), (12, .245), (-20, .265), (0, .29), (-26, .325), (24, .315), (2, .09)):
         q = T(a, y, .0095); n = (T(a, y, .02) - T(a, y)).normalized(); u = n.cross(Vector((0, 1, 0))).normalized(); w = u.cross(n); V_ = [q + n * .003] + [q + (u * math.cos(math.pi * j / 5 + a) + w * math.sin(math.pi * j / 5 + a)) * (.021 if j % 2 == 0 else .010) for j in range(10)]; p.faces(V_, [[0, 1 + j, 1 + (j + 1) % 10] for j in range(10)], "fleur", 1, q - n * .1)
     p = neuf("motif_torsades")
-    for a in (-38, 0, 38, 160, 200):
+    for a in (-38, 0, 38, 180):
         for k in range(5): y = .01 + .062 * k; s = 1 if k % 2 else -1; p.meche([T(a - s * 4.5, y, .002), T(a, y + .036, .010), T(a + s * 4.5, y + .072, .002)], .017, .012, "haut", lambda v: (v.x, 0, v.z), 3, 1.12, (.6, 1, .6))
     p = neuf("motif_rosace"); c = T(0, .19, .004)
     for r, ro in ((.074, "raie"), (.060, "raie2"), (.048, "raie"), (.034, "raie2"), (.020, "raie")): p.faces([T(0, .19, .005 + (.08 - r) * .05)] + [(lambda z, y: T(math.degrees(math.asin(max(-1, min(1, z / .153)))) * .93, y, .004 + (.08 - r) * .05))(r * math.cos(t), .19 + r * math.sin(t)) for t in A(18)], [[0, 1 + j, 1 + (j + 1) % 18] for j in range(18)], ro, 1, Vector((0, .19, 0)))
     # accessoires du cou et du buste
     p = neuf("collier"); p.tube([T(a, .378 - .085 * math.cos(rad(a * 1.55)) ** 2, .0085) for a in range(-56, 57, 14)], .0036, "chaine", 4); p.boule(T(0, .286, .014), (.009, .015, .013), "pendentif", 8, 6)
     p = neuf("collier_long"); p.tube([T(a, .378 - .155 * math.cos(rad(a * 1.55)) ** 1.5, .0085) for a in range(-56, 57, 14)], .005, "chaine", 4); p.boule(T(0, .212, .018), .024, "pendentif", 8, 5); p.boule(T(4, .262, .013), .010, "pendentif", 7, 5)
-    p = neuf("collier_perles"); [p.boule(T(a, .386 - .048 * math.cos(rad(a * 1.5)) ** 2, .010), .0115, "perle" if i % 2 else "ambre", 5, 3) for i, a in enumerate(range(-56, 57, 14))]
+    p = neuf("collier_perles"); [p.boule(T(a, .386 - .048 * math.cos(rad(a * 1.5)) ** 2, .010), .0115, "perle" if i % 2 else "ambre", 4, 3) for i, a in enumerate(range(-56, 57, 14))]
     p = neuf("stetho"); p.tube([T(a, .372 - .16 * math.cos(rad(a * 1.05)) ** 2 + (0 if abs(a) < 80 else .03), .012) for a in [-150, -120, -90, -64, -44]] + [T(-34, .22, .014), T(-30, .16, .014)], .0095, "caoutchouc", 5, 9)
     p.tube([T(a, .372 - .16 * math.cos(rad(a * 1.05)) ** 2 + (0 if abs(a) < 80 else .03), .012) for a in [150, 120, 90, 64, 44]] + [T(34, .24, .014), T(30, .19, .014)], .0095, "caoutchouc", 5, 9); p.tube([T(-150, .39, .02), T(180, .40, .022), T(150, .39, .02)], .0095, "caoutchouc", 6, 6)
     p.boule(T(30, .175, .016), (.012, .026, .026), "metal", 12, 6); [p.tube([T(-30, .165, .014), T(-30 + s * 12, .135, .014), T(-30 + s * 10, .085, .014)], .006, "metal", 5, 6) for s in (-1, 1)]; [p.boule(T(-30 + s * 10, .08, .014), .010, "caoutchouc", 6, 5) for s in (-1, 1)]
@@ -155,7 +155,7 @@ def tenues():
     [p.boule(T(a, y, .0135), (.004, .009, .009), r, 6, 4) for a, y, r in ((-20, .19, "tache1"), (14, .10, "tache2"), (24, .17, "tache1"), (-8, .06, "tache3"))]
     p = neuf("bandouliere"); p.tube([T(a, y, .016) for a, y in ((-62, .375), (-40, .335), (-14, .26), (14, .165), (44, .07), (70, .0))] , .017, "sac", 5, 9, plat=.35); p.tube([T(a, y, .016) for a, y in ((-62, .375), (-110, .39), (-150, .32), (-180, .20), (-220, .09), (-262, .0))], .017, "sac", 5, 9, plat=.35)
     p.loft([[Vector((x, y, .175 + z)) for x, y in ((-.085, -.13), (.075, -.13), (.09, -.10), (.082, .015), (-.09, .015), (-.10, -.10))] for z in (-.02, .025, .034)], "sac", .96)
-    p = neuf("boutonniere"); [p.boule(T(34 + dx, y, .024), r, ro, 6, 4) for dx, y, r, ro in ((0, .285, .017, "rose1"), (8, .262, .015, "rose2"), (11, .292, .012, "blanc"), (3, .312, .010, "blanc"))]; p.tube([T(34, .275, .02), T(36, .235, .018), T(36, .205, .014)], .006, "tige", 5, 4); [p.boule(T(34 + dx, y, .017), (.004, .016, .008), "tige", 6, 4) for dx, y in ((-6, .272), (14, .272), (0, .245))]
+    p = neuf("boutonniere"); [p.boule(T(34 + dx, y, .024), r, ro, 6, 4) for dx, y, r, ro in ((0, .285, .017, "rose1"), (8, .262, .015, "rose2"), (11, .292, .012, "blanc"), (3, .312, .010, "blanc"))]; p.tube([T(34, .275, .02), T(36, .235, .018), T(36, .205, .014)], .006, "tige", 5, 4); [p.boule(T(34 + dx, y, .017), (.004, .016, .008), "tige", 5, 3) for dx, y in ((-6, .272), (14, .272), (0, .245))]
     p = neuf("ecouteur"); p.boule((.012, .238, .292), .014, "noir", 7, 5)
     p = neuf("fourrure"); [p.boule(Vector((.078 * math.cos(rad(a)) , .408 + .012 * (1 - math.cos(rad(a))), .094 * math.sin(rad(a)))), .03, "fourrure", 6, 4, .92 + .08 * (i % 3)) for i, a in enumerate(range(24, 340, 21))]
     p = neuf("bracelets"); [p.tube([(.040 * math.cos(a), y, .040 * math.sin(a)) for a in A(10)], .006, r, 4, ferme=True) for y, r in ((-.125, "bleu"), (-.140, "perle"))]
