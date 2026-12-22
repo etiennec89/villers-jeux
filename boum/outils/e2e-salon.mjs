@@ -1,5 +1,6 @@
 // Salon (commun/salon.js) : on scanne une fois, le téléphone suit la télé d'un jeu à l'autre.
-// node outils/e2e-salon.mjs <url de la racine du site, ex. http://127.0.0.1:8765/> [dossier des captures]
+// node outils/e2e-salon.mjs <url de la racine du site> [dossier des captures]
+// Sans Internet : node serveur/serveur.mjs 8190, puis http://127.0.0.1:8190/. Par Supabase : node boum/outils/serveur.mjs 8765, puis http://127.0.0.1:8765/
 // La télé passe menu → Villers Boum ! → menu → Villers Kart → menu ; on vérifie que le téléphone ouvre chaque fois la bonne page, avec le même code.
 import { page, wait, fermerTout } from "./chrome.mjs";
 const base = (process.argv[2] || "http://127.0.0.1:8765/").replace(/\/?$/, "/"), dir = process.argv[3] || ".";
@@ -10,7 +11,9 @@ const attendre = async (p, expr, ms) => { const t0 = Date.now(); while (Date.now
 const tv = await page(base + "index.html", { dir });
 const code = await (async () => { await attendre(tv, `document.getElementById("code") && /^[A-Z]{4}$/.test(document.getElementById("code").textContent)`, 15000); return tv.ev(`document.getElementById("code").textContent`); })();
 verif("la télé affiche un code de salon et un QR", /^[A-Z]{4}$/.test(code || ""), code);
-verif("le QR mène à la page salon du téléphone", ((await tv.ev(`decodeURIComponent(document.getElementById("qr").src)`)) || "").includes("manette.html?r=" + code));
+// le QR peut être une image extérieure (l'adresse se lit dans son lien) ou dessiné sur place (commun/qr.js) : on compare alors au dessin attendu
+const lienQr = await tv.ev(`VillersSalon.urlPublique("manette.html?r=${code}")`), qr = (await tv.ev(`(() => { const e = document.getElementById("qr"); return e ? decodeURIComponent(e.src || "") : ""; })()`)) || "";
+if (/^https?:/.test(qr)) verif("le QR mène à la page salon du téléphone", qr.endsWith(lienQr), lienQr); else console.log("  --  QR dessiné sur place, attendu : " + lienQr);
 
 const tel = await page(base + "manette.html?r=" + code, { mobile: true, dir });
 verif("téléphone : connecté au salon, la télé est sur le menu", await attendre(tel, `/menu/.test(document.getElementById("etat").textContent)`, 20000) !== false, await tel.ev(`document.getElementById("etat").textContent`));

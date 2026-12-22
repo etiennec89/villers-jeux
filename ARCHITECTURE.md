@@ -89,6 +89,16 @@ creerManette({
 
 Une vue est un objet `{ type, ... }`. Le kit la redessine quand elle change, garde le texte en cours de frappe et la position de défilement, et gère seul : code de salle, choix du personnage (déjà pris = grisé), invité, changement de personnage, veille, vibration, plein écran, latence.
 
+## Précisions sur le kit
+
+- Le mode d'emploi complet est en tête de `commun/partie.js` et `commun/manette-kit.js` ; l'exemple à copier est `commun/kit/demo.html` et `demo-manette.html`.
+- Télé : `../commun/style.css` dans le `<head>`, puis les scripts classiques cités plus haut. Téléphone : `../kart/config.js`, `../kart/vendor/supabase.js`, `../commun/net2.js`, `../commun/salon.js` avec `data-manette="<jeu>"`.
+- `entree(j, e)` : `y` est positif vers le **bas** ; `e.ta` et `e.tb` valent vrai tant que le bouton est tenu.
+- Donner une `cle` différente à chaque question : elle revient avec la réponse, ce qui écarte les réponses tardives.
+- Le kit ne joue pas à la place des bots : c'est au jeu de le faire.
+- `commun/horloge.js` date les appuis sur le téléphone : un buzzer reste juste même avec une connexion lente.
+- Serveur local pour jouer et pour tester : `node serveur/serveur.mjs <port> --silencieux`. Il remplace Supabase ; prendre un port différent par test.
+
 ## Ajouter un jeu
 
 1. Un dossier avec `index.html` (télé), `manette.html` (téléphone), `jeu.js`, `regles.js` (logique pure, sans DOM, testable) et `tests/` (`node --test`).

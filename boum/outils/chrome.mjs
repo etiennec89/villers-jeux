@@ -1,6 +1,6 @@
 // Petit pilote Chrome sans interface (protocole DevTools) partagé par les tests e2e de Villers Boum !
 // Pas de dépendance : Node 22+ (fetch et WebSocket intégrés). Chrome : variable CHROME ou emplacement Windows standard.
-import { spawn } from "node:child_process"; import { writeFileSync, mkdtempSync, rmSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
+import { spawn } from "node:child_process"; import { attendreMemoire, basse } from "./menager.mjs"; import { writeFileSync, mkdtempSync, rmSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const procs = [];
 export function fermerTout() { procs.forEach((p) => { try { p.kill(); } catch { /* */ } }); procs.length = 0; }
@@ -9,10 +9,11 @@ process.on("exit", fermerTout);
 /* ouvre une page. opt : { mobile: true (844×390 tactile), nom, dir (captures), argsChrome } */
 export async function page(url, opt = {}) {
   const port = 9300 + Math.floor(Math.random() * 600), prof = mkdtempSync(join(tmpdir(), "vbe2e-"));
+  await attendreMemoire();
   const proc = spawn(process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe",
     ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, ...(process.env.GPU ? ["--ignore-gpu-blocklist", "--enable-gpu"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
       "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--window-size=1600,900", ...(opt.argsChrome || []), "about:blank"], { stdio: "ignore" });
-  procs.push(proc);
+  procs.push(proc); basse(proc);
   for (let i = 0; i < 60; i++) { try { await fetch(`http://127.0.0.1:${port}/json/version`); break; } catch { await wait(200); } }
   const t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((x) => x.type === "page");
   const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener("open", r));

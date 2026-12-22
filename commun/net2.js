@@ -1,9 +1,12 @@
 /* Réseau v2 des jeux de Villers (Villers Boum ! d'abord, puis à proposer au kart et à l'atelier).
-   Signalisation par Supabase Realtime (ou BroadcastChannel en local), puis WebRTC direct téléphone → écran
-   avec DEUX canaux :
+   Signalisation, par ordre de préférence :
+     a) page servie par serveur/serveur.mjs : WebSocket vers cet ordinateur, sans Internet. Il sert AUSSI de relais, sans
+        limite de débit : même si WebRTC échoue, on joue à 60 images/s (link.kind / hub.kind = "serveur") ;
+     b) Supabase Realtime ("supabase") ;   c) BroadcastChannel entre onglets d'un même navigateur ("local").
+   Puis WebRTC direct téléphone → écran avec DEUX canaux :
      - "d" rapide (non ordonné, sans renvoi) : entrées de jeu, ping. Chaque message porte l'état complet.
      - "c" fiable (ordonné) : lobby, menus, choix du personnage.
-   Si la connexion directe échoue, tout passe par le relais Supabase (plus lent, signalé à l'écran).
+   Si la connexion directe échoue, tout passe par le relais (Supabase : plus lent, signalé à l'écran).
 
    Corrige par rapport à kart/net.js : messages de menu perdables, tentatives de reconnexion jamais remises à
    zéro, ancien canal qui relançait une reconnexion parasite, pas de mesure de latence. Et, depuis cette version :
@@ -30,11 +33,14 @@
    Téléphone : const link = Net2Link(salle, pid, { onMsg(m), onLink("direct"|"relais"), onStatus(st), onRtt(ms) }, { prefix })
             link.send(m, fiable)   link.rtt()   link.direct()   link.info() → { lien, rtt, med, p95, n }
             link.rejoin()  (nouveau "hello")   link.reconnect()  (force une nouvelle connexion directe)   link.pc()  (pour les tests)
+   window.VillersReseau : serveur() → réponse de /api/villers ou null ; adresses() → adresses LAN ; surAdresses(fn) ;
+            perdu() → true si le serveur local ne répond plus depuis 3 s ; canal(nom, id, …) → WebSocket local (commun/salon.js).
    Le ping est géré ici : le téléphone envoie {t:"ping"} chaque seconde sur "d", l'écran répond aussitôt par le chemin
    d'où il vient. */
 (function () {
   "use strict";
   const ICE = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
+  const ESSAIS_LOCAL = 4;       // avec le serveur local, le relais suffit : après 4 échecs, WebRTC n'est retenté que toutes les 30 s
   const CH = 12000;
   const SILENCE_DIRECT = 3500;  // plus rien reçu en direct depuis ce délai (ms) : le lien direct est tenu pour mort
   const FANTOME = 8000;         // plus rien reçu du tout depuis ce délai (ms) : l'écran retire le téléphone
@@ -69,9 +75,78 @@
     return (p) => { if (q.length > 300) q.shift(); q.push(p); if (!timer) pump(); };
   }
 
-  function channel(room, onMsg, onStatus, prefix) {
+  /* ================= serveur local (serveur/serveur.mjs) ================= */
+  let sonde, dejaPerdu = 0; const abonnes = [], coupes = new Set();
+  /* Sonde synchrone, une seule fois par page : elle vise l'ordinateur qui vient de servir la page (quelques ms), et l'adresse du
+     QR code doit être connue tout de suite. Rien n'est demandé en https (GitHub Pages) : le serveur local est en http. */
+  function serveur() {
+    if (sonde !== undefined) return sonde;
+    sonde = null; if (location.protocol !== "http:") return sonde;
+    let vu = false; try { vu = sessionStorage.getItem("villers_serveur") === "1"; } catch (e) { /* */ }
+    try {
+      const x = new XMLHttpRequest(); x.open("GET", "/api/villers", false); x.send();
+      if (x.status === 200) { const d = JSON.parse(x.responseText); if (d && d.ok && Array.isArray(d.adresses)) sonde = d; }
+    } catch (e) { if (vu) sonde = { ok: true, adresses: [], salle: "", ecran: false }; } // il était là : le WebSocket le retrouvera
+    try { sessionStorage.setItem("villers_serveur", sonde ? "1" : "0"); } catch (e) { /* */ }
+    return sonde;
+  }
+  function majAdresses(l) { // l'ordinateur a changé de réseau (Wi-Fi, partage de connexion…) : les QR codes doivent suivre
+    if (!sonde || !Array.isArray(l) || l.join() === sonde.adresses.join()) return;
+    sonde.adresses = l; abonnes.forEach((f) => { try { f(l); } catch (e) { /* */ } });
+  }
+  /* Canal WebSocket : reconnexion automatique (0,3 s puis de plus en plus espacée, 3 s au plus), surveillance du silence. */
+  function canalServeur(nom, id, onMsg, onStatus, onArrivee) {
+    const moi = {}; let ws = null, pret = false, essais = 0, recu = 0, depuis = 0, timer = null, ip = ""; const attente = [];
+    const url = "ws://" + location.host + "/ws?salle=" + encodeURIComponent(nom) + "&id=" + encodeURIComponent(id || "");
+    function ouvrir() {
+      clearTimeout(timer); timer = null; const w = ws = new WebSocket(url); depuis = Date.now();
+      w.onmessage = (e) => {
+        if (ws !== w) return; recu = Date.now(); const t = e.data;
+        if (t[0] !== "@") { let m; try { m = JSON.parse(t); } catch (x) { return; } onMsg(m); return; }
+        if (t.startsWith("@bonjour ")) { // accueilli : les messages en attente partent, puis le jeu se réinscrit
+          const d = JSON.parse(t.slice(9)); ip = d.ip; majAdresses(d.adresses);
+          pret = true; essais = 0; coupes.delete(moi); if (!coupes.size) dejaPerdu = 0;
+          attente.splice(0).forEach((p) => emettre(p, false)); onStatus && onStatus("SUBSCRIBED");
+        } else if (t.startsWith("@adresses ")) majAdresses(JSON.parse(t.slice(10)));
+        else if (t.startsWith("@arrivee ")) onArrivee && onArrivee(t.slice(9));
+      };
+      w.onclose = () => { if (ws === w) tombe(); };
+    }
+    function tombe() {
+      const w = ws; ws = null; if (w) { w.onclose = w.onmessage = null; try { w.close(); } catch (e) { /* */ } }
+      if (pret) { pret = false; onStatus && onStatus("CLOSED"); }
+      coupes.add(moi); if (!dejaPerdu) dejaPerdu = Date.now();
+      clearTimeout(timer); timer = setTimeout(ouvrir, Math.min(2500, 300 * Math.pow(1.7, essais++)) * (0.8 + 0.4 * Math.random()));
+    }
+    function emettre(p, jetable) {
+      if (jetable && ws.bufferedAmount > 8000) return; // Wi-Fi saturé : l'état complet suivant rattrapera
+      ws.send((jetable ? "~" : "!") + (p.to || "") + "\n" + JSON.stringify(p));
+    }
+    setInterval(() => { // Wi-Fi coupé sans fermeture : le serveur donne signe de vie toutes les 3 s
+      const now = Date.now(); if (ws && (pret ? now - recu > 9000 : now - depuis > 5000)) tombe();
+    }, 1500);
+    const reveil = () => { essais = 0; if (!ws) ouvrir(); else if (pret && Date.now() - recu > 5000) { tombe(); ouvrir(); } };
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reveil(); });
+    window.addEventListener("online", reveil); window.addEventListener("pageshow", (e) => { if (e.persisted) reveil(); });
+    ouvrir();
+    return {
+      kind: "serveur",
+      send: (p, jetable) => { if (pret && ws && ws.readyState === 1) emettre(p, jetable); else if (!jetable && p.k !== "hb" && p.k !== "hello") { attente.push(p); if (attente.length > 300) attente.shift(); } },
+      /* Les navigateurs cachent leur adresse locale derrière un nom « .local » que beaucoup de Wi-Fi ne savent pas résoudre.
+         Le serveur, lui, connaît l'adresse : on ajoute les mêmes candidats ICE avec la vraie adresse. */
+      candidats: (l) => {
+        const ips = !/^(127\.|::1)/.test(ip) ? [ip] : sonde.adresses.slice(0, 3).map((a) => new URL(a).hostname), plus = [];
+        l.forEach((c) => { const m = /^(candidate:\S+ \d+ udp \d+ )\S+\.local( .*)$/i.exec(c.candidate || ""); if (m) ips.forEach((x) => { if (x) plus.push(Object.assign({}, c, { candidate: m[1] + x + m[2] })); }); });
+        return l.concat(plus);
+      }
+    };
+  }
+  window.VillersReseau = { serveur, canal: canalServeur, adresses: () => (serveur() ? sonde.adresses.slice() : []), surAdresses: (f) => { abonnes.push(f); }, perdu: () => !!dejaPerdu && Date.now() - dejaPerdu > 3000 };
+
+  function channel(room, onMsg, onStatus, prefix, id, onArrivee) {
     const C = window.CONFIG || {};
     const name = (prefix || "villers-") + room;
+    if (serveur()) return canalServeur(name, id, onMsg, onStatus, onArrivee);
     if (C.SUPABASE_URL && C.SUPABASE_KEY && window.supabase) {
       const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY, { realtime: { params: { eventsPerSecond: 40 } } });
       const ch = sb.channel(name, { config: { broadcast: { self: false, ack: false } } });
@@ -90,6 +165,9 @@
     setTimeout(() => onStatus && onStatus("SUBSCRIBED"), 0);
     return { kind: "local", send: (p) => bc.postMessage(p) };
   }
+
+  const ice = (ch) => ({ iceServers: ch.kind === "serveur" ? [] : ICE }); // en local, aucun serveur STUN : il n'y a peut-être pas d'Internet
+  const candidats = (ch, l) => (ch.candidats ? ch.candidats(l) : l);
 
   /* Les candidats ICE sont regroupés (un message toutes les 120 ms au plus) pour ne pas saturer
      la signalisation quand 20 téléphones se connectent en même temps. */
@@ -117,7 +195,7 @@
   window.Net2Hub = function (room, h, opt) {
     opt = opt || {};
     const peers = {}; // pid -> { pc, d, c, g, sid, last, lastD, dead, rtt, rtts[], fenetre[], lastPing, rk, cand, pend[] }
-    const ch = channel(room, onSig, h.onStatus, opt.prefix);
+    const ch = channel(room, onSig, h.onStatus, opt.prefix, "host");
     const relayIn = {};
     const neuf = (sid) => ({ last: Date.now(), lastD: 0, sid, dead: false, rtts: [], fenetre: [], rtt: null, lastPing: null, rk: null, pend: [] });
     const ouvert = (P) => !!(P && P.c && P.c.readyState === "open" && !P.dead);
@@ -163,8 +241,8 @@
       try {
         if (d.sdp) {
           if (P.pc) { const old = P.pc; P.pc = null; const avait = !!P.c; P.d = P.c = null; try { old.close(); } catch (e) { /* */ } if (avait) h.onLink && h.onLink(pid, "relais"); }
-          const g = d.g, pc = new RTCPeerConnection({ iceServers: ICE }); P.pc = pc; P.g = g; P.dead = false;
-          const cands = candBatcher((b) => ch.send({ k: "sig", to: pid, from: "host", d: { cands: b, g } }));
+          const g = d.g, pc = new RTCPeerConnection(ice(ch)); P.pc = pc; P.g = g; P.dead = false;
+          const cands = candBatcher((b) => ch.send({ k: "sig", to: pid, from: "host", d: { cands: candidats(ch, b), g } }));
           pc.onicecandidate = (e) => { if (e.candidate && P.pc === pc) cands(e.candidate.toJSON()); };
           pc.ondatachannel = (e) => {
             const dc = e.channel; if (P.pc !== pc) return;
@@ -200,7 +278,7 @@
       const P = peers[pid]; if (!P) return;
       const dc = forceRelais || P.dead ? null : (fiable ? P.c : (P.d || P.c));
       if (dc && dc.readyState === "open") { try { packer((s) => dc.send(s))(m); return; } catch (e) { /* relais */ } }
-      packer((s) => ch.send({ k: "app", to: pid, from: "host", m: s }))(m);
+      packer((s) => ch.send({ k: "app", to: pid, from: "host", m: s }, !fiable))(m);
     }
     /* surveillance (1 s) : lien direct muet → relais ; téléphone muet depuis 8 s → fantôme retiré */
     setInterval(() => {
@@ -232,7 +310,10 @@
     const ch = channel(room, onSig, (st) => {
       abonne = st === "SUBSCRIBED"; h.onStatus && h.onStatus(st);
       if (st === "SUBSCRIBED") { ch.send({ k: "hello", to: "host", from: pid, sid }); if (!ouvert()) connect(); }
-    }, opt.prefix);
+    }, opt.prefix, pid, (qui) => { // l'écran (re)vient : on se réinscrit tout de suite, et une offre envoyée avant son arrivée est perdue, donc à refaire
+      if (qui !== "host") return; ch.send({ k: "hello", to: "host", from: pid, sid });
+      if (!ouvert()) { nextConnectAt = lastConnect = 0; connect(); }
+    });
     const ouvert = () => !!(c && c.readyState === "open" && !dead);
     function setLien(l) { if (l !== lien) { lien = l; h.onLink && h.onLink(l); } }
     function deliver(m) {
@@ -252,9 +333,9 @@
       const now = Date.now();
       if (now - lastConnect < 700) return; // pas de rafale de tentatives
       lastConnect = now; tries++;
-      nextConnectAt = now + 6000 + 1500 * Math.min(tries, 5); // temps laissé à cette tentative avant de recommencer
+      nextConnectAt = now + (ch.kind === "serveur" && tries > ESSAIS_LOCAL ? 30000 : 6000 + 1500 * Math.min(tries, 5)); // temps laissé à cette tentative avant de recommencer
       const old = pc; pc = null; d = c = null; dead = false; if (old) { try { old.close(); } catch (e) { /* */ } } // l'ancien ne déclenche plus rien
-      const me = new RTCPeerConnection({ iceServers: ICE }); pc = me; const mg = g = sid + "." + (++gen);
+      const me = new RTCPeerConnection(ice(ch)); pc = me; const mg = g = sid + "." + (++gen);
       const dd = me.createDataChannel("d", { ordered: false, maxRetransmits: 0 });
       const cc = me.createDataChannel("c", { ordered: true });
       const un = unpacker(deliver);
@@ -262,8 +343,8 @@
       dd.onopen = () => { if (pc === me) d = dd; };
       cc.onopen = () => { if (pc !== me) return; c = cc; dead = false; lastRxD = openedAt = Date.now(); setLien("direct"); };
       cc.onclose = () => { if (pc !== me) return; perdu(); };
-      me.oniceconnectionstatechange = () => { if (pc === me && me.iceConnectionState === "failed") { nextConnectAt = Math.min(nextConnectAt, Date.now() + 500); } };
-      const cands = candBatcher((b) => ch.send({ k: "sig", to: "host", from: pid, sid, d: { cands: b, g: mg } }));
+      me.oniceconnectionstatechange = () => { if (pc === me && me.iceConnectionState === "failed" && !(ch.kind === "serveur" && tries > ESSAIS_LOCAL)) { nextConnectAt = Math.min(nextConnectAt, Date.now() + 500); } };
+      const cands = candBatcher((b) => ch.send({ k: "sig", to: "host", from: pid, sid, d: { cands: candidats(ch, b), g: mg } }));
       me.onicecandidate = (e) => { if (e.candidate && pc === me) cands(e.candidate.toJSON()); };
       try {
         const off = await me.createOffer(); if (pc !== me) return;
@@ -301,8 +382,8 @@
       const dc = dead ? null : (fiable ? c : (d || c));
       if (dc && dc.readyState === "open") { try { packer((s) => dc.send(s))(m); return; } catch (e) { /* relais */ } }
       const now = Date.now();
-      if (!fiable && now - lastRelay < 100) return; // relais : on limite le débit (l'état complet suivant rattrapera)
-      lastRelay = now; packer((s) => ch.send({ k: "app", to: "host", from: pid, m: s }))(m);
+      if (!fiable && ch.kind !== "serveur" && now - lastRelay < 100) return; // relais Supabase : on limite le débit (l'état complet suivant rattrapera)
+      lastRelay = now; packer((s) => ch.send({ k: "app", to: "host", from: pid, m: s }, !fiable))(m);
     }
     function ping() { pingId = (pingId + 1) % 1e6; send({ t: "ping", id: pingId, t0: performance.now(), rtt, rk }, false); }
     setInterval(ping, 1000);

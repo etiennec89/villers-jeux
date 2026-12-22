@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démonstration du kit</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+/* le jeu a sa propre zone, sous les écrans du kit (z-index 50) */
+#jeu { position:fixed; inset:0; background:linear-gradient(#c9ebf2, #f8e9c8 60%, #ecd29c); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(var(--u) * 2); padding:calc(var(--u) * 7) calc(var(--u) * 4) calc(var(--u) * 3); text-align:center; }
+#jeu h2 { font-size:calc(var(--u) * 4.4); max-width:20em; }
+#jeu .rep { display:grid; grid-template-columns:1fr 1fr; gap:calc(var(--u) * 1.2); font-size:calc(var(--u) * 2); font-weight:900; }
+#jeu .rep .v-carte { min-width:calc(var(--u) * 26); } #jeu .rep .bon { background:var(--vert); color:#fff; }
+#jeu .etat { font-size:calc(var(--u) * 1.6); font-weight:800; }
+#jeu.haut { justify-content:flex-start; padding-top:calc(var(--u) * 2.4); }
+#jeu canvas { position:absolute; inset:0; width:100%; height:100%; }
+</style></head><body>
+<div id="jeu"></div>
+<script src="../../kart/config.js"></script>
+<script src="../../kart/vendor/supabase.js"></script>
+<script src="../net2.js"></script>
+<script src="../salon.js"></script>
+<script src="../menu.js" data-jeu="demo"></script>
+<script type="module">
+/* Mini-jeu de démonstration : cinq petites épreuves qui utilisent toute l'API du kit.
+   À lire comme un exemple : c'est ainsi que se branche un jeu de Villers. */
+import { creerSalle, el, portrait } from "../partie.js";
+const zone = document.getElementById("jeu");
+let G = null; // la partie en cours, null dans la salle d'attente
+
+const salle = creerSalle({
+  jeu: "demo", titre: "La marée monte", accroche: "Cinq épreuves éclair avant que l'eau n'arrive.", manette: "demo-manette.html",
+  min: 2, max: 20, bots: true,
+  options: [{ id: "duree", nom: "Rythme", valeurs: [{ v: 25, nom: "Tranquille" }, { v: 12, nom: "Normal" }, { v: 6, nom: "Rapide" }], defaut: 12 }, { id: "epreuves", nom: "Épreuves", valeurs: [{ v: "toutes", nom: "Toutes" }, { v: "stick", nom: "Coquillages" }] }],
+  sur: {
+    lancer(joueurs, options) { G = { joueurs, options, i: -1, rep: {}, eph: [], points: Object.fromEntries(joueurs.map((j) => [j.cle, 0])) }; suivante(); },
+    reprendre(joueurs, options, m) { G = { joueurs, options, i: m.i - 1, rep: {}, points: m.points }; suivante(); },
+    message(j, m) {
+      if (!G || m.cle !== G.cle) return; // réponse arrivée trop tard : elle concerne l'épreuve précédente
+      (j.d.recus = j.d.recus || []).push(m); const v = m.choix !== undefined ? m.choix : m.texte; if (v === undefined) return;
+      G.rep[j.cle] = v; salle.son("point", Object.keys(G.rep).length); afficherEtat();
+      if (humains().every((x) => !x.connecte || G.rep[x.cle] !== undefined)) { G.minuteur.arreter(); setTimeout(corriger, 400); }
+    },
+    entree(j, e) { if (!G) return; const d = j.d; d.x = e.x; d.y = e.y; d.sauts = (d.sauts || 0) + e.a; d.klaxons = (d.klaxons || 0) + e.b; if (e.a) d.saut = 1; if (e.b) salle.son("clic", j.numero); },
+    arrivee(j) { salle.annonce(j.nom + " est de retour"); }, depart(j) { salle.annonce(j.nom + " a perdu le réseau, sa place est gardée"); },
+    retour() { G = null; zone.replaceChildren(); }
+  }
+});
+
+const EPREUVES = [
+  { cle: "quiz", titre: "De quel côté est la mer, vu de l'église ?", choix: ["Au nord", "Au sud", "Dans le seau", "Ça dépend du vent"], bon: 0 },
+  { cle: "vote", titre: "Qui construira le plus beau château de sable ?" },
+  { cle: "texte", titre: "Trouve un nom pour ce château" },
+  { cle: "seau", titre: "Remplis ton seau, mais pas trop" },
+  { cle: "stick", titre: "Ramasse les coquillages !" }
+];
+const humains = () => G.joueurs.filter((j) => j.type === "tel");
+const afficherEtat = () => { const e = zone.querySelector(".etat"); if (e) e.textContent = Object.keys(G.rep).length + " / " + humains().length + " réponses"; };
+
+function suivante() {
+  if (!G) return; G.i++; if (G.options.epreuves === "stick" && G.i < 4) G.i = 4;
+  const E = EPREUVES[G.i]; if (!E) return fin();
+  G.cle = E.cle; G.rep = {}; salle.memoriser({ i: G.i, points: G.points });
+  const m = G.minuteur = salle.minuteur(E.cle === "stick" ? Math.max(8, G.options.duree) : G.options.duree, { fin: E.cle === "stick" ? suivante : corriger });
+  zone.classList.remove("haut"); zone.replaceChildren(el("h2", { class: "v-titre v-entree" }, E.titre), E.choix ? el("div", { class: "rep" }, E.choix.map((c, i) => el("div", { class: "v-carte v-entree", "data-i": i }, "ABCD"[i] + ". " + c))) : "", el("div", { class: "etat" }, "Répondez sur vos téléphones"));
+  if (E.cle === "quiz") salle.vueTous({ type: "choix", cle: E.cle, titre: E.titre, choix: E.choix, fin: m.fin });
+  if (E.cle === "vote") salle.vueTous((j) => ({ type: "joueurs", cle: E.cle, titre: E.titre, liste: salle.fiches().filter((x) => x.cle !== j.cle), unique: true, fin: m.fin }));
+  if (E.cle === "texte") salle.vueTous({ type: "texte", cle: E.cle, titre: E.titre, indication: "Le donjon mouillé", max: 30, fin: m.fin });
+  if (E.cle === "seau") salle.vueTous({ type: "seau", cle: E.cle, titre: E.titre, niveau: 10 });
+  if (E.cle === "stick") ramassage();
+}
+function corriger() {
+  if (!G) return; const E = EPREUVES[G.i]; G.minuteur.arreter(); G.cle = null;
+  humains().forEach((j) => {
+    const r = G.rep[j.cle], bien = E.cle === "quiz" ? r === E.bon : r !== undefined; if (bien) G.points[j.cle] += 100; j.score = G.points[j.cle];
+    salle.vue(j, { type: "resultat", titre: bien ? "Bien joué" : "Raté pour cette fois", ton: bien ? "bien" : "rate", points: j.score }); if (bien) salle.vibrer(j, [30, 40, 30]);
+  });
+  if (E.cle === "quiz") zone.querySelector("[data-i='" + E.bon + "']").classList.add("bon");
+  if (E.cle === "vote") { const n = {}; Object.values(G.rep).forEach((c) => { n[c] = (n[c] || 0) + 1; }); const g = Object.entries(n).sort((a, b) => b[1] - a[1])[0], j = g && salle.joueur(g[0]); if (j) zone.append(el("div", { class: "v-saute" }, portrait(j)), el("div", { class: "etat" }, j.nom)); }
+  if (E.cle === "texte") zone.append(el("div", { class: "rep" }, Object.values(G.rep).map((t) => el("div", { class: "v-carte v-entree" }, t))));
+  salle.son("bien"); setTimeout(suivante, 2600);
+}
+function ramassage() { // stick, clavier et robots, dessinés sur un canvas
+  zone.classList.add("haut");
+  const ici = G, cv = el("canvas"), g = cv.getContext("2d"); zone.prepend(cv); zone.querySelector(".etat").textContent = "";
+  const W = 1600, H = 900, coq = Array.from({ length: 24 }, () => ({ x: 80 + Math.random() * 1440, y: 200 + Math.random() * 640 })), imgs = {};
+  ici.joueurs.forEach((j, i) => { Object.assign(j.d, { px: 150 + (i % 10) * 145, py: 400 + (i % 3) * 140, x: 0, y: 0 }); if (j.img) { imgs[j.cle] = new Image(); imgs[j.cle].src = j.img; } });
+  salle.vueTous({ type: "stick", a: "Sauter", b: "Klaxon", info: "Ramasse les coquillages" });
+  let avant = performance.now();
+  const image = (t) => {
+    if (G !== ici || ici.cle !== "stick") return; const dt = Math.min(0.05, (t - avant) / 1000); avant = t;
+    if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; } g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.clearRect(0, 0, W, H); g.font = "44px serif"; g.textAlign = "center"; g.textBaseline = "middle"; coq.forEach((c) => g.fillText("🐚", c.x, c.y));
+    for (const j of ici.joueurs) {
+      const d = j.d; if (j.type === "bot") { const c = coq.reduce((m, x) => (Math.hypot(x.x - d.px, x.y - d.py) < Math.hypot(m.x - d.px, m.y - d.py) ? x : m)), n = Math.hypot(c.x - d.px, c.y - d.py) || 1; d.x = (c.x - d.px) / n * 0.5; d.y = (c.y - d.py) / n * 0.5; }
+      d.px = Math.max(50, Math.min(W - 50, d.px + d.x * 420 * dt)); d.py = Math.max(190, Math.min(H - 50, d.py + d.y * 420 * dt)); d.saut = Math.max(0, (d.saut || 0) - dt * 2.4);
+      for (const c of coq) if (Math.hypot(c.x - d.px, c.y - d.py) < 62) { c.x = 80 + Math.random() * 1440; c.y = 200 + Math.random() * 640; ici.points[j.cle] += 10; j.score = ici.points[j.cle]; salle.son("point"); salle.vibrer(j, 20); }
+      const y = d.py - Math.sin(d.saut * Math.PI) * 60; g.save(); g.globalAlpha = j.connecte ? 1 : 0.4; g.beginPath(); g.arc(d.px, y, 44, 0, 7); g.fillStyle = "#fff"; g.fill(); g.save(); g.clip(); if (imgs[j.cle] && imgs[j.cle].naturalWidth) { const im = imgs[j.cle], w = im.naturalWidth; g.drawImage(im, 0, 0, w, w, d.px - 44, y - 44, 88, 88); } else { g.fillStyle = "#14304f"; g.fillText(j.nom[0], d.px, y); } g.restore(); g.lineWidth = 7; g.strokeStyle = j.couleur; g.stroke(); g.restore();
+    }
+    requestAnimationFrame(image);
+  }; requestAnimationFrame(image);
+}
+function fin() { G.cle = null; salle.resultats({ titre: "Marée haute !", classement: G.joueurs.map((j) => ({ cle: j.cle, points: G.points[j.cle], note: j.d.sauts ? j.d.sauts + " saut" + (j.d.sauts > 1 ? "s" : "") : "" })).sort((a, b) => b.points - a.points) }); }
+window.DEMO = { get G() { return G; } };
+
+/* captures : ?bots=8 remplit la salle, &aller lance la partie, &podium montre directement les résultats */
+const Q = new URLSearchParams(location.search);
+if (Q.has("bots")) { while (salle.joueurs.length < +Q.get("bots")) window.VILLERS_SALLE.ajouterBot(); }
+if (Q.has("aller")) setTimeout(salle.lancer, 300);
+if (Q.has("podium")) { salle.lancer(); G.joueurs.forEach((j, i) => { G.points[j.cle] = [340, 290, 290, 210, 180, 150, 140, 90][i] ?? 60; j.d.sauts = i % 4; }); fin(); }
+</script>
+</body></html>

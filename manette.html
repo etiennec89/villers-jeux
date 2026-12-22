@@ -1,57 +1,109 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#1d3557">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5ec8f2">
 <title>Manette · Les jeux de Villers</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100dvh;font-family:system-ui,sans-serif;background:radial-gradient(ellipse at 50% -10%,#47c4ff 0%,#2183d6 40%,#1d3557 85%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));text-align:center}
-h1{margin:0;font-size:clamp(26px,8vw,40px);text-shadow:0 3px 0 #0004}
-.code{font-size:clamp(40px,15vw,72px);font-weight:900;letter-spacing:.12em;color:#ffcc00;text-shadow:0 4px 0 #0005}
-.etat{font-size:18px;font-weight:800;background:#0003;border-radius:999px;padding:8px 16px}
-.etat.ok{background:#2bb24c55}
-p{margin:0;max-width:440px;font-size:18px;line-height:1.45;opacity:.92}
-.ico{font-size:64px;animation:flotte 2.4s ease-in-out infinite}
-@keyframes flotte{50%{transform:translateY(-8px)}}
-input{font:900 40px system-ui;text-transform:uppercase;letter-spacing:.2em;width:220px;text-align:center;padding:10px;border-radius:16px;border:0}
-button{font:900 22px system-ui;padding:14px 28px;border-radius:16px;border:0;background:#ffcc00;color:#1d3557;box-shadow:0 5px 0 #b38f00}
 [hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;overflow-x:hidden;font-family:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;color:#14304f;background:linear-gradient(#5ec8f2 0,#bfeaf7 46%,#fdf3d8 72%)}
+.page{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(128px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));text-align:center}
+h1{margin:0;font-size:clamp(28px,8.4vw,40px);font-weight:900;letter-spacing:-.01em;line-height:1.05}
+.carte{width:min(100%,420px);background:#fffdf6;border-radius:28px;padding:22px 20px;box-shadow:0 8px 0 #14304f22,0 18px 40px #14304f26;display:flex;flex-direction:column;align-items:center;gap:14px}
+.texte{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+.tele{width:min(56vw,210px);height:auto;display:block}
+.salon{font-size:18px;font-weight:700}
+.code{display:block;font-size:clamp(46px,15vw,64px);line-height:1;font-weight:900;letter-spacing:.14em;margin-right:-.14em;color:#b3341f}
+.etat{font-size:19px;font-weight:800;line-height:1.25;border-radius:16px;padding:11px 18px;background:#e4eef5;min-height:48px;display:flex;align-items:center;justify-content:center}
+.etat.ok{background:#1f6b46;color:#fff}.etat.perdu{background:#b3341f;color:#fff}
+p,.etat{text-wrap:balance}
+p{margin:0;max-width:36ch;font-size:18px;line-height:1.42}
+label{font-size:20px;font-weight:800}
+input{font:900 44px/1 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;color:#14304f;text-transform:uppercase;letter-spacing:.24em;text-indent:.24em;width:min(100%,270px);text-align:center;padding:14px 6px;border-radius:18px;border:3px solid #14304f;background:#fff}
+input::placeholder{color:#14304f33}
+input:focus-visible,button:focus-visible{outline:4px solid #ffb703;outline-offset:2px}
+button{font:900 23px ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;width:min(100%,270px);min-height:60px;border-radius:18px;border:0;background:#ffcc00;color:#14304f;box-shadow:0 5px 0 #b38f00;touch-action:manipulation}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #b38f00}
+.faute{color:#b3341f;font-weight:800;min-height:1.4em}
+.plage{position:fixed;left:0;right:0;bottom:0;height:120px;width:100%;pointer-events:none}
+.onde{animation:onde 5s ease-in-out infinite alternate}
+@keyframes onde{to{transform:translateX(-24px)}}
+.fanion{transform-origin:105px 62px;animation:salut 2.6s ease-in-out infinite}
+@keyframes salut{0%,60%,100%{transform:none}70%{transform:rotate(-7deg)}82%{transform:rotate(6deg)}}
+@media (orientation:landscape) and (max-height:520px){
+  .page{padding-bottom:calc(60px + env(safe-area-inset-bottom));gap:10px}h1{font-size:26px}.plage{height:92px}.cabines{display:none}
+  .carte{width:min(100%,720px);padding:14px 22px}#salon.carte{flex-direction:row;gap:26px}.tele{width:176px;flex:none}.texte{flex:1;gap:8px}.code{display:inline;font-size:40px;margin-left:8px;vertical-align:-5px}p{font-size:16px;max-width:none}
+  #saisie.carte{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;align-items:center;justify-items:center}#saisie label,#saisie .faute{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){.onde,.fanion{animation:none}}
 </style></head><body>
+<main class="page">
 <h1>Les jeux de Villers</h1>
 
-<div id="saisie" hidden>
-  <p>Tape le code affiché sur la télé :</p><br>
-  <input id="champ" maxlength="4" autocomplete="off" autocapitalize="characters" inputmode="text"><br><br>
-  <button id="ok">Rejoindre</button>
-</div>
+<form id="saisie" class="carte" hidden>
+  <label for="champ">Le code affiché sur la télé</label>
+  <input id="champ" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD" enterkeyhint="go">
+  <button>Rejoindre</button>
+  <p class="faute" id="faute" role="alert"></p>
+</form>
 
-<div id="salon" hidden>
-  <div class="ico" id="ico">📺</div>
-  <div>Salon <span class="code" id="code"></span></div>
-  <div class="etat" id="etat">Connexion…</div>
-  <p id="aide">Choisis un jeu sur la télé : ce téléphone ouvrira la bonne manette tout seul. Garde cette page ouverte, tu n'auras plus besoin de scanner.</p>
+<div id="salon" class="carte" hidden>
+  <svg class="tele" viewBox="0 0 210 130" aria-hidden="true">
+    <path d="M76 118h58l7 10H69z" fill="#14304f"/><rect x="99" y="100" width="12" height="20" fill="#14304f"/>
+    <rect x="12" y="6" width="186" height="100" rx="13" fill="#14304f"/><rect x="21" y="15" width="168" height="82" rx="6" fill="#8fdcf5"/>
+    <circle cx="160" cy="36" r="11" fill="#ffcc00"/><path d="M21 70c22-9 40 6 62 0s40-9 62-1 34 2 44-2v24a6 6 0 0 1-6 6H27a6 6 0 0 1-6-6z" fill="#2a8fc4"/><path d="M21 84c30-7 56 5 84 1s58-7 84 0v6a6 6 0 0 1-6 6H27a6 6 0 0 1-6-6z" fill="#f3d9a0"/>
+    <g class="fanion"><rect x="84" y="37" width="42" height="50" rx="10" fill="#fffdf6" stroke="#14304f" stroke-width="4"/><circle cx="96" cy="55" r="4.5" fill="#14304f"/><circle cx="114" cy="55" r="4.5" fill="#14304f"/><path d="M95 70c6 6 14 6 20 0" fill="none" stroke="#14304f" stroke-width="4" stroke-linecap="round"/></g>
+  </svg>
+  <div class="texte">
+    <div class="salon">Salon <span class="code" id="code"></span></div>
+    <div class="etat" id="etat" role="status">Connexion…</div>
+    <p id="aide">Garde cette page ouverte : elle suit la télé d'un jeu à l'autre, sans rescanner.</p>
+  </div>
 </div>
+</main>
+
+<svg class="plage" viewBox="0 0 800 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path class="onde" d="M-40 46c50-14 90 12 140 0s90-14 140 0 90 12 140 0 90-14 140 0 90 12 140 0 90-14 140 0 60 8 90 0v80H-40z" fill="#2a8fc4"/>
+  <path d="M-10 74c120-22 260 10 410-4s280-16 420 2v60H-10z" fill="#f3d9a0"/>
+  <g class="cabines" stroke="#14304f" stroke-width="3" stroke-linejoin="round">
+    <g><path d="M262 44h40v50h-40z" fill="#fffdf6"/><path d="M270 44h8v50h-8zM286 44h8v50h-8z" fill="#e4572e" stroke="none"/><path d="M256 46l26-24 26 24z" fill="#e4572e"/></g>
+    <path d="M318 46h40v50h-40z" fill="#fffdf6"/><path d="M326 46h8v50h-8zM342 46h8v50h-8z" fill="#2a8fc4" stroke="none"/><path d="M312 48l26-24 26 24z" fill="#2a8fc4"/>
+    <path d="M374 48h40v50h-40z" fill="#fffdf6"/><path d="M382 48h8v50h-8zM398 48h8v50h-8z" fill="#ffcc00" stroke="none"/><path d="M368 50l26-24 26 24z" fill="#ffcc00"/>
+    <path d="M486 40l8 62" fill="none" stroke-width="4"/><path d="M446 56c4-26 26-38 44-34s36 18 32 38c-10-8-18-8-26-1-8-7-16-7-24 1-8-8-16-9-26-4z" fill="#ffcc00"/>
+  </g>
+</svg>
 
 <script src="kart/config.js"></script>
 <script src="kart/vendor/supabase.js"></script>
+<script src="commun/net2.js"></script>
 <script src="commun/salon.js" data-manette="menu"></script>
 <script>
-const r = (new URLSearchParams(location.search).get("r") || "").toUpperCase();
-const $ = (s) => document.querySelector(s);
-if (!/^[A-Z]{4}$/.test(r)) {
+const r = (new URLSearchParams(location.search).get("r") || "").toUpperCase(), bon = (v) => /^[A-Z]{4}$/.test(v || "");
+const $ = (s) => document.querySelector(s), local = window.VillersReseau.serveur();
+const rejoindre = (v) => location.replace("?r=" + v);
+if (!bon(r)) {
   $("#saisie").hidden = false;
-  const go = () => { const v = $("#champ").value.trim().toUpperCase(); if (/^[A-Z]{4}$/.test(v)) location.search = "?r=" + v; };
-  $("#ok").onclick = go; $("#champ").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  try { $("#champ").value = localStorage.getItem("villers_code") || ""; } catch (e) { /* */ }
+  $("#saisie").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#champ").value.trim().toUpperCase(); if (bon(v)) rejoindre(v); else { $("#faute").textContent = "Il faut les 4 lettres du code."; $("#champ").focus(); } });
+  // serveur local : il connaît la télé allumée, pas besoin de taper le code
+  const chercher = (d) => { if (d && d.ecran && bon(d.salle)) rejoindre(d.salle); };
+  if (local) { chercher(local); setInterval(() => { if (!document.hidden && document.activeElement !== $("#champ")) fetch("/api/villers").then((x) => x.json()).then(chercher).catch(() => {}); }, 2500); }
 } else {
-  $("#salon").hidden = false; $("#code").textContent = r;
-  const NOMS = { menu: "la télé affiche le menu des jeux", kart: "ouverture de Villers Kart…", boum: "ouverture de Villers Boum !…", atelier: "ouverture de l'Atelier…" };
-  let vu = false;
+  $("#salon").hidden = false; $("#code").textContent = r; try { localStorage.setItem("villers_code", r); } catch (e) { /* */ }
+  const NOMS = { menu: "La télé affiche le menu", villers: "On part en balade à Villers…", kart: "Ouverture de Villers Kart…", boum: "Ouverture de Villers Boum !…", atelier: "Ouverture de l'Atelier…", probable: "Ouverture du Plus probable…", imposteur: "Ouverture de L'imposteur…", plage: "On descend à la plage…", maries: "On rejoint la fête…", petanque: "On sort les boules…" };
+  const etat = (texte, classe) => { $("#etat").textContent = texte; $("#etat").className = "etat " + (classe || ""); };
+  let vu = 0;
   document.addEventListener("villers-salon", (e) => {
     const d = e.detail || {};
-    if (d.etat === "pret" && !vu) { $("#etat").textContent = "Connecté · en attente de la télé"; }
-    if (d.etat === "jeu") { vu = true; $("#etat").textContent = "✓ " + (NOMS[d.jeu] || "connecté"); $("#etat").className = "etat ok"; }
+    if (d.etat === "pret" && !vu) etat("Connecté, on attend la télé");
+    if (d.etat === "jeu") { vu = Date.now(); etat(NOMS[d.jeu] || "Ouverture du jeu…", "ok"); $("#aide").textContent = "Garde cette page ouverte : elle suit la télé d'un jeu à l'autre, sans rescanner."; }
   });
-  setTimeout(() => { if (!vu) $("#aide").textContent = "La télé ne répond pas encore. Vérifie le code, et que la page des jeux est bien ouverte sur la télé."; }, 9000);
+  const debut = Date.now();
+  setInterval(() => { // la télé donne signe de vie toutes les 4 s
+    if (window.VillersReseau.perdu()) { etat("Connexion perdue, je réessaie…", "perdu"); $("#aide").textContent = "Vérifie que ce téléphone est toujours sur le Wi-Fi des jeux. Tout reprendra tout seul."; vu = 0; }
+    else if (Date.now() - Math.max(vu, debut) > 11000) { vu = 0; etat("La télé ne répond pas"); $("#aide").textContent = "Vérifie le code " + r + " et que la page des jeux est bien ouverte sur la télé. Je continue d'essayer."; }
+  }, 1000);
 }
 </script>
 </body></html>

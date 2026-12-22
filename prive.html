@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Infos privées · Les jeux de Villers</title>
+<link rel="stylesheet" href="commun/style.css">
+<style>
+body{min-height:100vh;margin:0;display:grid;place-items:center;padding:24px;box-sizing:border-box}
+main{max-width:680px;background:#fffdf7;color:#1d3557;border-radius:24px;padding:clamp(20px,4vw,40px);box-shadow:0 14px 40px #0004;font-size:19px;line-height:1.5}
+h1{margin:0 0 8px;font-size:34px}label.zone{display:grid;place-items:center;gap:6px;border:4px dashed #2f6db5;border-radius:18px;padding:30px 16px;margin:18px 0;cursor:pointer;text-align:center;font-weight:800}
+label.zone:focus-within,label.zone.sur{background:#e6f1fb;outline:4px solid #ffcc00}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+#etat{font-weight:800;min-height:1.5em}button,a.retour{font:inherit;font-weight:800;min-height:48px;padding:8px 18px;border-radius:12px;border:2px solid #1d3557;background:#fff;color:#1d3557;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.bas{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}[hidden]{display:none!important}code{font-size:.95em}
+</style></head><body><main>
+<h1>Infos privées de la soirée</h1>
+<p>Choisis le fichier <code>.env</code> qu'on t'a donné. Il reste dans ce navigateur : rien n'est envoyé sur Internet. À faire une seule fois, sur l'écran qui sert de télé.</p>
+<label class="zone" id="zone"><span style="font-size:44px" aria-hidden="true">🔒</span>Choisir le fichier, ou le déposer ici<input type="file" id="fichier"></label>
+<p id="etat" role="status"></p>
+<div class="bas"><a class="retour" href="./">Retour aux jeux</a><button id="effacer" hidden>Effacer de ce navigateur</button></div>
+</main>
+<script src="commun/mariage.js"></script>
+<script>
+const M = VILLERS_MARIAGE, E = document.getElementById("etat"), Z = document.getElementById("zone"), B = document.getElementById("effacer");
+const montrer = (t) => { E.textContent = t || (M.actif ? "✅ C'est bon. " + M.phrase() : "Aucune info chargée : les clins d'œil restent neutres."); B.hidden = !M.actif; };
+async function lire(f) { if (!f) return; if (f.size > 20000) return montrer("Ce fichier est trop gros pour être le bon."); montrer(M.importer(await f.text()) ? "" : "Il manque les deux prénoms ou la date (AAAA-MM-JJ) dans ce fichier."); }
+document.getElementById("fichier").onchange = (e) => { lire(e.target.files[0]); e.target.value = ""; };
+Z.ondragover = (e) => { e.preventDefault(); Z.classList.add("sur"); }; Z.ondragleave = () => Z.classList.remove("sur");
+Z.ondrop = (e) => { e.preventDefault(); Z.classList.remove("sur"); lire(e.dataTransfer.files[0]); };
+B.onclick = () => { M.effacer(); montrer(); };
+M.pret.then(() => montrer());
+</script></body></html>

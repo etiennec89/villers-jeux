@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14304f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Manette · Démonstration</title>
+<link rel="stylesheet" href="../style.css">
+<style>.seau { width:150px; height:170px; border:7px solid var(--encre); border-top:0; border-radius:0 0 34px 34px; position:relative; overflow:hidden; background:#fff; } .seau i { position:absolute; left:0; right:0; bottom:0; background:#59b3c6; transition:height .2s; }</style>
+</head><body>
+<script src="../../kart/config.js"></script>
+<script src="../../kart/vendor/supabase.js"></script>
+<script src="../net2.js"></script>
+<script src="../salon.js" data-manette="demo"></script>
+<script type="module">
+import { creerManette, el } from "../manette-kit.js";
+creerManette({
+  jeu: "demo", titre: "La marée monte", orientation: "portrait",
+  vues: {
+    stick: "stick", // vue fournie par le kit ; choix, joueurs, texte, attente et resultat marchent sans rien déclarer
+    /* une vue propre au jeu : outils.memo garde le niveau d'un dessin à l'autre, le champ « mot » garde la frappe tout seul */
+    seau(zone, v, envoyer, o) {
+      const niveau = o.memo.niveau ?? v.niveau, eau = el("i", { style: { height: niveau + "%" } });
+      zone.classList.add("milieu");
+      zone.append(el("h2", null, v.titre), el("div", { class: "seau" }, eau), el("button", { class: "v-bouton", id: "verser", onclick: () => { o.memo.niveau = Math.min(100, niveau + 15); o.vibrer(10); o.redessiner(); } }, "Verser de l'eau"),
+        el("input", { name: "mot", placeholder: "Un mot pour la mouette", maxlength: 20 }), el("p", { id: "aide" }, v.aide || ""), el("button", { class: "v-bouton grand rouge", id: "poser", onclick: () => { envoyer({ t: "seau", choix: niveau, mot: zone.querySelector("input").value, cle: v.cle }); zone.replaceChildren(el("h1", null, "Seau posé !")); } }, "Poser le seau"));
+    }
+  }
+});
+</script>
+</body></html>

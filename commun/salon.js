@@ -5,17 +5,33 @@
      il ouvre la manette du nouveau jeu avec le même code, et chaque jeu y retrouve son joueur (pid, personnage gardés).
    Écran     : <script src="../commun/salon.js"></script> puis VillersSalon.ecran("kart") (commun/menu.js le fait pour les jeux)
    Téléphone : <script src="../commun/salon.js" data-manette="kart"></script> (lit le code dans ?r=)
-   Signalisation par Supabase Realtime (config.js), ou BroadcastChannel entre onglets si Supabase n'est pas configuré. */
+   Signalisation : le serveur local s'il a servi la page (serveur/serveur.mjs), sinon Supabase Realtime (config.js), sinon
+   BroadcastChannel entre onglets. Le transport local est dans net2.js, chargé ici si la page ne l'a pas déjà fait.
+   VillersSalon.urlPublique("boum/manette.html?r=ABCD") → adresse complète à mettre dans un QR code : sur la télé ouverte en
+     « localhost », on y met l'adresse de l'ordinateur sur le Wi-Fi (sinon le téléphone se chercherait lui-même).
+   VillersSalon.aller("boum") : la télé ouvre un autre jeu ("menu" = accueil), les téléphones suivent.
+   Événement « villers-adresse » sur document, detail = { urlManette } : l'ordinateur a changé de réseau, redessiner le QR code. */
 (function () {
   "use strict";
   const script = document.currentScript;
   const racine = new URL("../", script ? script.src : location.href).href;
+  if (!window.VillersReseau && script && document.readyState === "loading") document.write('<script src="' + racine + 'commun/net2.js"></' + "script>"); // s'exécute avant la suite de la page
   const PAGES = { menu: "manette.html", kart: "kart/manette.html", boum: "boum/manette.html", atelier: "atelier/joueur.html" };
   const ECRANS = { menu: "", kart: "kart/", boum: "boum/", atelier: "atelier/" };
+  for (const j of ["villers", "probable", "imposteur", "plage", "maries", "petanque", "bagarre", "creperie", "menteurs", "quiz", "musique"]) { PAGES[j] = j + "/manette.html"; ECRANS[j] = j + "/"; }
   const LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
-  function canal(code, onMsg, onPret) {
+  const serveur = () => (window.VillersReseau ? window.VillersReseau.serveur() : null);
+
+  function urlPublique(chemin) {
+    const u = new URL(chemin || "", racine), s = serveur();
+    if (s && s.adresses[0] && /^(localhost|127\.[\d.]+|\[::1\])$/.test(u.hostname) && u.origin === location.origin) u.host = new URL(s.adresses[0]).host;
+    return u.href;
+  }
+
+  function canal(code, onMsg, onPret, qui) {
     const C = window.CONFIG || {}, nom = "villers-salon-" + code;
+    if (serveur()) return window.VillersReseau.canal(nom, qui || "", onMsg, (st) => { if (st === "SUBSCRIBED") onPret && onPret(); });
     if (C.SUPABASE_URL && C.SUPABASE_KEY && window.supabase) {
       const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
       const ch = sb.channel(nom, { config: { broadcast: { self: false, ack: false } } });
@@ -36,6 +52,8 @@
     let c = (new URLSearchParams(location.search).get("salle") || "").toUpperCase();
     if (/^[A-Z]{4}$/.test(c)) { try { sessionStorage.setItem("villers_salle", c); } catch (e) { /* */ } return c; }
     try { c = sessionStorage.getItem("villers_salle"); } catch (e) { /* */ }
+    // serveur local : il propose un code, que les téléphones sans QR retrouvent tout seuls (sauf si une autre télé l'utilise déjà)
+    const s = serveur(); if (!/^[A-Z]{4}$/.test(c || "") && s && !s.ecran && /^[A-Z]{4}$/.test(s.salle)) { c = s.salle; try { sessionStorage.setItem("villers_salle", c); } catch (e) { /* */ } }
     if (!/^[A-Z]{4}$/.test(c || "")) { c = Array.from({ length: 4 }, () => LETTRES[Math.floor(Math.random() * LETTRES.length)]).join(""); try { sessionStorage.setItem("villers_salle", c); } catch (e) { /* */ } }
     return c;
   }
@@ -44,10 +62,14 @@
   function ecran(jeu) {
     const c = code(), id = Math.random().toString(36).slice(2, 8);
     const annonce = () => ch.send({ t: "jeu", jeu, ecran: id });
-    const ch = canal(c, (m) => { if (m && m.t === "ou") annonce(); }, annonce);
+    const ch = canal(c, (m) => { if (m && m.t === "ou") annonce(); }, annonce, "ecran");
     setInterval(annonce, 4000);
-    return { code: c, urlManette: racine + PAGES.menu + "?r=" + c };
+    const urlManette = () => urlPublique(PAGES.menu + "?r=" + c);
+    if (serveur()) window.VillersReseau.surAdresses(() => document.dispatchEvent(new CustomEvent("villers-adresse", { detail: { urlManette: urlManette() } })));
+    return { code: c, get urlManette() { return urlManette(); } };
   }
+
+  function aller(jeu) { if (!(jeu in ECRANS)) return false; location.href = racine + ECRANS[jeu]; return true; }
 
   // ---- téléphone : suit la télé ----
   function manette(jeu, c) {
@@ -65,7 +87,7 @@
     return { code: c };
   }
 
-  window.VillersSalon = { code, ecran, manette, PAGES, ECRANS };
+  window.VillersSalon = { code, ecran, manette, aller, urlPublique, PAGES, ECRANS };
   const jeuManette = script && script.dataset.manette;
   if (jeuManette) {
     const r = (new URLSearchParams(location.search).get("r") || "").toUpperCase();

@@ -4,6 +4,8 @@ Jeux web d'Etienne pour ses amis à Villers-sur-Mer. L'écran télé (ou l'ordi)
 
 Répondre en **français**.
 
+Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **Infos privées** (mariage) : uniquement dans `.env`, jamais dans le dépôt.
+
 ## Règles d'Etienne (à respecter à chaque changement)
 
 - Poser les questions sous forme de **choix**. Quand la demande est claire, **tout finir et publier** sans revenir demander une validation.
@@ -35,7 +37,7 @@ Liste des personnages, à garder dans le même ordre partout :
 1. `kart/jeu.js` → tableau `PEOPLE` : `["id", "Nom", "#couleur"]`
 2. `kart/manette.html` → `PEOPLE` : `["id","Nom"]`
 3. `atelier/index.html` et `atelier/joueur.html` → `PEOPLE`
-4. `boum/amis.js` → `AMIS`
+4. `boum/amis.js` → `AMIS`, et `commun/amis.js` (même ordre, vérifié par `node --test commun/kit/tests/`)
 5. `kart/pilots.js` → ensemble `PILOTS` (sinon pas de modèle 3D, seulement le portrait)
 
 Fichiers : `kart/persos/<id>.webp` (buste détouré 622×680), `atelier/persos/<id>.webp` (311×340), `kart/pilotes/<id>.glb` (modèle 3D compressé meshopt). Fabrication du modèle : `outils/pilotes/` (Blender + visage MediaPipe).
