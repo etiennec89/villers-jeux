@@ -329,6 +329,11 @@ export function creerSalle(opt) {
       el("div", { class: "murs" }, el("div", { class: "porte" }, el("div", { class: "aide" }, "Scanne pour jouer"), zQr, el("div", { class: "code" }, "code ", el("b", { id: "v-code" }, code)), zUrl)))),
     zJoueurs, zMariage,
     el("div", { class: "v-planches" }, zReglages, el("div", { class: "v-lancer" }, bLancer, zInfo)));
+  /* beaucoup de réglages : la cabine et les joueurs remontent au-dessus des planches, le QR code reste entier */
+  { const bas = vSalle.querySelector(".v-planches"), cabine = vSalle.querySelector(".gauche"), ajuster = () => {
+      const u = bas.offsetWidth / 100 || 1, place = bas.offsetTop - cabine.offsetTop - u * 0.8, k = Math.min(1, place / (cabine.offsetHeight || 1)); if (bas.offsetTop <= 0 || !(k > 0.3)) return;
+      cabine.style.transform = k < 1 ? `scale(${k.toFixed(3)})` : ""; zJoueurs.style.bottom = bas.offsetHeight > u * 13.6 ? bas.offsetHeight + u * 1.2 + "px" : ""; };
+    if (window.ResizeObserver) { const o = new ResizeObserver(ajuster); o.observe(bas); o.observe(cabine); o.observe(vSalle); } }
 
   function dessinerQr() {
     const u = adresse + "?r=" + code; zQr.innerHTML = window.VillersQR.svg(u, { marge: 3 }); zQr.dataset.url = u;

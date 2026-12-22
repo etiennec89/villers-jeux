@@ -9,16 +9,21 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 ## En cours (branche `contributions`, pas encore sur `main`)
 
 ### Nouveau
+- **Balade à Villers** : la ville en 3D à plusieurs, à pied ou à vélo ; un vote ouvre le jeu de chaque lieu ; chasse au trésor (12 parcours, 40 énigmes), 30 ammonites cachées ; 1 à 16 joueurs. *(Aurel, 22/12)*
+- **Écrire sa propre chasse au trésor** : `villers/editeur.html` (étapes sur le plan, énigmes), puis plan et billets à imprimer. *(Aurel, 22/12)*
+- **Les Mariés** : un duo vedette répond en secret, les invités parient ; 120 questions, album et livre d'or en image ; 4 à 24 joueurs. *(Aurel, 22/12)*
+- **Coup de feu à la crêperie** : cuisine à plusieurs, 8 services (marée, mouette, vent, car de touristes…), mode deux cuisines ; 1 à 8 joueurs et robots. *(Aurel, 22/12)*
+- **Pétanque sur la digue** : trois terrains, on lance la boule du doigt, la tribune parie ; 1 à 12 joueurs et robots. *(Aurel, 22/12)*
+- **Le Dico des menteurs** : invente une fausse réponse, trouve la vraie, piège tes amis ; 260 mots et anecdotes ; 3 à 16 joueurs. *(Aurel, 22/12)*
 - **La cérémonie** : un mariage à l'église de Villers en trois minutes ; chacun a sa chaise, sa bougie, un mot pour le livre d'or, des pétales et la cloche. *(Aurel, 22/12)*
 - **Nouveau menu** : la ville en 3D derrière les jeux, et la caméra file vers le lieu de chaque jeu. *(Aurel, 22/12)*
 - **Le téléphone sert de télécommande au menu** : on y choisit un jeu et on le lance sur la télé. *(Aurel, 22/12)*
 - **Choix des visages** : bouton « Personnages » du menu, pour tout le monde ou ami par ami ; portraits, avatars en 3D et téléphones suivent. *(Aurel, 22/12)*
-- **Musique !** : blind test avec YouTube (lecteur officiel, visible dans la régie), vos fichiers, le fredonnage ou 24 airs classiques ; 2 à 24 joueurs. *(Aurel, 22/12)*
+- **Blind test de la plage** : avec YouTube (lecteur officiel, visible dans la régie), vos fichiers, le fredonnage ou 24 airs classiques ; 2 à 24 joueurs. *(Aurel, 22/12)*
 - **L'Imposteur** : un mot secret, un ou plusieurs intrus, débat et vote ; plus de 200 paires de mots ; 3 à 16 joueurs. *(Aurel, 22/12)*
 - **Le Plus probable** : 150 questions, votes secrets ou montrés, paris, duels, titres ; 3 à 20 joueurs. *(Aurel, 22/12/2026)*
 - **Le Grand Quiz de la Digue** : huit épreuves, 420 questions, buzzers justes même avec du retard réseau ; 2 à 24 joueurs. *(Aurel, 22/12)*
 - **La Bagarre des Cabines** : jeu de plateformes sur la digue, 6 styles, 5 scènes ; 2 à 8 joueurs et robots. *(Aurel, 22/12)*
-- **Villers en 3D** : église, digue, plage, falaises, environ 285 bâtiments, quatre heures du jour ; visite solo pour l'instant. *(Aurel, 22/12)*
 - **Personnages simplifiés** pour 34 amis : expressions, objets fétiches, créateur d'avatar pour les invités. *(Aurel, 22/12)*
 - **Boum** : cinq nouvelles arènes (digue, marché, falaises, casino, église), modes équipes et couronne. *(Aurel, 22/12)*
 - **Jouer sans Internet** : l'ordinateur sert les jeux aux téléphones du même Wi-Fi (`serveur/`, double-clic sur `Lancer Villers Jeux.bat`). *(Aurel, 22/12)*

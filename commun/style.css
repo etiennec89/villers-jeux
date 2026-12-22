@@ -81,7 +81,7 @@ html.v-tel { --u:min(2.56vw, 11px); }          /* 390 px de large : 1u = 10 px *
 /* ================= télé : salle d'attente ================= */
 .v-salle, .v-resultats { position:fixed; inset:0; z-index:50; transition:opacity .4s, transform .5s cubic-bezier(.6,0,.8,.3); }
 .v-salle.sortie, .v-resultats.sortie { opacity:0; transform:translateY(-6%); pointer-events:none; }
-.v-salle .gauche { position:absolute; left:calc(var(--u) * 2.6); top:calc(var(--u) * 4.4); width:calc(var(--u) * 25); }
+.v-salle .gauche { transform-origin:0 0; position:absolute; left:calc(var(--u) * 2.6); top:calc(var(--u) * 4.4); width:calc(var(--u) * 25); }
 /* la cabine de plage qui porte le QR code */
 .v-cabine { position:relative; filter:drop-shadow(0 calc(var(--u) * .6) calc(var(--u) * .6) #14304f55); }
 .v-cabine .toit { position:relative; height:calc(var(--u) * 6.4); margin:0 calc(var(--u) * -.7); background:var(--bois); clip-path:polygon(50% 0, 100% 86%, 100% 100%, 0 100%, 0 86%); }
