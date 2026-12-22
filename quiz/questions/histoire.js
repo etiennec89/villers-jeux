@@ -15,7 +15,7 @@ export default {
     ["m", "Quel traité a été signé dans la galerie des Glaces en 1919 ?", "Le traité de Versailles", "Le traité de Rome", "Le traité de Verdun", "Le traité de Maastricht", "Il a réglé la paix avec l'Allemagne après la Première Guerre mondiale."],
     ["m", "Dans quelle ville la plupart des rois de France ont-ils été sacrés ?", "Reims", "Paris", "Chartres", "Tours", "La tradition rappelle le baptême de Clovis, célébré à Reims."],
     ["m", "Quel chef gaulois s'est rendu à César après le siège d'Alésia ?", "Vercingétorix", "Ambiorix", "Clovis", "Dumnorix", "Il avait réuni de nombreux peuples gaulois en 52 avant notre ère."],
-    ["c", "Quelle dynastie régnait en France juste avant les Capétiens ?", "Les Carolingiens", "Les Mérovingiens", "Les Valois", "Les Bourbons", "Hugues Capet leur succède en 987 ; leur nom vient de Charles Martel."],
+    ["c", "Quelle dynastie régnait en France juste avant les Capétiens ?", "Les Carolingiens", "Les Mérovingiens", "Les Valois", "Les Bourbons", "Hugues Capet leur succède en 987. Leur nom vient de Carolus, Charles en latin."],
     ["c", "Quelle ordonnance de 1539 impose le français dans les actes de justice ?", "Villers-Cotterêts", "Blois", "Moulins", "Orléans", "Signée par François Ier. Un Villers, mais pas celui de la plage !"],
     ["c", "Quelle femme a régné comme pharaon et lancé une expédition vers Pount ?", "Hatchepsout", "Cléopâtre", "Néfertiti", "Néfertari", "Son grand temple de Deir el-Bahari raconte ce voyage en images."],
     ["c", "Qui dirigeait au départ l'expédition du premier tour du monde (1519-1522) ?", "Magellan", "Vasco de Gama", "James Cook", "Francis Drake", "Tué aux Philippines, il n'a pas fini le voyage : Elcano a ramené le navire."],

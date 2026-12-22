@@ -72,20 +72,26 @@ function majJoueurs() {
   G.joueurs.forEach((j) => { const f = j.d.fiche; if (!f) return; f.classList.toggle("absent", !present(j)); f.classList.toggle("premier", max > 0 && j.score === max); f.querySelector(".pts").textContent = j.score.toLocaleString("fr-FR"); });
   if (G.equipes) R.EQUIPES.forEach((E) => { const b = $(`[data-equipe="${E.id}"]`); if (b) b.textContent = R.scoreEquipe(G.joueurs.filter((j) => G.equipes[j.cle] === E.id).map((j) => j.score)).toLocaleString("fr-FR"); });
 }
-const nettoyerFiches = () => G.joueurs.forEach((j) => { j.d.fiche.classList.remove("fait", "bien", "rate", "main"); j.d.fiche.querySelector(".gain").textContent = ""; });
+const nettoyerFiches = () => G.joueurs.forEach((j) => { j.d.fiche.classList.remove("fait", "bien", "rate", "main", "perd"); j.d.fiche.querySelector(".gain").textContent = ""; });
 function donner(j, gain, bien) { // points d'une question, avec la petite bulle au-dessus du portrait
   const avant = j.score; j.score = R.ajouter(j.score, gain); const vrai = j.score - avant, f = j.d.fiche; f.classList.remove("fait"); f.classList.add(bien ? "bien" : "rate");
-  f.querySelector(".gain").textContent = vrai > 0 ? "+" + vrai : vrai < 0 ? "−" + -vrai : ""; return vrai;
+  f.classList.toggle("perd", vrai < 0); f.querySelector(".gain").textContent = vrai > 0 ? "+" + vrai : vrai < 0 ? "−" + -vrai : ""; return vrai;
 }
 let bulleT = null;
-function dire(cle, mots, ms = 4200) { const b = $(".bulle"); if (!b) return; clearTimeout(bulleT); b.textContent = replique(cle, mots); b.hidden = false; b.classList.remove("v-saute"); void b.offsetWidth; b.classList.add("v-saute"); $(".firmin").classList.add("parle"); const h = $("header.tete"), th = $(".theme"); h.classList.add("dit"); h.classList.toggle("dit-long", b.offsetWidth > (th.getBoundingClientRect().left || innerWidth) - b.getBoundingClientRect().left - 12); bulleT = setTimeout(taire, ms); }
+function dire(cle, mots, ms = 4200) { const b = $(".bulle"); if (!b) return; clearTimeout(bulleT); b.textContent = replique(cle, mots); b.hidden = false; b.classList.remove("v-saute"); void b.offsetWidth; b.classList.add("v-saute"); $(".firmin").classList.add("parle"); $("header.tete").classList.add("dit"); placerBulle(); bulleT = setTimeout(taire, ms); }
+function placerBulle() { // une longue réplique cache le thème, au lieu de le couper en deux ; à revoir quand le thème change sous la bulle
+  const b = $(".bulle"), h = $("header.tete"); if (!b || b.hidden) return; h.classList.remove("dit-long"); h.classList.toggle("dit-long", b.offsetWidth > ($(".theme").getBoundingClientRect().left || innerWidth) - b.getBoundingClientRect().left - 12);
+}
 function taire() { clearTimeout(bulleT); const b = $(".bulle"); if (!b) return; b.hidden = true; $(".firmin").classList.remove("parle"); $("header.tete").classList.remove("dit", "dit-long"); } // la bulle prend la place du titre, puis la rend
 function entete(n, total, q) {
   $(".manche").textContent = G.manche.icone + " " + G.manche.nom; $(".pas").replaceChildren(...Array.from({ length: total }, (_, i) => el("i", { class: i < n ? "ok" : i === n ? "ici" : "" })));
-  $(".theme").textContent = q ? q.icone + " " + q.nomTheme + " · " + R.NIVEAUX[q.niveau] : "";
+  $(".theme").textContent = q ? q.icone + " " + q.nomTheme + " · " + R.NIVEAUX[q.niveau] : ""; placerBulle();
 }
-function panneau(texte, info) { const p = $(".panneau"); p.hidden = texte == null; if (texte == null) return; p.replaceChildren(el("div", { class: "texte" + (texte.length > 62 ? " long" : "") }, texte), el("div", { class: "info" }, info || "")); }
-const expliquer = (q, reponse) => { const i = $(".panneau .info"); if (i) { i.replaceChildren(...(reponse ? [el("b", null, reponse + " "), q.info] : [q.info])); i.classList.add("v-entree"); } };
+function panneau(texte, info) { const p = $(".panneau"); p.hidden = texte == null; if (texte == null) return; p.replaceChildren(el("div", { class: "texte" + (texte.length > 62 ? " long" : "") }, texte), el("div", { class: "info" }, info || "")); tasser(); }
+const expliquer = (q, reponse) => { const i = $(".panneau .info"); if (i) { i.replaceChildren(...(reponse ? [el("b", null, reponse + " "), q.info] : [q.info])); i.classList.add("v-entree"); tasser(); } };
+/* question et explication longues : le texte rétrécit juste assez pour tenir dans le panneau */
+const deborde = (p) => { const l = [...p.children].filter((e) => e.offsetHeight), marge = p.clientHeight * 0.035; return l.length > 0 && (l[0].offsetTop < marge || l[l.length - 1].offsetTop + l[l.length - 1].offsetHeight > p.clientHeight - marge); };
+function tasser() { const p = $(".panneau"); let t = 1; p.style.setProperty("--t", t); while (t > 0.76 && deborde(p)) p.style.setProperty("--t", t = Math.round((t - 0.04) * 100) / 100); }
 const scene = (...e) => { const s = $(".scene"); s.replaceChildren(...e.flat()); return s; };
 const tete = (j, extra) => el("div", { class: "tete-j", "data-cle": j.cle, style: { "--c": j.couleur } }, portrait(j), extra || null);
 
@@ -138,6 +144,9 @@ function clavier(j, e) {
 }
 const avecClavier = () => G.joueurs.some((j) => j.type === "clavier");
 const toucheChoix = (j, dir) => (dir >= 0 ? dir : undefined);
+/* clavier : un nombre se règle en tenant gauche ou droite, le bouton du joueur (Espace, ou E) valide ; sans validation, le dernier réglage compte */
+const toucheNombre = (q, depart) => (j, dir, e) => { const d = j.d; if (d.q !== q.id) { d.q = q.id; d.v = depart; } if (e.a) return d.v; if (e.tenu === 0 || e.tenu === 3) { d.pas = Math.min(40, (dir >= 0 ? 0 : d.pas || 0) + 1); d.v = Math.min(q.max, Math.max(q.min, d.v + (e.tenu ? 1 : -1) * Math.max(1, Math.round((q.max - q.min) / 600 * d.pas)))); G.essais.set(j, d.v); taire(); salle.annonce(j.nom + " : " + R.ecrire(d.v, q)); } return undefined; };
+const aideNombre = () => (avecClavier() ? "Au clavier : tiens gauche ou droite, puis Espace (ou E) pour valider" : "");
 const botChoix = (q) => () => (Math.random() < chance(q) ? q.bonne : Math.floor(Math.random() * 4));
 const vueChoix = (q, plus) => () => ({ type: "choix4", q: q.texte, choix: q.choix, ...plus });
 const verdict = (j, juste, gain, q, plus = {}) => { salle.vue(j, { type: "verdict", ton: juste ? "bien" : "rate", gain, score: j.score, info: q.info, ...plus }); if (juste) salle.vibrer(j, [30, 40, 30]); };
@@ -181,12 +190,12 @@ const EPREUVES = {
         const autres = G.joueurs.filter((x) => x !== j), paris = el("div", { class: "paris" }, el("div", { class: "oui" }, el("b", null, "Va trouver"), el("div", { class: "qui" })), el("div", { class: "non" }, el("b", null, "Va se tromper"), el("div", { class: "qui" }))); $(".candidat").append(paris);
         const { rep } = await demander({ temps: 9, avance: 250, vue: (x) => (x === j ? { type: "choix4", q: q.texte, choix: q.choix, barres: [...barres], titre: "À toi ! Vite !" } : { type: "pari", nom: j.nom, char: j.char, couleur: j.couleur }), valide: (v, x) => (x === j ? Number.isInteger(v) && v >= 0 && v < 4 && !barres.has(v) : v === 0 || v === 1),
           bot: (x) => { if (x !== j) return Math.random() < 0.6 ? 1 : 0; const l = [0, 1, 2, 3].filter((i) => !barres.has(i)); return Math.random() < chance(q) + 0.2 ? q.bonne : l[Math.floor(Math.random() * l.length)]; }, vif: 0.55, touche: (x, dir) => (dir < 0 ? undefined : x === j ? dir : dir === 0 ? 1 : dir === 3 ? 0 : undefined),
-          assez: (r) => r.has(j) && autres.every((x) => r.has(x) || !present(x)), recu: (x, v) => { if (x === j) setTimeout(() => { if (G === g && G.recolte) G.recolte.clore(); }, 1500); if (x !== j) paris.children[v ? 0 : 1].querySelector(".qui").append(tete(x)); else $(".cartes").children[v].classList.add("choisie"); } });
+          assez: (r) => (r.has(j) || !present(j)) && autres.every((x) => r.has(x) || !present(x)), recu: (x, v) => { if (x === j) setTimeout(() => { if (G === g && G.recolte) G.recolte.clore(); }, 1500); if (x !== j) paris.children[v ? 0 : 1].querySelector(".qui").append(tete(x)); else $(".cartes").children[v].classList.add("choisie"); } });
         const v = rep.has(j) ? rep.get(j).v : null, juste = v === q.bonne; await pause(700); nettoyerFaits();
         autres.forEach((x) => { const r = rep.get(x); if (r) { const ok = (r.v === 1) === juste; if (ok) stat(x, "paris"); donner(x, ok ? R.BUZZ.pari : 0, ok); } });
-        const gain = donner(j, juste ? R.BUZZ.juste : R.BUZZ.faux, juste); if (juste) stat(j, "bons"); majJoueurs(); salle.son(juste ? "bien" : "rate"); dire(juste ? "buzzbon" : "buzzfaux", { nom: j.nom });
+        const gain = donner(j, juste ? R.BUZZ.juste : v == null && !present(j) ? 0 : R.BUZZ.faux, juste); if (juste) stat(j, "bons"); majJoueurs(); salle.son(juste ? "bien" : "rate"); dire(juste ? "buzzbon" : "buzzfaux", { nom: j.nom });
         $(".vedette").classList.add(juste ? "bien" : "rate"); if (v != null) $(".cartes").children[v].classList.add(juste ? "bonne" : "barree");
-        if (juste) { fini = true; $(".cartes").classList.add("fini"); [...$(".cartes").children].forEach((c, i) => { if (i !== v) c.classList.add("fausse"); }); expliquer(q, q.choix[q.bonne] + "."); G.joueurs.forEach((x) => { const r = rep.get(x), ok = x === j || (r && (r.v === 1)); verdict(x, ok, x === j ? gain : r && ok ? R.BUZZ.pari : 0, q, { titre: x === j ? "Bravo !" : ok ? "Bien vu !" : "Pari perdu", reponse: q.choix[q.bonne] }); }); await pause(6200); }
+        if (juste) { fini = true; $(".cartes").classList.add("fini"); [...$(".cartes").children].forEach((c, i) => { if (i !== v) c.classList.add("fausse"); }); expliquer(q, q.choix[q.bonne] + "."); G.joueurs.forEach((x) => { const r = rep.get(x), ok = x === j || (r && (r.v === 1)); verdict(x, ok, x === j ? gain : r && ok ? R.BUZZ.pari : 0, q, { titre: x === j ? "Bravo !" : ok ? "Bien vu !" : r ? "Pari perdu" : "Pas de pari", reponse: q.choix[q.bonne] }); }); await pause(6200); }
         else { rates.add(j); if (v != null) barres.add(v); j.d.fiche.classList.remove("main"); salle.vue(j, { type: "attente", titre: "Raté !", texte: "La main passe. Regarde la télé.", icone: "🙈" }); await pause(1900); if (rates.size >= G.joueurs.length) break; nettoyerFiches(); if (tours < 3) { scene(el("div", { class: "corne-scene" }, el("div", { class: "ondes" }, el("i"), el("i"), el("i")), D.corne(), el("p", null, "La main est libre !"))); if (!M.file.length) G.joueurs.forEach((x) => { if (!rates.has(x)) salle.vue(x, vueBuzz(x)); }); } }
       }
       clearInterval(lire); M.fermer(); G.buzz = null;
@@ -221,9 +230,9 @@ const EPREUVES = {
   async phare(m) {
     for (let n = 0; n < m.nb; n++) {
       const q = tirer("estimation"), pct = (v) => 4 + 82 * (Math.min(q.max, Math.max(q.min, v)) - q.min) / (q.max - q.min); nettoyerFiches(); entete(n, m.nb, q); racine.classList.remove("trouve");
-      const jetee = el("div", { class: "phare-scene" }, el("div", { class: "jetee" }, [0, 0.25, 0.5, 0.75, 1].map((f) => { const v = Math.round(q.min + f * (q.max - q.min)); return el("span", { style: { left: pct(v) + "%" } }, R.ecrire(v, { unite: q.unite ? " " : "" }).trim()); })), D.phare(), el("div", { class: "faisceau" }), el("div", { class: "epingles" })), depart = Math.round((q.min + q.max) / 2);
+      const jetee = el("div", { class: "phare-scene" }, el("div", { class: "jetee" }, [0, 0.25, 0.5, 0.75, 1].map((f) => { const v = Math.round(q.min + f * (q.max - q.min)); return el("span", { style: { left: pct(v) + "%" } }, R.ecrire(v, { unite: q.unite ? " " : "" }).trim()); })), D.phare(), el("div", { class: "faisceau" }), el("div", { class: "epingles" })), depart = q.min; // tout en bas : au milieu, valider sans réfléchir tombait souvent presque juste
       const { rep } = await demander({ temps: R.MANCHES.phare.temps, vue: () => ({ type: "estimer", q: q.texte, min: q.min, max: q.max, unite: q.unite, depart }), valide: (v) => Number.isFinite(v) && v >= q.min && v <= q.max, bot: () => Math.round(Math.min(q.max, Math.max(q.min, q.valeur + (Math.random() + Math.random() - 1) * (q.max - q.min) * 0.35))),
-        touche: (j, dir, e) => { const d = j.d; if (d.q !== q.id) { d.q = q.id; d.v = depart; } if (e.a) return d.v; if (e.tenu === 0 || e.tenu === 3) { d.pas = Math.min(40, (dir >= 0 ? 0 : d.pas || 0) + 1); d.v = Math.min(q.max, Math.max(q.min, d.v + (e.tenu ? 1 : -1) * Math.max(1, Math.round((q.max - q.min) / 600 * d.pas)))); salle.annonce(j.nom + " : " + R.ecrire(d.v, q)); } return undefined; }, entree: () => { panneau(q.texte); scene(jetee); } });
+        touche: toucheNombre(q, depart), entree: () => { panneau(q.texte, aideNombre()); scene(jetee); } });
       const l = R.pointsEstimation(new Map([...rep].map(([j, r]) => [j, r.v])), q.valeur), z = jetee.querySelector(".epingles"), occupe = []; jetee.classList.add("pose"); const taille = G.joueurs.length > 14 ? 3.6 : 4.6;
       [...l].sort((a, b) => a.v - b.v).forEach((x) => { const p = pct(x.v); let h = 0; while (occupe.some((o) => o.h === h && Math.abs(o.p - p) < taille + 0.4)) h++; occupe.push({ p, h }); x.e = el("div", { class: "epingle", style: { left: p + "%", "--h": h, "--p": `calc(var(--u) * ${taille})`, "--c": x.j.couleur } }, portrait(x.j), h === 0 ? el("small", null, R.ecrire(x.v, { unite: "" })) : null); z.append(x.e); });
       salle.son("tambour"); await pause(2000); const vrai = el("div", { class: "vrai v-saute", style: { left: pct(q.valeur) + "%" } }, R.ecrire(q.valeur, q)); jetee.style.setProperty("--x", pct(q.valeur) + "%"); jetee.classList.add("fini"); await pause(900); jetee.append(vrai); racine.classList.add("trouve");
@@ -247,10 +256,10 @@ const EPREUVES = {
   /* ---------- enchère de confiance ---------- */
   async criee(m) {
     for (let n = 0; n < m.nb; n++) {
-      const q = tirer("choix", n === m.nb - 1 && m.nb > 1 ? "c" : undefined); nettoyerFiches(); entete(n, m.nb, q); panneau("Prochaine question : " + q.nomTheme + ", niveau " + R.NIVEAUX[q.niveau] + ". Combien mises-tu ?");
+      const q = tirer("choix", n === m.nb - 1 && m.nb > 1 ? R.niveauCriee(G.options.niveau) : undefined); nettoyerFiches(); entete(n, m.nb, q); panneau("Prochaine question : " + q.nomTheme + ", niveau " + R.NIVEAUX[q.niveau] + ". Combien mises-tu ?");
       scene(el("div", { class: "criee-scene" }, D.cloche(), el("div", { class: "lot v-entree" }, el("span", null, q.icone), el("b", null, q.nomTheme), el("i", { class: "n-" + q.niveau }, R.NIVEAUX[q.niveau])), el("div", { class: "etal" }, R.MISES.map((x) => el("div", { class: "colonne" }, el("div", { class: "qui" }), el("b", null, x.nom))))));
       const parts = await demander({ temps: 9, vue: (j) => ({ type: "miser", theme: q.icone + " " + q.nomTheme, niveau: R.NIVEAUX[q.niveau], mises: R.MISES.map((x) => ({ nom: x.nom, montant: R.montantMise(j.score, x.id) })) }), valide: (v) => Number.isInteger(v) && v >= 0 && v < 4, bot: () => 1 + Math.floor(Math.random() * 3), vif: 0.6, touche: toucheChoix });
-      const mise = new Map(G.joueurs.map((j) => { const id = parts.rep.has(j) ? parts.rep.get(j).v : 1; $(".etal").children[id].querySelector(".qui").append(tete(j)); return [j, R.montantMise(j.score, id)]; })); salle.son("tac", -5); $(".cloche").classList.add("sonne"); await pause(2000);
+      const mise = new Map(G.joueurs.map((j) => { const id = parts.rep.has(j) ? parts.rep.get(j).v : present(j) ? 1 : 0; $(".etal").children[id].querySelector(".qui").append(tete(j)); return [j, R.montantMise(j.score, id)]; })); salle.son("tac", -5); $(".cloche").classList.add("sonne"); await pause(2000);
       const { rep } = await demander({ temps: R.MANCHES.criee.temps, vue: (j) => ({ type: "choix4", q: q.texte, choix: q.choix, titre: mise.get(j) ? "Mise : " + mise.get(j) : "Sans mise" }), valide: (v) => Number.isInteger(v) && v >= 0 && v < 4, bot: botChoix(q), touche: toucheChoix, entree: () => { panneau(q.texte); scene(cartes(q, "caisse")); } });
       await reveler(q, rep, (r, j) => R.gainCriee(mise.get(j), r.v === q.bonne), q.choix[q.bonne] + ".", G.joueurs, (j) => (mise.get(j) ? el("small", null, String(mise.get(j))) : null), (j) => R.gainCriee(mise.get(j), false));
     }
@@ -274,12 +283,12 @@ async function reveler(q, rep, points, phrase, qui = G.joueurs, mots, absent) {
 async function finale(m) {
   const camps = G.equipes ? R.EQUIPES.map((E) => ({ nom: E.nom, icone: E.icone, couleur: E.couleur, membres: G.joueurs.filter((j) => G.equipes[j.cle] === E.id) })).filter((c) => c.membres.length) : G.joueurs.map((j) => ({ nom: j.nom, j, couleur: j.couleur, membres: [j] }));
   const points = camps.map((c) => R.scoreEquipe(c.membres.map((j) => j.score))); R.marchesDepart(points).forEach((x, i) => { camps[i].marche = x; camps[i].points = points[i]; }); G.camps = camps;
-  const NB = 18, esc = el("div", { class: "escalier", style: { "--nb": NB } }, Array.from({ length: NB }, (_, i) => el("div", { class: "marche" + (i === NB - 1 ? " sommet" : ""), style: { "--i": i } }, i && i % 3 === 0 ? el("small", null, i) : null)), el("div", { class: "mer-finale" }), camps.map((c) => { c.e = el("div", { class: "grimpeur" + (c.j ? "" : " troupe"), style: { "--c": c.couleur } }, c.j ? portrait(c.j) : el("span", { class: "blason" }, c.icone), el("span", { class: "monte" })); return c.e; }));
+  const NB = R.nbMarches(m.nb), esc = el("div", { class: "escalier", style: { "--nb": NB } }, Array.from({ length: NB }, (_, i) => el("div", { class: "marche" + (i === NB - 1 ? " sommet" : ""), style: { "--i": i } }, i && i % 3 === 0 ? el("small", null, i) : null)), el("div", { class: "mer-finale" }), camps.map((c) => { c.e = el("div", { class: "grimpeur" + (c.j ? "" : " troupe"), style: { "--c": c.couleur } }, c.j ? portrait(c.j) : el("span", { class: "blason" }, c.icone), el("span", { class: "monte" })); return c.e; }));
   const poserCamps = () => { const piles = {}; const petit = camps.length > 12; esc.classList.toggle("petit", petit); camps.slice().sort((a, b) => b.points - a.points).forEach((c) => { const k = Math.min(NB - 1, Math.floor(c.marche)), h = piles[k] = (piles[k] || 0) + 1; c.e.style.setProperty("--m", Math.min(NB - 1, c.marche)); c.e.style.setProperty("--h", h - 1); }); camps.forEach((c) => { const n = piles[Math.min(NB - 1, Math.floor(c.marche))]; c.e.style.setProperty("--pile", n > 5 ? 5 / n : 1); }); };
   const zq = el("div", { class: "finale-q" }), decor = el("div", { class: "finale" }, zq, esc); scene(decor); poserCamps(); nettoyerFiches(); panneau("Vos points vous donnent votre marche de départ. Le plus haut à la fin gagne !"); entete(-1, 0); $(".manche").textContent = G.manche.icone + " " + G.manche.nom;
   salle.vueTous((j) => { const c = camps.find((x) => x.membres.includes(j)); return { type: "attente", titre: "Marche " + c.marche, texte: (c.j ? "Tu pars" : c.nom + " partent") + " de la marche " + c.marche + ". Chaque bonne réponse fait monter de 2.", icone: "🪜" }; }); salle.son("tambour"); await pause(4500);
   for (let n = 0; n < m.nb; n++) {
-    const q = tirer("choix", ["f", "m", "m", "c", "m", "c"][n]), mer = R.niveauMer(n); nettoyerFiches(); entete(n, m.nb, q); esc.style.setProperty("--mer", mer); camps.forEach((c) => c.e.classList.toggle("mouille", c.marche < mer)); if (n === m.nb - 1) salle.annonce("Dernière question !");
+    const q = tirer("choix", R.niveauFinale(G.options.niveau, n)), mer = R.niveauMer(n); nettoyerFiches(); entete(n, m.nb, q); esc.style.setProperty("--mer", mer); camps.forEach((c) => c.e.classList.toggle("mouille", c.marche < mer)); if (n === m.nb - 1) salle.annonce("Dernière question !");
     const { rep } = await demander({ temps: G.manche.temps, vue: vueChoix(q), valide: (v) => Number.isInteger(v) && v >= 0 && v < 4, bot: botChoix(q), touche: toucheChoix, entree: () => { panneau(q.texte); zq.replaceChildren(cartes(q, "planche")); } });
     nettoyerFaits(); await pause(900); devoiler(q, rep); const g = R.monter(camps.map((c) => ({ marche: c.marche, reponses: c.membres.filter((j) => present(j) || rep.has(j)).map((j) => ({ juste: rep.has(j) && rep.get(j).v === q.bonne, reaction: rep.has(j) ? rep.get(j).reaction : null })) })), mer), bons = [];
     g.forEach((x, i) => { const c = camps[i]; c.marche += x.gain; c.e.querySelector(".monte").textContent = x.gain ? "+" + String(x.gain).replace(".", ",") + (x.bouee ? " 🛟" : x.rapide ? " ⚡" : "") : ""; c.membres.forEach((j) => { const r = rep.get(j), juste = !!r && r.v === q.bonne; if (juste) { bons.push(j); stat(j, "bons"); } j.d.fiche.classList.remove("fait"); j.d.fiche.classList.add(juste ? "bien" : "rate"); verdict(j, juste, null, q, { titre: juste ? "Bonne réponse !" : r ? "Eh non !" : "Trop tard !", reponse: q.choix[q.bonne], monte: x.gain, bouee: x.bouee, rapide: x.rapide, marche: c.marche }); }); });
@@ -289,8 +298,8 @@ async function finale(m) {
   const haut = Math.max(...camps.map((c) => c.marche)); let tete2 = camps.filter((c) => c.marche === haut);
   if (tete2.length > 1) {
     dire("egalite"); salle.son("tambour"); panneau("Égalité entre " + tete2.map((c) => c.nom).slice(0, 4).join(", ") + (tete2.length > 4 ? "…" : "") + " ! Une dernière estimation départage."); zq.replaceChildren(); salle.vueTous({ type: "attente", titre: "Égalité !", texte: "Une estimation pour départager.", icone: "🌊" }); await pause(3800);
-    const q = tirer("estimation"), depart = Math.round((q.min + q.max) / 2); nettoyerFiches(); entete(-1, 0, q);
-    const { rep } = await demander({ temps: 20, vue: () => ({ type: "estimer", q: q.texte, min: q.min, max: q.max, unite: q.unite, depart }), valide: (v) => Number.isFinite(v) && v >= q.min && v <= q.max, bot: () => Math.round(q.min + Math.random() * (q.max - q.min)), entree: () => panneau(q.texte), touche: (j, dir, e) => (e.a ? depart : undefined) });
+    const q = tirer("estimation"), depart = q.min; nettoyerFiches(); entete(-1, 0, q);
+    const { rep } = await demander({ temps: 20, vue: () => ({ type: "estimer", q: q.texte, min: q.min, max: q.max, unite: q.unite, depart }), valide: (v) => Number.isFinite(v) && v >= q.min && v <= q.max, bot: () => Math.round(q.min + Math.random() * (q.max - q.min)), entree: () => panneau(q.texte, aideNombre()), touche: toucheNombre(q, depart) });
     const l = tete2.map((c) => { const r = c.membres.map((j) => rep.get(j)).filter(Boolean).sort((a, b) => Math.abs(a.v - q.valeur) - Math.abs(b.v - q.valeur))[0]; return { j: c, ecart: r ? Math.abs(r.v - q.valeur) : Infinity, reaction: r ? r.reaction : Infinity, v: r && r.v }; });
     zq.replaceChildren(el("div", { class: "duel" }, l.sort((a, b) => a.ecart - b.ecart).slice(0, 6).map((x) => el("div", { class: "v-carte v-entree" }, x.j.j ? portrait(x.j.j) : el("span", { class: "blason" }, x.j.icone), el("span", null, x.j.nom), el("b", null, x.v != null ? R.ecrire(x.v, q) : "pas de réponse"))))); expliquer(q, R.ecrire(q.valeur, q) + "."); tete2 = R.departager(l); tete2.forEach((c) => { c.marche++; }); poserCamps(); salle.son("bien");
     G.joueurs.forEach((j) => { const r = rep.get(j); verdict(j, tete2.some((c) => c.membres.includes(j)), null, q, { titre: tete2.some((c) => c.membres.includes(j)) ? "Victoire !" : "C'est plié", reponse: R.ecrire(q.valeur, q), toi: r ? R.ecrire(r.v, q) : null }); }); await pause(5500);
@@ -305,7 +314,7 @@ function podium(camps, gagnants) {
   salle.resultats({ titre, classement: cl });
 }
 
-window.QUIZ = { get G() { return G; }, salle, arbitre, R };
+window.QUIZ = { get G() { return G; }, salle, arbitre, R, panneau, expliquer };
 /* captures et tests : ?bots=8 remplit la salle, &aller lance, &manche=phare,finale ne joue que ces épreuves (&nb=2 questions chacune),
    &vite=0.3 raccourcit les pauses */
 if (Q.has("bots")) { const pret = () => { while (salle.joueurs.length < +Q.get("bots")) window.VILLERS_SALLE.ajouterBot(); if (Q.has("aller")) setTimeout(salle.lancer, 300); }; setTimeout(pret, 50); }

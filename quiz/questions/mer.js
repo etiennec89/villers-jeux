@@ -13,7 +13,7 @@ export default {
     ["m", "Quel pont franchit la Seine entre Honfleur et Le Havre ?", "Le pont de Normandie", "Le pont de Tancarville", "Le pont de Brotonne", "Le pont d'Aquitaine", "Ce pont à haubans a été inauguré en 1995."],
     ["m", "À partir de quelle boisson distille-t-on le calvados ?", "Du cidre", "Du vin", "De la bière", "Du lait", "Il vieillit ensuite en fûts de chêne. À déguster avec modération."],
     ["m", "Quelle ville normande est célèbre pour son arche et son aiguille de craie ?", "Étretat", "Honfleur", "Granville", "Cabourg", "Monet a peint ces falaises de nombreuses fois."],
-    ["m", "Quel nœud marin forme une boucle qui ne se resserre pas ?", "Le nœud de chaise", "Le nœud plat", "Le nœud coulant", "Le nœud en huit", "Le serpent sort du puits, fait le tour de l'arbre et retourne dans le puits."],
+    ["m", "Quel nœud marin forme une boucle qui ne se resserre pas ?", "Le nœud de chaise", "Le nœud plat", "Le nœud coulant", "Le nœud de cabestan", "Le serpent sort du puits, fait le tour de l'arbre et retourne dans le puits."],
     ["m", "Quel coquillage était l'emblème des pèlerins de Compostelle ?", "La coquille Saint-Jacques", "La moule", "Le bulot", "La palourde", "C'est aussi l'une des grandes pêches de la baie de Seine."],
     ["c", "Quel chef viking a reçu en 911 les terres qui deviendront la Normandie ?", "Rollon", "Erik le Rouge", "Leif Erikson", "Knut le Grand", "Normandie veut dire « pays des hommes du Nord »."],
     ["c", "Comment s'appellent les falaises à fossiles entre Houlgate et Villers-sur-Mer ?", "Les Vaches Noires", "Les Moutons Blancs", "Les Chevaux Bruns", "Les Chèvres Grises", "Des blocs couverts d'algues, au pied, font penser à un troupeau."],
@@ -47,7 +47,7 @@ export default {
   ],
   intrus: [
     ["f", "Lequel de ces animaux n'est pas un poisson ?", "Le dauphin", "La sole", "Le maquereau", "Le bar", "Le dauphin est un mammifère : il remonte respirer à la surface."],
-    ["f", "Lequel ne se trouve pas sur un voilier ?", "Le guidon", "Le mât", "La coque", "Le gouvernail", "Le guidon est sur le vélo, garé sur la digue."],
+    ["f", "Lequel ne se trouve pas sur un voilier ?", "Le pédalier", "Le mât", "La coque", "Le gouvernail", "Le pédalier est sur le vélo, garé sur la digue."],
     ["m", "Lequel de ces départements n'est pas en Normandie ?", "La Sarthe", "Le Calvados", "L'Orne", "L'Eure", "La Sarthe est dans les Pays de la Loire. Les autres : Manche et Seine-Maritime."],
     ["m", "Lequel de ces coquillages n'a pas deux coquilles ?", "Le bulot", "La moule", "L'huître", "La coque", "Le bulot a une seule coquille en spirale, comme un escargot."],
     ["c", "Laquelle de ces villes n'est pas en Normandie ?", "Saint-Malo", "Granville", "Dieppe", "Cherbourg", "Saint-Malo est en Bretagne, en Ille-et-Vilaine."]

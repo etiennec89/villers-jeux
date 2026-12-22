@@ -17,7 +17,7 @@ export default {
     ["m", "Comment s'appelle la peur des araignées ?", "L'arachnophobie", "La claustrophobie", "L'agoraphobie", "L'hydrophobie", "Les araignées, elles, préfèrent aussi garder leurs distances."],
     ["c", "Quel animal fait des crottes en forme de cube ?", "Le wombat", "Le tapir", "Le paresseux", "Le fourmilier", "Pratique : elles ne roulent pas quand il marque son territoire."],
     ["c", "Comment s'appelle l'embout rigide d'un lacet ?", "Un ferret", "Un œillet", "Une fibule", "Une goupille", "L'œillet, c'est le trou dans lequel on le passe."],
-    ["c", "Quelle est la passion d'un cruciverbiste ?", "Les mots croisés", "Les croisières", "Les crustacés", "Les vitraux", "Le mot réunit « croix » et « verbe », en latin."],
+    ["c", "Quelle est la passion d'un cruciverbiste ?", "Les mots croisés", "Les croisières", "Les crustacés", "Les vitraux", "Son nom vient du latin crux, la croix, et verbum, le mot."],
     ["c", "Quel pays a un drapeau qui n'est ni un rectangle ni un carré ?", "Le Népal", "Le Bhoutan", "Le Sri Lanka", "Le Qatar", "Il est formé de deux triangles l'un au-dessus de l'autre."],
     ["c", "Comment s'appelle le signe « & » ?", "L'esperluette", "L'arobase", "Le tilde", "La cédille", "Il dessine les deux lettres du mot latin « et »."],
     ["c", "Comment s'appelle l'odeur de la terre après la pluie ?", "Le pétrichor", "Le serein", "L'humus", "Le grésil", "Elle vient d'huiles végétales et de bactéries du sol."]

@@ -60,3 +60,12 @@ test("équipes : tailles égales à un près, moyenne équitable", () => {
   for (const [n, nb] of [[7, 2], [24, 4], [2, 4], [11, 3]]) { const m = R.repartir(Array.from({ length: n }, (_, i) => i), nb, hasard(n)), t = {}; m.forEach((e) => { t[e] = (t[e] || 0) + 1; }); const v = Object.values(t); assert.equal(v.length, Math.min(n, nb)); assert.ok(Math.max(...v) - Math.min(...v) <= 1); }
   assert.equal(R.scoreEquipe([100, 200]), 150); assert.equal(R.scoreEquipe([]), 0);
 });
+
+/* ---- défauts trouvés à la relecture ---- */
+test("réglage « Faciles » : la finale et la dernière criée ne posent pas de question corsée ; « Corsées » n'en pose pas de facile", () => {
+  for (const n of ["doux", "melange", "corse"]) assert.equal(R.NIVEAUX_FINALE[n].length, 6);
+  assert.ok(!R.NIVEAUX_FINALE.doux.includes("c")); assert.ok(!R.NIVEAUX_FINALE.corse.includes("f")); assert.equal(R.niveauCriee("doux"), "m"); assert.equal(R.niveauCriee("corse"), "c"); assert.equal(R.niveauFinale("inconnu", 0), "f");
+});
+test("finale : le meilleur parcours possible tient dans l'escalier, départage compris", () => {
+  for (const nb of [1, 5, 6]) { let m = [R.FINALE.avance, 0]; for (let q = 0; q < nb; q++) { const g = R.monter(m.map((marche, i) => ({ marche, reponses: [{ juste: true, reaction: i ? 2000 : 1000 }] })), R.niveauMer(q)); m = m.map((x, i) => x + g[i].gain); } assert.ok(Math.max(...m) + 1 <= R.nbMarches(nb) - 1, nb + " questions : marche " + Math.max(...m) + " sur " + R.nbMarches(nb)); }
+});

@@ -17,7 +17,7 @@ export default {
     ["m", "Combien y a-t-il de minutes dans deux heures ?", "120", "100", "60", "200", "Une heure dure 60 minutes, donc deux fois 60."],
     ["c", "Comment s'appelle le petit du sanglier ?", "Le marcassin", "Le faon", "Le levraut", "Le porcelet", "Il porte des rayures pour se cacher dans les herbes."],
     ["c", "Qui a écrit la fable « Le Corbeau et le Renard » en français ?", "Jean de La Fontaine", "Charles Perrault", "Jacob Grimm", "Hans Christian Andersen", "Il s'est inspiré des fables d'Ésope, un auteur grec."],
-    ["c", "Quel dinosaure avait trois cornes sur la tête ?", "Le tricératops", "Le diplodocus", "Le stégosaure", "Le vélociraptor", "Son nom veut dire « tête à trois cornes »."],
+    ["c", "Quel dinosaure avait trois cornes sur la tête ?", "Le tricératops", "Le diplodocus", "Le stégosaure", "Le vélociraptor", "Son nom veut dire « face à trois cornes », en grec."],
     ["c", "Comment appelle-t-on une figure à six côtés ?", "Un hexagone", "Un pentagone", "Un octogone", "Un losange", "On surnomme la France « l'Hexagone », à cause de sa forme."],
     ["c", "Dans le conte de Perrault, combien de temps dort la Belle au bois dormant ?", "Cent ans", "Un an", "Sept ans", "Mille ans", "Et elle se réveille sans avoir mal au dos."],
     ["c", "Comment s'appelle la femelle du sanglier ?", "La laie", "La truie", "La hase", "La biche", "La hase est la femelle du lièvre, la truie celle du porc."]

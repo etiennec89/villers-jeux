@@ -26,7 +26,7 @@ export default {
     ["f", "L'alphabet français compte 26 lettres.", true, "26 lettres, sans compter les accents ni la cédille."],
     ["f", "« Avoir un chat dans la gorge » veut dire avoir très faim.", false, "Cela veut dire être enroué."],
     ["f", "Le pluriel de « festival » est « festivaux ».", false, "On écrit des festivals, comme des carnavals et des bals."],
-    ["m", "Dans « oiseau », aucune voyelle ne se prononce comme dans l'alphabet.", true, "« Oi » fait « wa » et « eau » fait « o » : cinq voyelles, deux surprises."],
+    ["m", "Dans le mot « oiseau », on n'entend jamais le son « i ».", true, "On dit « wazo » : cinq voyelles écrites, mais deux seulement à l'oreille."],
     ["m", "« Parmi » s'écrit avec un s à la fin.", false, "Parmi ne prend jamais de s, contrairement à hormis."],
     ["m", "Le mot « kayak » se lit pareil dans les deux sens.", true, "C'est un palindrome, emprunté à la langue des Inuits."],
     ["c", "« Amour » et « délice » peuvent devenir féminins au pluriel.", true, "De belles amours, de grandes délices : « orgue » fait souvent pareil."],

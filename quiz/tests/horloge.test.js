@@ -102,3 +102,35 @@ test("joueur sans téléphone (clavier) et téléphone jamais mesuré", () => {
   const M = s.arbitre.ouvrir({ id: "k", joueurs: [...s.tels, clavier, muet], debut: s.temps.maintenant(), surPremier: (j, i) => { g = j.cle; att = i.attente; } }); assert.equal(M.appuyer(clavier), true); assert.equal(M.appuyer(clavier), false); m.avancer(2000);
   assert.equal(g, "k"); assert.ok(att >= 290 && att <= 320, "attente " + att);
 });
+
+/* ---- défauts trouvés à la relecture ---- */
+test("téléphone qui sort de veille : la question s'affiche tout de suite, même avant d'avoir retrouvé l'heure", () => {
+  for (const evenement of [true, false]) { // false : le navigateur ne signale pas le réveil, l'horloge s'est juste arrêtée
+    const m = monde(20), s = m.soiree([{ aller: 40, retour: 40, gigue: 5 }]), [j] = s.tels; m.avancer(20000); const vrai = j.temps.maintenant; j.temps.maintenant = () => vrai() - 240000; // quatre minutes de veille
+    if (evenement) j.h.reveil(); let vu = null; const t0 = m.maintenant(); j.h.a(s.temps.maintenant() + 300, () => { vu = m.maintenant() - t0; }); m.avancer(8000);
+    assert.ok(vu !== null && vu < (evenement ? 500 : 4000), (evenement ? "réveil signalé" : "réveil muet") + " : " + vu + " ms"); console.log(`  ${evenement ? "réveil signalé" : "réveil muet"} : question visible après ${Math.round(vu)} ms`);
+  }
+});
+test("téléphone qui sort de veille : son premier appui n'est ni refusé ni avantagé", () => {
+  for (const evenement of [true, false]) {
+    const m = monde(21), s = m.soiree([{ aller: 40, retour: 40 }, { aller: 40, retour: 40 }]), [dort, autre] = s.tels; m.avancer(20000); const vrai = dort.temps.maintenant; dort.temps.maintenant = () => vrai() - 240000; if (evenement) dort.h.reveil();
+    let premier = null, refus = 0; const M = s.arbitre.ouvrir({ id: "v", joueurs: s.tels, debut: s.temps.maintenant() - 100, surPremier: (j) => { premier = premier || j.cle; } }); m.avancer(30);
+    autre.h.appuyer("v"); m.avancer(100); dort.h.appuyer("v", null, () => refus++); m.avancer(1500); assert.equal(refus, 0); assert.equal(premier, "t1", "celui qui a appuyé 100 ms plus tôt gagne"); M.suivant(); assert.equal(M.restants().length, 0, "l'appui du téléphone réveillé compte"); M.fermer();
+  }
+});
+test("horloge du téléphone décalée de plusieurs heures, en avance ou en retard", () => {
+  const h = 3600000, m = monde(22), s = m.soiree([-20 * h, -3 * h, 0, 5 * h, 400 * h].map((decalage) => ({ aller: 15, retour: 15, gigue: 4, decalage }))); m.avancer(8000); s.tels.forEach((j) => assert.ok(Math.abs(j.erreur()) < 4, j.p.decalage + " : " + j.erreur()));
+  const b = buzzer(m, s, 30, 15, false); assert.ok(b.justes >= 29, b.justes + "/30");
+});
+test("triche : une date falsifiée ne fait gagner qu'un quart de seconde au plus, et jamais un appui avant 100 ms", () => {
+  const m = monde(23), s = m.soiree([{ aller: 15, retour: 15 }, { aller: 15, retour: 15 }]), [honnete, tricheur] = s.tels; m.avancer(5000); const gains = [];
+  for (const mensonge of [100, 249, 400, 1000, 2900, 3100, 60000, 1e9, Infinity]) {
+    const debut = s.temps.maintenant(), M = s.arbitre.ouvrir({ id: "x" + mensonge, joueurs: s.tels, debut }); m.avancer(5000); const n = s.temps.maintenant(), d = s.arbitre.dater(tricheur, n - mensonge, debut); gains.push(n - d.date); M.fermer();
+  }
+  console.log("  gain maximal : " + Math.max(...gains) + " ms"); assert.ok(Math.max(...gains) <= 250); assert.deepEqual(gains.slice(-4), [0, 0, 0, 0], "un mensonge énorme ne rapporte rien");
+  const debut = s.temps.maintenant(), M = s.arbitre.ouvrir({ id: "y", joueurs: s.tels, debut }); m.avancer(150); s.arbitre.message(tricheur, { t: "h", k: "b", id: "y", n: 1, d: debut + 20 }); assert.equal(M.file.length, 0, "20 ms de réaction : refusé"); honnete.h.appuyer("y"); m.avancer(500); assert.equal(M.dernier && M.dernier.j.cle, "t0"); M.fermer();
+});
+test("appui parti trop tôt et retardé par le réseau : toujours refusé, jamais transformé en appui valable", () => {
+  const m = monde(24), s = m.soiree([{ aller: 15, retour: 15 }]), [j] = s.tels; m.avancer(5000); const debut = s.temps.maintenant() + 50; let premier = 0; const M = s.arbitre.ouvrir({ id: "z", joueurs: s.tels, debut, surPremier: () => premier++ });
+  const d = s.temps.maintenant(); m.avancer(600); s.arbitre.message(j, { t: "h", k: "b", id: "z", n: 9, d }); m.avancer(500); assert.equal(premier, 0); assert.equal(M.file.length, 0); M.fermer();
+});

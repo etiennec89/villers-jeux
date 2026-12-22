@@ -29,3 +29,11 @@ test("vrai ou faux : équilibre global et par thème", () => {
   for (const T of THEMES) { const n = l.filter((q) => q.theme === T.id && q.vrai).length; assert.ok(n >= 3 && n <= 6, T.id + " " + n); }
 });
 test("rien qui change avec le temps", () => { for (const q of QUESTIONS) assert.ok(!/actuel(le)? (champion|président|record|titulaire)|record du monde|à ce jour|en ce moment/i.test(q.texte + q.info), q.texte); });
+test("estimation : le réglage part du minimum, qui n'est jamais une bonne approximation de la réponse", () => {
+  const l = QUESTIONS.filter((q) => q.type === "estimation"), milieu = l.filter((q) => Math.abs((q.min + q.max) / 2 - q.valeur) < 0.05 * (q.max - q.min)).length; console.log(`  réponses proches du milieu de la règle (l'ancien départ) : ${milieu}/${l.length}`);
+  for (const q of l) assert.ok(q.valeur - q.min >= 0.05 * (q.max - q.min), q.texte);
+});
+test("défauts d'exactitude corrigés : ils ne reviennent pas", () => {
+  const tout = QUESTIONS.map((q) => [q.texte, q.bonne, ...(q.fausses || []), q.info].join(" | ")).join("\n");
+  for (const faux of [/terminé ce roman en exil/, /nom vient de Charles Martel/, /Le guidon/, /nœud en huit/, /« verbe », en latin/, /mine de crayon sont faits/, /ne se prononce comme dans l'alphabet/]) assert.doesNotMatch(tout, faux);
+});

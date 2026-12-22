@@ -43,6 +43,7 @@ const nombre = (x) => typeof x === "number" && Number.isFinite(x);
 export const REGLAGES = {
   reactionMin: 100,      // ms : personne ne lit, ne décide et n'appuie plus vite ; avant, c'est un appui au hasard
   tolerance: 6,          // ms : en dessous, l'écart n'est pas mesurable (un écran tactile est lu toutes les 4 à 16 ms) → ex æquo
+  horlogeFausse: 3000,   // ms : au-delà, la date n'est pas un retard du réseau, l'horloge du téléphone s'est arrêtée (veille) → on prend l'heure de réception
   attenteMax: 900,       // ms : la télé ne fait jamais patienter la salle plus longtemps
   delaiInconnu: 300,     // ms : trajet supposé d'un téléphone qui n'a pas encore été mesuré
   renvois: [45, 90, 180] // ms entre deux envois du même appui tant qu'il n'est pas confirmé (le dernier se répète)
@@ -86,7 +87,7 @@ export function creerArbitre(salle, opt = {}) {
   function dater(j, date, debut, recu = T.maintenant(), min = R.reactionMin) {
     let d = nombre(date) ? date : recu, corrige = nombre(date) ? null : "absente";
     if (d > recu) { d = recu; corrige = "futur"; }
-    const plusVieux = recu - Math.max(250, trajet(j) * 2 + 150); if (d < plusVieux) { d = plusVieux; corrige = "vieille"; }
+    const plusVieux = recu - Math.max(250, trajet(j) * 2 + 150); if (d < recu - R.horlogeFausse) { d = recu; corrige = "vieille"; } else if (d < plusVieux) { d = plusVieux; corrige = "vieille"; }
     if (nombre(debut)) { if (d < debut) { d = debut + min; corrige = "avant"; } else if (d < debut + min) { d = debut + min; corrige = "reflexe"; } }
     return { date: d, reaction: nombre(debut) ? d - debut : null, corrige };
   }
@@ -130,7 +131,8 @@ export function creerArbitre(salle, opt = {}) {
       get ouverte() { return !ferme; },
       recevoir(j, m, recu) { // → true si l'appui est refusé (trop tôt) : le téléphone réarme son bouton
         if (ferme || !cles.has(cleDe(j)) || vus.has(cleDe(j))) return false;
-        const d = dater(j, m.d, debut, recu, min);
+        const tot = nombre(m.d) && m.d < debut + min && m.d > recu - R.horlogeFausse; // jugé sur la date d'origine : un appui trop tôt et retardé par le réseau reste trop tôt
+        const d = tot ? { corrige: "avant" } : dater(j, m.d, debut, recu, min);
         if (d.corrige === "avant" || d.corrige === "reflexe") { o.surTot && o.surTot(j); return true; }
         noter(j, d, recu); return false;
       },
@@ -167,6 +169,7 @@ export function creerHorloge(envoyer, surMessage, opt = {}) {
   }
   const versTele = (t) => (base ? t + base.dec + base.pente * (t - base.ref) : t);
 
+  function reveiller() { base = null; repartir(); } // l'horloge de la page a pu s'arrêter pendant la veille : l'ancienne heure ne vaut plus rien
   function repartir() { ech = []; partis.clear(); salve = 10; relancer(0); }
   function relancer(ms) { if (minuteur != null) T.annuler(minuteur); minuteur = arrete ? null : T.apres(battre, ms); }
   function battre() {
@@ -195,15 +198,16 @@ export function creerHorloge(envoyer, surMessage, opt = {}) {
   }
   function a(instant, f) {
     let t = null, fini = false; if (!base) { f(); return () => {}; } // pas encore à l'heure (page tout juste rechargée) : on n'attend pas
-    const voir = () => { t = null; if (fini) return; const r = instant - versTele(T.maintenant()); if (r <= 1.5) { fini = true; f(); } else t = T.apres(voir, r > 60 ? r - 40 : Math.min(r, 8)); };
+    // jamais plus de 250 ms sans regarder l'heure : elle peut être corrigée entre-temps (téléphone qui sort de veille), et une heure perdue n'attend pas
+    const voir = () => { t = null; if (fini) return; const r = base ? instant - versTele(T.maintenant()) : 0; if (r <= 1.5) { fini = true; f(); } else t = T.apres(voir, r > 60 ? Math.min(250, r - 40) : Math.min(r, 8)); };
     voir(); return () => { fini = true; if (t != null) T.annuler(t); };
   }
 
   if (surMessage) surMessage(recevoir);
-  const reveil = () => { if (!document.hidden) repartir(); }; // pendant la veille, l'horloge de la page a pu s'arrêter
+  const reveil = () => { if (!document.hidden) reveiller(); };
   if (typeof document !== "undefined" && !opt.temps) document.addEventListener("visibilitychange", reveil);
   relancer(0);
-  return { recevoir, a, appuyer, dater, maintenant: () => versTele(T.maintenant()), resynchroniser: repartir,
+  return { recevoir, a, appuyer, dater, maintenant: () => versTele(T.maintenant()), resynchroniser: repartir, reveil: reveiller,
     etat: () => ({ synchro: !!base, mesures: ech.length, rtt: dernierRtt, decalage: base ? versTele(T.maintenant()) - T.maintenant() : null, incertitude: base ? base.inc : null, derive: base ? base.pente * 1e6 : null }),
     arreter() { arrete = true; relancer(0); attente.forEach((x) => T.annuler(x.minuteur)); attente.clear(); if (typeof document !== "undefined" && !opt.temps) document.removeEventListener("visibilitychange", reveil); } };
 }

@@ -30,7 +30,7 @@ export default {
     ["m", "Un cerf perd ses bois chaque année.", true, "Ils tombent à la fin de l'hiver et repoussent en quelques mois."],
     ["m", "Le son voyage plus vite que la lumière.", false, "C'est l'inverse : voilà pourquoi on voit l'éclair avant d'entendre le tonnerre."],
     ["c", "Vénus met plus de temps à tourner sur elle-même qu'autour du Soleil.", true, "243 jours pour un tour sur elle-même, 225 pour un tour du Soleil."],
-    ["c", "Le diamant et la mine de crayon sont faits du même élément.", true, "Tous deux sont du carbone, mais les atomes n'y sont pas rangés pareil."],
+    ["c", "Le diamant et le graphite des crayons sont faits du même élément.", true, "Tous deux sont du carbone, mais les atomes n'y sont pas rangés pareil."],
     ["c", "Les vitres anciennes sont plus épaisses en bas car le verre a coulé.", false, "Le verre ne coule pas : ces vitres étaient déjà irrégulières à la fabrication."]
   ],
   estimation: [

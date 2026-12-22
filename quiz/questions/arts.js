@@ -5,7 +5,7 @@ export default {
     ["f", "Dans quel musée parisien voit-on la Vénus de Milo ?", "Le Louvre", "Le musée d'Orsay", "Le Centre Pompidou", "Le musée Rodin", "Cette statue grecque a été découverte en 1820 sur l'île de Milo."],
     ["f", "Combien de cordes a un violon ?", "Quatre", "Trois", "Cinq", "Six", "Accordées en sol, ré, la et mi."],
     ["f", "Quel instrument a des touches noires et blanches ?", "Le piano", "La guitare", "Le violon", "La flûte", "Sur un piano moderne, on compte 52 touches blanches et 36 noires."],
-    ["f", "Qui a écrit « Les Misérables » ?", "Victor Hugo", "Émile Zola", "Alexandre Dumas", "Jules Verne", "Il a terminé ce roman en exil, dans l'île de Guernesey."],
+    ["f", "Qui a écrit « Les Misérables » ?", "Victor Hugo", "Émile Zola", "Alexandre Dumas", "Jules Verne", "Commencé à Paris, ce roman a été repris en exil, à Guernesey, et publié en 1862."],
     ["f", "Quel peintre est célèbre pour ses « Tournesols » ?", "Vincent van Gogh", "Claude Monet", "Pablo Picasso", "Rembrandt", "Il en a peint plusieurs versions, à Paris puis à Arles."],
     ["f", "Quels frères ont présenté le cinématographe en 1895 ?", "Les frères Lumière", "Les frères Montgolfier", "Les frères Grimm", "Les frères Wright", "Les Montgolfier ont fait voler des ballons, les Wright un avion."],
     ["m", "Quelle récompense suprême remet le festival de Cannes ?", "La Palme d'or", "Le Lion d'or", "L'Ours d'or", "Le Léopard d'or", "Le Lion est à Venise, l'Ours à Berlin et le Léopard à Locarno."],

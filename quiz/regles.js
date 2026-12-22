@@ -94,6 +94,12 @@ export const ajouter = (score, gain) => Math.max(0, score + gain); // on ne desc
    Bonne réponse : + 2. Le plus rapide des bons : + 1. Ceux que la mer a rattrapés gagnent + 1 de plus (la bouée).
    La mer monte d'une marche par question, à partir de la deuxième. */
 export const FINALE = { avance: 5, bonne: 2, rapide: 1, bouee: 1 };
+/* niveau de chaque question de la finale et de la dernière criée, selon le réglage de la soirée : « Faciles » reste facile jusqu'au bout */
+export const NIVEAUX_FINALE = { doux: ["f", "f", "m", "f", "m", "m"], melange: ["f", "m", "m", "c", "m", "c"], corse: ["m", "c", "m", "c", "c", "c"] };
+export const niveauFinale = (niveau, n) => (NIVEAUX_FINALE[niveau] || NIVEAUX_FINALE.melange)[n];
+export const niveauCriee = (niveau) => (niveau === "doux" ? "m" : "c");
+/* nombre de marches dessinées : le meilleur parcours possible, départage compris, doit tenir dans l'escalier */
+export const nbMarches = (questions) => Math.max(18, FINALE.avance + (FINALE.bonne + FINALE.rapide) * questions + 2);
 export function marchesDepart(scores) { const max = Math.max(0, ...scores), min = Math.min(...scores); return scores.map((s) => (max <= 0 ? 0 : max === min ? FINALE.avance : Math.round((FINALE.avance * s) / max))); }
 export const niveauMer = (question) => Math.max(0, question - 1); // question : 0 pour la première
 /* camps : [{ marche, reponses: [{ juste, reaction }] }] (un joueur seul = un camp d'un membre) → [{ gain, juste (0..1), rapide, bouee }] */
