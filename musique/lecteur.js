@@ -34,7 +34,7 @@ export async function creerLecteur(zone, sur = {}) {
     if (sur.surPosition) sur.surPosition(t);
     if (v === "joue") { silence = 0; if (extrait && extrait.t0 == null) extrait.t0 = t; dire("joue"); if (extrait && extrait.duree && t - extrait.t0 >= extrait.duree - 0.06) { L.pause(); } }
     else { if (dit === "joue") dire("attend"); silence++; if (silence % 8 === 0 && (etat === -1 || etat === 5)) p.playVideo(); // une demande faite pendant la mise en place est ignorée : on la répète (sans effet pendant une publicité)
-      if (silence > 25 * 14) { mode = "repos"; dire("erreur", "delai"); } } // 25 s sans musique (deux publicités comprises)
+      if (silence > 40 * 14) { mode = "repos"; dire("erreur", "delai"); } } // 40 s sans musique : deux publicités de 15 s passent, pas une vraie panne
   }, 70);
 
   const L = {

@@ -1,6 +1,6 @@
 /* Blind test de la plage : écran télé (choix de la musique, préparation, manches, mise en scène). Les règles sont dans regles.js,
    ce que montrent les téléphones dans vues.js, YouTube dans la fenêtre « Régie » (regie.js) : rien ici ne lit ni ne montre une vidéo.
-   Aucun titre n'est écrit dans la page avant la révélation. Touches : + et - volume, N passer le morceau. */
+   Aucun titre n'est écrit dans la page avant la révélation. Touches : + et - volume, N passer le morceau, Entrée la suite. */
 import { creerSalle, el, portrait, pluriel } from "../commun/partie.js"; import { creerArbitre } from "../commun/horloge.js";
 import { Partie, creerManches, faireEquipes, propositions, fiche, EPREUVES, EQUIPES, PALIERS, nomAuteur } from "./regles.js"; import { vuePour } from "./vues.js";
 import { AIRS, AIR, ECHAUFFEMENT, CATEGORIES } from "./airs.js"; import { ARRANGEMENTS, arrangementsDuNiveau } from "./partition.js"; import { son, preparerAir, rendreAvance, preparerFichier } from "./son.js";
@@ -22,7 +22,7 @@ const salle = creerSalle({
   jeu: "musique", titre: "Blind test de la plage", accroche: "Reconnais la musique avant les autres !", min: 2, max: 24, enCours: true,
   options: [
     { id: "nombre", nom: "Manches", valeurs: [8, 12, 16, 24], defaut: 12 },
-    { id: "epreuve", nom: "Épreuves", valeurs: [{ v: "melange", nom: "Mélange" }, { v: "choix", nom: "Choix" }, { v: "extrait", nom: "Extraits" }, { v: "buzzer", nom: "Buzzer" }, { v: "ecrit", nom: "Clavier" }], defaut: "melange" },
+    { id: "epreuve", nom: "Épreuves", valeurs: [{ v: "melange", nom: "Tout" }, { v: "choix", nom: "Choix" }, { v: "extrait", nom: "Extrait" }, { v: "buzzer", nom: "Buzzer" }, { v: "ecrit", nom: "Clavier" }], defaut: "melange" },
     { id: "equipes", nom: "Équipes", valeurs: [{ v: 0, nom: "Sans" }, 2, 3, 4], defaut: 0 },
     { id: "juge", nom: "Qui juge", valeurs: [{ v: "tournant", nom: "Un DJ" }, { v: "vote", nom: "Le vote" }], defaut: "tournant" }
   ],
@@ -39,7 +39,7 @@ const salle = creerSalle({
   }
 });
 const arbitre = creerArbitre(salle), nomDe = (c) => (salle.joueur(c) || {}).nom || "?";
-function ouvrir(joueurs, options) { G = { joueurs, options, etape: "source", source: null, p: null, props: [], prep: null, jeton: 0, entre: T() }; son.debloquer(); }
+function ouvrir(joueurs, options) { relecture = false; qrLoin = false; G = { joueurs, options, etape: "source", source: null, p: null, props: [], prep: null, jeton: 0, entre: T() }; son.debloquer(); }
 function fermer() { G.jeton++; if (G.appuis) G.appuis.fermer(); if (G.prep) G.prep.liberer(); G.prep = null; if (G.source === "youtube") ordre({ act: "stop" }); }
 
 /* ================= la régie (YouTube) ================= */
@@ -53,7 +53,7 @@ const liaison = coteTele(salle.code, (m) => {
   if (neuve) { revListe = -1; direRegie(); } if (m.rev !== revListe) liaison.envoyer({ t: "liste?" }); if (G && G.etape === "prepa" && avant !== regieLa()) preparationChange(); suivreRegie();
 });
 function direRegie() {
-  const p = G && G.p, m = p && p.manche; liaison.envoyer({ t: "tele", regie: regie.id, etape: !G ? "attente" : p ? "jeu" : G.etape, props: G && !p ? G.props : [], ordre: ordreActuel,
+  const p = G && G.p, m = p && p.manche; liaison.envoyer({ t: "tele", regie: regie.id, etape: !G || (p && p.phase === "fin") ? "attente" : p ? "jeu" : G.etape, props: G && !p ? G.props : [], ordre: ordreActuel,
     p: m ? { i: p.i, nb: p.manches.length, epreuve: EPREUVES[m.type].nom, phase: p.phase, titre: m.morceau ? m.morceau.titre : "", artiste: m.morceau ? m.morceau.auteur : "", parNom: m.morceau ? m.morceau.parNom : "", buzz: p.buzzeur ? nomDe(p.buzzeur) : null, juge: p.dj ? nomDe(p.dj) : null } : null });
 }
 setInterval(direRegie, 1500);
@@ -61,16 +61,17 @@ function ordre(o) { ordreActuel = { ...o, n: ++numero }; direRegie(); return ord
 function commande(m) {
   if (!G) return; const p = G.p, t = T(); if (m.c === "commencer") return void (G.etape === "prepa" && commencer()); if (!p) return;
   if (m.c === "juge" && p.phase === "parole") p.trancher(!!m.ok, t); else if (m.c === "juge" && p.phase === "vote") p.trancher(!!m.ok, t, true);
-  else if (m.c === "passer") passer(); else if (m.c === "suite" && (p.phase === "revele" || p.phase === "scores")) { p.fin = t; p.tick(t); }
+  else if (m.c === "passer") passerMain(); else if (m.c === "suite" && (p.phase === "revele" || p.phase === "scores")) { p.fin = t; p.tick(t); }
   else if (m.c === "rejouer" && p.phase === "ecoute" && G.prep) { G.prep.jouer(0, dureeExtrait()); }
 }
 function passer(raison) { const p = G && G.p; if (!p) return; if (p.annuler(T())) salle.annonce(raison || "Morceau passé"); }
+const passerMain = () => { const p = G && G.p; if (p && T() - p.debut > 900) passer(); }; // un double appui ne passe pas deux morceaux
 /* la musique vient d'ailleurs : le chrono ne tourne que pendant qu'on l'entend vraiment */
 function suivreRegie() {
   const p = G && G.p, y = G && G.prep; if (!p || !y || !y.regie || !y.n || regie.suivi.n !== y.n) return; const e = regie.suivi.etat, t = T();
   if (e === "erreur") return passer("Cette vidéo ne se lit pas ici, on passe à la suivante");
   if (e === "joue") { y.silence = 0; if (p.phase === "annonce" && y.lance) { p.pret = true; p.tick(t); } else if (p.gel != null) { p.degeler(t); vues(); } if (p.phase === "ecoute") scene.mode = "musique"; }
-  else if (e === "attend" && p.phase === "ecoute" && p.gel == null) { p.geler(t); vues(); } else if (e === "pause" && p.gel != null) { p.degeler(t); vues(); }
+  else if (e === "attend" && p.phase === "ecoute" && p.gel == null) { y.silence = t; p.geler(t); vues(); } else if (e === "pause" && p.gel != null) { p.degeler(t); vues(); }
 }
 function lecteurRegie(m) {
   const base = { video: m.video, depart: m.depart, volume: m.volume }, y = { regie: true, n: 0, lance: false, silence: 0,
@@ -98,7 +99,7 @@ function prendreSource(id) {
   if (id === "youtube" || id === "playlist") { G.etape = "prepa"; preparationChange(); direRegie(); } else commencer();
 }
 const boutonSon = () => el("span", { class: "volume" }, "Volume", el("button", { class: "v-bouton petit blanc", "aria-label": "Moins fort", onclick: () => volume(-1) }, "−"), el("b", null, son.volume() + " / " + son.crans), el("button", { class: "v-bouton petit blanc", "aria-label": "Plus fort", onclick: () => volume(1) }, "+"));
-function volume(d) { const v = son.volume(d); salle.annonce("Volume " + v + " sur " + son.crans); document.querySelectorAll(".volume b").forEach((b) => { b.textContent = v + " / " + son.crans; }); }
+function volume(d) { if (G && G.source === "youtube" && G.p) return salle.annonce("Le volume se règle dans la régie"); const v = son.volume(d); salle.annonce("Volume " + v + " sur " + son.crans); document.querySelectorAll(".volume b").forEach((b) => { b.textContent = v + " / " + son.crans; }); }
 
 /* ================= 2. préparation : personne ne voit de titre sur la télé ================= */
 const MAX_LIENS = 5; let relecture = false, enLecture = 0, qrLoin = false;
@@ -147,7 +148,7 @@ async function lireFichiers(l) {
 function relire() { // les titres s'affichent sur cet écran : on prévient d'abord
   relecture = true; const fin = () => { relecture = false; preparationChange(); }, corps = el("div", { class: "v-panneau relire" }, el("h2", { class: "v-titre" }, "Tout le monde ferme les yeux !"), el("p", null, "Les titres vont s'afficher sur cet écran."), el("div", { class: "boutons" }, el("button", { class: "v-bouton rouge", id: "montrer", onclick: () => montrer() }, "Montrer les titres"), el("button", { class: "v-bouton blanc", onclick: fin }, "Annuler")));
   zone.replaceChildren(corps);
-  function montrer() { const champ = (f, k, nom) => el("input", { value: f[k], placeholder: nom, "aria-label": nom, maxlength: 80, onchange: (e) => { f[k] = e.target.value.trim() || f[k]; } }); corps.replaceChildren(el("h2", { class: "v-titre" }, "Titres et artistes"), el("ul", null, fichiers.map((f) => el("li", null, champ(f, "titre", "Titre"), champ(f, "auteur", "Artiste"), el("button", { "aria-label": "Retirer", onclick: (e) => { fichiers = fichiers.filter((x) => x !== f); e.target.closest("li").remove(); } }, "✕")))), el("button", { class: "v-bouton rouge", id: "relu", onclick: fin }, "C'est relu, cacher les titres")); }
+  function montrer() { const champ = (f, k, nom) => el("input", { value: f[k], placeholder: nom, "aria-label": nom, maxlength: 80, onchange: (e) => { const x = e.target.value.trim(); f[k] = x || (k === "auteur" ? "" : f[k]); e.target.value = f[k]; } }); corps.replaceChildren(el("h2", { class: "v-titre" }, "Titres et artistes"), el("ul", null, fichiers.map((f) => el("li", null, champ(f, "titre", "Titre"), champ(f, "auteur", "Artiste"), el("button", { "aria-label": "Retirer", onclick: (e) => { fichiers = fichiers.filter((x) => x !== f); e.target.closest("li").remove(); } }, "✕")))), el("button", { class: "v-bouton rouge", id: "relu", onclick: fin }, "C'est relu, cacher les titres")); }
 }
 
 /* ================= 3. la partie ================= */
@@ -161,6 +162,7 @@ function commencer() {
 }
 function jouer(manches, memoire) {
   G.etape = "jeu"; relecture = false; const cles = G.joueurs.map((j) => j.cle), equipes = memoire ? memoire.equipes : faireEquipes(cles, Math.min(G.options.equipes, Math.floor(cles.length / 2)));
+  if (!memoire && G.options.equipes >= 2 && cles.length < 4) salle.annonce("Il faut être quatre pour des équipes : chacun pour soi");
   zone.className = "partie"; zone.replaceChildren(el("header", { class: "tete" }), el("div", { class: "centre", "aria-live": "polite" }), el("div", { class: "joueurs-bas" }));
   G.p = new Partie({ joueurs: cles, manches, juge: G.options.juge, equipes, chef: () => (salle.chef() || {}).cle, absents: G.joueurs.filter((j) => !j.connecte).map((j) => j.cle), avance: () => (G.prep && G.prep.regie ? 0 : Math.max(150, arbitre.programmer(G.joueurs) - T())), surChange: changement, ...(memoire ? { i: memoire.i - 1, points: memoire.points, stats: memoire.stats } : null) });
   window.MUSIQUE.p = G.p; dessinerJoueurs(); G.p.demarrer(T());
@@ -178,7 +180,7 @@ function changement(phase) {
   if (phase === "fin") return resultats();
   if (phase === "annonce") { preparer(); salle.memoriser({ source: G.source, partie: p.memoire() }); salle.son("vague"); scene.mode = "repos"; }
   if (phase === "ecoute") {
-    scene.mode = m.type === "fredonne" ? "fredonne" : "musique"; const dans = Math.max(0, p.debut - T()), y = G.prep;
+    if (!G.prep || !G.prep.regie) bandeau(""); scene.mode = m.type === "fredonne" ? "fredonne" : "musique"; const dans = Math.max(0, p.debut - T()), y = G.prep;
     if (y) { if (y.regie) { if (p.debut !== p.debutEcoute || p.palier) y.jouer(m.type === "extrait" ? 0 : undefined, dureeExtrait()); } // au premier passage, la régie joue déjà
       else { const serie = p.serie, d = dureeExtrait(); setTimeout(() => { if (G && G.p === p && p.serie === serie) y.jouer(p.debut === p.debutEcoute || d ? 0 : undefined); }, dans); if (d) G.coupe = setTimeout(() => { y.couper(); scene.mode = "repos"; }, dans + d * 1000); } }
     if (m.type === "buzzer" || m.type === "fredonne") G.appuis = arbitre.ouvrir({ id: "b" + p.i + "." + p.serie, joueurs: p.candidats().map((c) => salle.joueur(c)).filter(Boolean), debut: p.debut, surPremier: (j, x) => { if (p.buzz(j.cle, T(), x.reaction)) { salle.vibrer(j, [60, 40, 60]); salle.son("surprise"); } } });
@@ -196,10 +198,11 @@ function enPartie(j, m) {
 setInterval(() => { // le battement de la partie
   const p = G && G.p; if (!p || p.phase === "fin") return; const t = T(), y = G.prep;
   if (y && y.regie) {
-    if (!regieLa()) { if (!G.perdue) { G.perdue = true; alerteRegie(); } if (p.phase === "ecoute") p.geler(t); }
-    else { if (G.perdue) { G.perdue = false; bandeau(""); } if (p.phase === "annonce" && !y.lance && t >= p.fin) y.jouer(0, dureeExtrait()); if (y.lance && !p.pret && t - y.silence > 5000) bandeau("La musique arrive (publicité ou chargement), le chrono attend"); else if (G.bandeau && p.phase !== "annonce") bandeau("");
+    if (!regieLa()) { if (!G.perdue) { G.perdue = true; alerteRegie(); } y.silence = t; if (p.phase === "ecoute") p.geler(t); }
+    else { if (G.perdue) { G.perdue = false; bandeau(""); } if (p.phase === "annonce" && !y.lance && t >= p.fin) y.jouer(0, dureeExtrait()); if (y.lance && !p.pret && t - y.silence > 5000) bandeau("La musique arrive (publicité ou chargement), le chrono attend"); else if (p.gel != null && p.phase === "ecoute" && y.silence && t - y.silence > 1500) bandeau("Petite coupure de la musique, le chrono attend"); else if (G.bandeau && p.phase !== "annonce") bandeau("");
       if ((p.gel != null || (y.lance && !p.pret && p.phase === "annonce")) && regie.suivi.n === y.n && t - y.silence > 45000) { y.silence = t; passer("Ce morceau ne démarre pas, on passe au suivant"); } }
   }
+  if (!y && p.phase === "annonce" && !p.pret && t > p.fin + 500) { if (!G.bandeau) bandeau("L'orchestre s'accorde…"); } // premier air sur une machine lente
   p.tick(t); if (!G || !G.p || p.phase === "fin") return; const r = p.fin == null ? 0 : p.gel != null ? p.fin - p.gel : p.fin - t, z = zone.querySelector(".v-minuteur"); if (!z) return; const total = p.fin - p.debut, n = Math.max(0, Math.ceil(r / 1000)), voir = ["ecoute", "parole", "vote", "secret"].includes(p.phase);
   z.hidden = !voir; z.style.setProperty("--reste", Math.max(0, Math.min(1, r / total))); if (z.textContent !== String(n)) { z.textContent = n; z.classList.toggle("presse", n <= 5); if (voir && n <= 3 && n > 0 && p.gel == null && p.phase !== "parole") salle.son(n === 1 ? "tac" : "tic"); }
 }, 100);
@@ -217,7 +220,7 @@ function majJoueurs() {
     if (m && p.phase === "revele") k = p.trouve[c] ? "trouve" : ""; else if (m && ec) k = c === p.dj ? "dj" : c === p.auteur() ? "mien" : c === p.buzzeur && p.phase !== "ecoute" ? "main" : p.bloques.has(c) ? "bloque" : m.type === "ecrit" ? (p.trouve[c] ? "trouve" : "") : m.type === "extrait" ? (p.trouve[c] || (r && r.palier === p.palier) ? "fait" : "") : r ? "fait" : "";
     e.className = "jb " + k + ((salle.joueur(c) || {}).connecte === false ? " absent" : ""); e.querySelector(".marque").textContent = { trouve: "✓", fait: "✓", dj: m && m.type === "fredonne" ? "🎤" : "🎧", mien: "🤫", main: "!", bloque: "✕" }[k] || ""; const b = e.lastChild, v = String(p.points[c]); if (b.textContent !== v) { b.textContent = v; e.classList.add("gagne"); } }
 }
-const gros = (t) => el("h2", { class: "v-titre gros" }, t), grandJoueur = (c, classe) => { const j = salle.joueur(c); return el("div", { class: "vedette " + (classe || "") }, portrait(j), el("span", { class: "nom" }, j.nom)); };
+const gros = (t) => el("h2", { class: "v-titre gros" + (String(t).length > 34 ? " long" : "") }, t), grandJoueur = (c, classe) => { const j = salle.joueur(c); return el("div", { class: "vedette " + (classe || "") }, portrait(j), el("span", { class: "nom" }, j.nom)); };
 function majCentre() { const p = G && G.p, z = zone.querySelector(".compte-trouve"); if (!z || !p) return; const n = Object.keys(p.trouve).length; z.textContent = n ? pluriel(n, "joueur a trouvé", "joueurs ont trouvé") : "Personne n'a encore trouvé"; }
 function dessiner() {
   const p = G.p, m = p.manche, tete = zone.querySelector(".tete"), centre = zone.querySelector(".centre"); if (!tete) return; majJoueurs();
@@ -257,7 +260,7 @@ function resultats() {
 }
 addEventListener("keydown", (e) => {
   if (!G || /^(INPUT|TEXTAREA)$/.test(e.target.tagName) || document.querySelector(".v-voile")) return; const i = SOURCES.findIndex((s) => s.id === G.vise);
-  if (e.key === "+" || e.key === "=") return volume(1); if (e.key === "-") return volume(-1); if (G.p) { if (e.code === "KeyN" && !e.repeat) passer(); return; } if (e.repeat) return;
+  if (e.key === "+" || e.key === "=") return volume(1); if (e.key === "-") return volume(-1); if (G.p) { const t = T(); if (e.repeat) return; if (e.code === "KeyN") passerMain(); else if (/^(Numpad)?Enter$/.test(e.code) && ["revele", "scores"].includes(G.p.phase) && t - G.p.debut > 1200) { G.p.fin = t; G.p.tick(t); } return; } if (e.repeat) return;
   if (G.etape === "source" && ["ArrowRight", "ArrowLeft"].includes(e.code)) { let k = i; do k = (k + (e.code === "ArrowRight" ? 1 : 3)) % 4; while (!permise(SOURCES[k])); G.vise = SOURCES[k].id; salle.son("clic", k); choixSource(); }
   else if ((e.code === "Enter" || e.code === "NumpadEnter") && !(document.activeElement && document.activeElement.matches("button")) && T() - (G.entre || 0) > 250) { if (G.etape === "source") { G.entre = T(); prendreSource(G.vise); } else if (G.etape === "prepa" && !relecture) commencer(); }
 });

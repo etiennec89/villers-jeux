@@ -25,6 +25,11 @@ test("MP4 : la boîte moov après un gros mdat, sans lire le son", async () => {
   const o = O(b("ftyp", "M4A ", 0, 0, 0, 0), b("mdat", new Uint8Array(100000)), b("moov", b("mvhd", new Uint8Array(100)), b("udta", b("meta", 0, 0, 0, 0, b("hdlr", new Uint8Array(25)), b("ilst", b([0xa9, 110, 97, 109], data("L'été")), b([0xa9, 65, 82, 84], data("Mouette")))))));
   const l = lecteur(o); assert.deepEqual(await lireEtiquettes(l, o.length, "x.m4a"), { titre: "L'été", artiste: "Mouette", source: "balises" }); assert.ok(l.lus < 2000);
 });
+test("WAV : bloc LIST INFO, ou ID3 rangé dans un bloc", async () => {
+  const b = (nom, ...x) => { const c = O(...x); return O(nom, le(c.length), c, c.length & 1 ? 0 : []); }, wav = (...l) => { const c = O("WAVE", b("fmt ", new Uint8Array(16)), b("data", new Uint8Array(4001)), ...l); return O("RIFF", le(c.length), c); };
+  assert.deepEqual(await lit(wav(b("LIST", "INFO", b("INAM", u8("Été\0")), b("IART", u8("Mouette")))), "x.wav"), { titre: "Été", artiste: "Mouette", source: "balises" }); assert.equal((await lit(wav(b("id3 ", id3(3, cadre(3, "TIT2", 0, "Vent")))), "x.wav")).titre, "Vent");
+  assert.deepEqual(await lit(wav(), "Nina - Plage.wav"), { titre: "Plage", artiste: "Nina", source: "nom" });
+});
 test("noms de fichiers", () => {
   assert.deepEqual(depuisNom("C:\\Musique\\12. Le_Port - Bateau (Official Video).m4a"), { artiste: "Le Port", titre: "Bateau" }); assert.deepEqual(depuisNom("Chanson.mp3"), { titre: "Chanson", artiste: "" }); assert.equal(depuisNom("99 bouées.mp3").titre, "99 bouées"); assert.equal(depuisNom("07 Bouée.mp3").titre, "Bouée");
 });

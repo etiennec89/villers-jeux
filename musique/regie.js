@@ -33,7 +33,8 @@ function suivre(o) {
   else { lecteur.pause(); suivi.etat = "pause"; }
   signe(); marquer();
 }
-function surEtat(e, c) { suivi = { ...suivi, etat: e, code: c == null ? undefined : raison(c) }; if (e === "erreur") { const m = liste.find((x) => x.video === direct); if (m) { m.etat = "erreur"; m.code = c; sauver(); dessinerListe(); } } signe(); dessinerEtat(); }
+/* « delai » (trop de publicité) n'est pas une panne : le morceau reste dans la liste */
+function surEtat(e, c) { suivi = { ...suivi, etat: e, code: c == null ? undefined : raison(c) }; if (e === "erreur") { const m = liste.find((x) => x.video === direct); if (m && c !== "delai") { m.etat = "erreur"; m.code = c; sauver(); dessinerListe(); } } signe(); dessinerEtat(); }
 
 /* ================= la liste ================= */
 function ajouter(liens, p) {

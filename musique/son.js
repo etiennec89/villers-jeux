@@ -54,6 +54,7 @@ export async function preparerFichier(fichier, besoin, alea = Math.random) {
     if (debut == null) debut = duree > besoin * 1.5 ? duree * (0.15 + 0.35 * alea()) : 0;
   } catch (e) { a.removeAttribute("src"); URL.revokeObjectURL(url); throw e; }
   const v = voie(gain); c.createMediaElementSource(a).connect(v.g); let pos = 0, arret = null; a.currentTime = debut;
+  a.addEventListener("ended", () => { a.currentTime = debut < duree - 1 ? debut : 0; a.play().catch(() => {}); }); // plus court que la manche : il recommence
   const S = {
     duree, gain, debut,
     jouer(depuis = pos) { clearTimeout(arret); const t = debut + depuis; if (Math.abs(a.currentTime - t) > 0.15) a.currentTime = t < duree - 1 || !duree ? t : debut; a.play().then(() => v.ouvrir(60)).catch(() => {}); },

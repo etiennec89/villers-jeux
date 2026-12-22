@@ -42,6 +42,15 @@ async function lireOgg(lire, taille) { // on recolle les segments des premières
   const c = paquets[1] || [], t = new Uint8Array(c.reduce((s, x) => s + x.length, 0)); let k = 0; for (const x of c) { t.set(x, k); k += x.length; }
   const d = latin(t.subarray(0, 8)); return d === "OpusTags" ? lireVorbis(t, 8) : d.slice(1, 7) === "vorbis" ? lireVorbis(t, 7) : {};
 }
+async function lireWav(lire, taille) { // RIFF : bloc « LIST INFO » (INAM, IART), ou des balises ID3 rangées dans un bloc « id3 »
+  const r = {}; for (let p = 12, i = 0; p + 8 <= taille && i < 40; i++) {
+    const h = await lire(p, 12), nom = code4(h, 0).toLowerCase(), n = u32le(h, 4);
+    if (nom === "id3 ") { const o = await lire(p + 8, Math.min(n, MAX)); if (code4(o, 0).startsWith("ID3")) return lireId3(o); }
+    if (nom === "list" && code4(h, 8) === "INFO") { const o = await lire(p + 12, Math.min(n - 4, MAX)); for (let q = 0; q + 8 <= o.length; ) { const l = u32le(o, q + 4), k = code4(o, q), t = o.subarray(q + 8, q + 8 + l); if (k === "INAM" || k === "IART") { let x; try { x = new TextDecoder("utf-8", { fatal: true }).decode(t); } catch (e) { x = latin(t); } r[k === "INAM" ? "titre" : "artiste"] = propre(x); } q += 8 + l + (l & 1); } if (r.titre) return r; }
+    p += 8 + n + (n & 1);
+  }
+  return r;
+}
 /* « 03 - Artiste - Titre.mp3 », « Titre.mp3 » */
 export function depuisNom(nom) {
   const n = nom.replace(/^.*[\\/]/, "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/_/g, " ").replace(/\s*[([](official|audio|video|clip|lyrics?|paroles|hd|hq|4k)[^)\]]*[)\]]/gi, "").replace(/^\s*\d{1,3}\s*[-.)]\s*/, "").replace(/^0\d\s+(?=\D)/, "").replace(/\s+/g, " ").trim();
@@ -54,6 +63,7 @@ export async function lireEtiquettes(lire, taille, nom = "") {
     if (code4(h, 0).startsWith("ID3")) r = lireId3(await lire(0, Math.min(10 + synchro(h, 6), MAX, taille)));
     else if (code4(h, 0) === "fLaC") { let p = 4; for (let i = 0; i < 40; i++) { const b = await lire(p, 4), n = (b[1] << 16) | (b[2] << 8) | b[3]; if (b.length < 4) break; if ((b[0] & 127) === 4) { r = lireVorbis(await lire(p + 4, Math.min(n, MAX)), 0); break; } if (b[0] & 128) break; p += 4 + n; } }
     else if (code4(h, 0) === "OggS") r = await lireOgg(lire, taille);
+    else if (code4(h, 0) === "RIFF" && code4(h, 8) === "WAVE") r = await lireWav(lire, taille);
     else if (code4(h, 4) === "ftyp") r = await lireMp4(lire, taille);
     if (!r.titre && taille > 128) { const f = await lire(taille - 128, 128); if (code4(f, 0).startsWith("TAG")) r = { titre: propre(latin(f.subarray(3, 33))), artiste: r.artiste || propre(latin(f.subarray(33, 63))) }; }
   } catch (e) { r = {}; } // fichier abîmé : on se contente du nom

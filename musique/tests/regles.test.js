@@ -78,6 +78,22 @@ test("équipes : équilibrées, moyenne, ex æquo au même rang", () => {
   const p = new Partie({ joueurs: J, manches: [M("choix")], equipes: { a: 0, b: 0, c: 1, d: 1 }, points: { a: 10, b: 5, c: 9, d: 7 } }); p.demarrer(0); assert.equal(p.phase, "equipes"); assert.equal(p.scoreEquipe(0), 7.5); assert.equal(p.tableauEquipes()[0].n, 1); const c = p.classement(); assert.deepEqual(c.map((x) => x.cle), ["c", "d", "a", "b"]); assert.deepEqual(c.map((x) => x.rang), [1, 1, 3, 3]);
   const q = new Partie({ joueurs: J, manches: [], points: { a: 3, b: 9, c: 9, d: 1 } }); assert.deepEqual(q.classement().map((x) => x.rang), [1, 1, 3, 4]);
 });
+test("coupure de la musique : ni le chrono ni les points n'en souffrent", () => {
+  const p = jouer([M("choix"), M("buzzer", { dj: "d" })]); ecoute(p, 4000); p.message("a", { t: "rep", m: 0, i: 1 }, 6000); p.geler(6500); p.tick(60000); assert.equal(p.phase, "ecoute"); p.message("b", { t: "rep", m: 0, i: 1 }, 16500); p.degeler(16500);
+  p.message("c", { t: "rep", m: 0, i: 1 }, 17000); p.message("d", { t: "rep", m: 0, i: 0 }, 17100); p.tick(18000); assert.equal(p.phase, "revele"); assert.deepEqual([p.points.a, p.points.b, p.points.c], [10, 9, 9]); assert.equal(p.stats.c.eclair, 3000);
+  p.tick(30000); p.pret = true; ecoute(p, 40000); p.geler(41000); p.degeler(49000); p.buzz("c", 50000); p.message("d", { t: "juge", m: 1, ok: true }, 51000); assert.equal(p.stats.c.eclair, 2000);
+});
+test("fredonneur dont le téléphone se met en veille : son temps lui est rendu", () => {
+  const p = jouer([{ type: "fredonne", dj: "d", idees: [{ id: "x", titre: "X" }], morceau: null }]); p.tick(4000); p.message("d", { t: "secret", m: 0, i: 0 }, 5000); assert.equal(p.phase, "ecoute"); const fin = p.fin;
+  p.presence("d", false, 6000); assert.equal(p.fin, 18000); p.presence("d", true, 9000); assert.equal(p.fin, fin); p.presence("d", false, 10000); p.presence("d", false, 11000); p.presence("d", true, 12000); assert.equal(p.fin, fin); p.presence("d", false, 13000); p.tick(25000); assert.equal(p.phase, "revele");
+});
+test("titres sans lettres latines, sigles, points d'exclamation dans un nom", () => {
+  for (const [t, titre] of [["калинка", "Калинка"], ["さくら", "さくら"], ["ymca", "Y.M.C.A."], ["Y M C A", "YMCA"], ["pink", "P!nk"], ["kesha", "Ke$ha"], ["encore", "Encore !"]]) assert.equal(comparer(t, [titre]), "oui", t); assert.equal(comparer("ふるさと", ["さくら"]), "non");
+  const l = ["さくら", "ふるさと", "かごめ", "Калинка"].map((titre, i) => ({ id: "k" + i, titre, source: "piste", auteur: "", cat: null })), q = propositions(l[0], l, 4, graine(4)); assert.equal(q.choix.length, 4); assert.equal(q.choix[q.bonne], "さくら");
+});
+test("télé rechargée : un joueur arrivé entre-temps reçoit une équipe", () => {
+  const p = new Partie({ joueurs: ["a", "b", "c", "d", "e"], manches: [M("choix")], equipes: { a: 0, b: 1, c: 0, d: 1 } }); assert.ok([0, 1].includes(p.equipes.e)); assert.equal(p.tableauEquipes().length, 2); assert.equal(p.classement().length, 5);
+});
 test("500 parties au hasard : jamais bloquées, jamais de score négatif", () => {
   for (let s = 0; s < 500; s++) {
     const a = graine(s + 1000), n = 2 + Math.floor(a() * 23), js = Array.from({ length: n }, (_, i) => "j" + i), source = ["airs", "fredonne", "tout"][s % 3];

@@ -17,7 +17,7 @@ export function melanger(l, alea = Math.random) { const r = l.slice(); for (let 
 /* ================= réponses écrites ================= */
 const VIDES = new Set(["le", "la", "les", "l", "un", "une", "des", "du", "de", "d", "the", "a", "an", "of", "et", "and", "en", "n", "no", "numero"]);
 export function normaliser(t) {
-  return String(t || "").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/n°/g, " ").replace(/(\d)(?:e|eme|ieme|er|ere|nd|nde|th)\b/g, "$1").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  return String(t || "").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/n°/g, " ").replace(/(\d)(?:e|eme|ieme|er|ere|nd|nde|th)\b/g, "$1").replace(/(?<=[a-z])!(?=[a-z])/g, "i").replace(/\$(?=[a-z])/g, "s").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim().replace(/\s+/g, " ");
 }
 const mots = (t) => { const m = normaliser(t).split(" ").filter(Boolean), r = m.filter((x) => !VIDES.has(x)); return r.length ? r : m; };
 /* distance d'édition, une inversion de deux lettres voisines comptant pour une seule faute ; s'arrête au-delà de max */
@@ -39,9 +39,9 @@ const permis = (n) => (n <= 3 ? 0 : n <= 7 ? 1 : n <= 13 ? 2 : 3);
 const chiffres = (m) => m.join(" ").replace(/[^0-9]+/g, " ").trim();
 /* "oui" | "presque" | "non" */
 export function comparer(texte, attendus, pas = []) { // pas : mots qui désignent un autre air (« sonate » au clair de lune)
-  const r = mots(texte), rs = r.join(""); let mieux = "non"; if (!rs || r.some((x) => pas.includes(x))) return mieux;
+  const colle = (x) => normaliser(x).replace(/ /g, ""), r = mots(texte), rs = r.join(""), tout = colle(texte); let mieux = "non"; if (!rs || r.some((x) => pas.includes(x))) return mieux;
   for (const a of attendus) {
-    const w = mots(a), ws = w.join(""); if (!ws) continue;
+    const w = mots(a), ws = w.join(""); if (!ws) continue; if (tout === colle(a)) return "oui"; // sigles : « ymca » pour « Y.M.C.A. », dont le A ressemble à un article
     if (chiffres(r) === chiffres(w)) {
       const d = distance(rs, ws, permis(ws.length) * 2 + 1); if (d <= permis(ws.length)) return "oui";
       // le titre entier, avec deux ou trois mots de plus autour (« c'est la lettre à Élise de Beethoven »)
@@ -113,19 +113,21 @@ export class Partie {
     this.joueurs = o.joueurs.slice(); this.manches = o.manches; this.juge = o.juge || "tournant"; this.equipes = o.equipes || {}; this.nbEquipes = new Set(Object.values(this.equipes)).size; this.chef = o.chef || (() => null);
     this.surChange = o.surChange || (() => {}); this.avance = o.avance || (() => 0);
     this.points = {}; this.stats = {}; this.absents = new Set(o.absents || []);
+    if (this.nbEquipes >= 2) for (const c of this.joueurs) if (this.equipes[c] == null) this.equipes[c] = this.petiteEquipe(); // arrivé juste avant un rechargement de la télé
     for (const c of this.joueurs) { this.points[c] = (o.points && o.points[c]) || 0; this.stats[c] = Object.assign({ trouves: 0, eclair: null }, o.stats && o.stats[c]); }
     this.i = o.i == null ? -1 : o.i; this.phase = "attente"; this.fin = null; this.pret = false; this.serie = 0; this.vider();
   }
   get manche() { return this.manches[this.i] || null; }
-  vider() { this.reponses = {}; this.trouve = {}; this.gains = {}; this.bloques = new Set(); this.votes = {}; this.buzzeur = null; this.palier = 0; this.reste = null; this.verdict = null; this.dj = null; this.annulee = false; this.gel = null; }
+  vider() { this.reponses = {}; this.trouve = {}; this.gains = {}; this.bloques = new Set(); this.votes = {}; this.buzzeur = null; this.palier = 0; this.reste = null; this.verdict = null; this.dj = null; this.annulee = false; this.gel = null; this.gele = 0; this.finAvant = null; }
   /* celui qui a proposé le morceau connaît la réponse : il ne répond pas et ne marque pas */
   auteur() { const m = this.manche && this.manche.morceau; return m && m.par && this.joueurs.includes(m.par) ? m.par : null; }
   repondants() { const a = this.auteur(); return this.presents().filter((c) => c !== a); }
   ajouter(c, t = 0) { // un ami qui arrive en cours de route joue tout de suite, dans l'équipe la moins nombreuse
     if (this.joueurs.includes(c)) return this.presence(c, true, t);
     this.joueurs.push(c); this.points[c] = this.points[c] || 0; this.stats[c] = this.stats[c] || { trouves: 0, eclair: null };
-    if (this.nbEquipes >= 2) { const n = Object.values(this.equipes), l = [...new Set(n)].sort((a, b) => n.filter((x) => x === a).length - n.filter((x) => x === b).length); this.equipes[c] = l[0]; }
+    if (this.nbEquipes >= 2) this.equipes[c] = this.petiteEquipe();
   }
+  petiteEquipe() { const n = Object.values(this.equipes); return [...new Set(n)].sort((a, b) => n.filter((x) => x === a).length - n.filter((x) => x === b).length)[0]; }
   presents() { return this.joueurs.filter((c) => !this.absents.has(c)); }
   passer(phase, t, duree) { this.phase = phase; this.debut = t; this.fin = duree == null ? null : t + duree; this.serie++; this.surChange(phase, t); }
   demarrer(t) { if (this.nbEquipes >= 2 && this.i < 0) this.passer("equipes", t, DUREES.equipes); else this.suivante(t); }
@@ -144,13 +146,14 @@ export class Partie {
   ecouter(t, reste) {
     const m = this.manche, d = t + this.avance();
     if (m.type === "fredonne" && this.absents.has(this.dj)) { this.annulee = true; return this.reveler(t); }
-    this.phase = "ecoute"; this.debut = d; this.serie++; this.gel = null; this.buzzeur = null; this.votes = {};
+    this.phase = "ecoute"; this.debut = d; this.serie++; this.gel = null; this.gele = 0; this.finAvant = null; this.buzzeur = null; this.votes = {};
     if (reste == null) this.debutEcoute = d;
     this.fin = d + (reste != null ? reste : m.type === "extrait" ? PALIERS[this.palier].son + REFLEXION : DUREES[m.type]); this.surChange("ecoute", t);
   }
   /* la musique n'arrive pas (publicité, mise en mémoire tampon, reprise) : le temps ne compte pas */
   geler(t) { if (this.phase === "ecoute" && this.gel == null) this.gel = t; }
-  degeler(t) { if (this.gel == null) return; const d = t - this.gel; this.gel = null; if (this.phase === "ecoute") this.fin += d; }
+  degeler(t) { if (this.gel == null) return; const d = t - this.gel; this.gel = null; if (this.phase === "ecoute") { this.fin += d; this.gele += d; if (this.finAvant != null) this.finAvant += d; } }
+  tempsReel(reaction, t) { return Math.max(0, reaction - this.gele - (this.gel == null ? 0 : t - this.gel)); } // réaction sans les coupures : elles ne coûtent pas de points
   /* morceau impossible à lire ou passé par l'hôte : avant l'écoute il disparaît, ensuite on le révèle sans donner de points */
   annuler(t) {
     if (!this.manche || ["revele", "scores", "equipes", "fin"].includes(this.phase)) return false; this.gel = null;
@@ -190,6 +193,7 @@ export class Partie {
     const m = this.manche; if (!this.joueurs.includes(c) || !x || typeof x !== "object") return null;
     if (x.t === "suite") { if (c === this.chef() && (this.phase === "revele" || this.phase === "scores") && t - this.debut > 1200) { this.fin = t; this.tick(t); } return null; }
     if (!m || x.m !== this.i) return null; // réponse à une manche précédente
+    if (this.phase === "ecoute") reaction = this.tempsReel(reaction, t);
     if ((x.t === "rep" || x.t === "ecrit") && c === this.auteur()) return null;
     if (x.t === "rep" && this.phase === "ecoute" && (m.type === "choix" || m.type === "extrait")) {
       if (!Number.isInteger(x.i) || x.i < 0 || x.i >= m.choix.length || this.trouve[c]) return null;
@@ -223,7 +227,7 @@ export class Partie {
   peutBuzzer(c) { const m = this.manche; return !!m && this.phase === "ecoute" && (m.type === "buzzer" || m.type === "fredonne") && c !== this.dj && c !== this.auteur() && !this.bloques.has(c) && this.joueurs.includes(c); }
   candidats() { return this.joueurs.filter((c) => this.peutBuzzer(c)); }
   buzz(c, t, reaction = t - this.debut) { // le premier, désigné par l'arbitre de commun/horloge.js
-    if (!this.peutBuzzer(c)) return false;
+    if (!this.peutBuzzer(c)) return false; reaction = this.tempsReel(reaction, t);
     this.buzzeur = c; this.degeler(t); this.reste = Math.max(6000, this.fin - t); this.reaction = Math.max(0, reaction) + (this.debut - this.debutEcoute);
     if (this.dj && this.absents.has(this.dj)) this.passer("parole", t, 5000); else this.passer("parole", t, this.dj ? DUREES.parole : DUREES.paroleVote); return true;
   }
@@ -237,7 +241,9 @@ export class Partie {
   }
   finVote(t) { const v = Object.values(this.votes), oui = v.filter(Boolean).length; this.trancher(oui * 2 >= v.length, t, true); } // à égalité, le doute profite au joueur
   presence(c, la, t) {
-    if (!this.joueurs.includes(c)) return; la ? this.absents.delete(c) : this.absents.add(c); if (la) return;
+    if (!this.joueurs.includes(c)) return; la ? this.absents.delete(c) : this.absents.add(c);
+    if (la) { if (c === this.dj && this.finAvant != null && this.phase === "ecoute") { this.fin = this.finAvant; this.finAvant = null; } return; } // le fredonneur est revenu : on lui rend son temps
+    if (c === this.dj && this.phase === "ecoute" && this.manche.type === "fredonne" && this.finAvant == null) this.finAvant = this.fin;
     if (c === this.dj && (this.phase === "parole" || (this.phase === "ecoute" && this.manche.type === "fredonne"))) this.fin = Math.min(this.fin, t + (this.phase === "parole" ? 2500 : 12000)); // on lui laisse une chance de revenir
     if (this.phase === "ecoute" && ["choix", "extrait"].includes(this.manche.type) && this.repondants().length && this.repondants().every((k) => this.trouve[k] || (this.reponses[k] && this.reponses[k].palier === this.palier))) this.fin = Math.min(this.fin, t + 700);
     if (this.phase === "vote" && this.presents().every((k) => k === this.buzzeur || this.votes[k] !== undefined)) this.finVote(t);
