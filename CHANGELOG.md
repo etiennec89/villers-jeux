@@ -49,6 +49,7 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Atelier** : un joueur parti ne bloque plus la partie. *(Aurel, 22/12)*
 
 ### Technique
+- Boussole fusionnée (`boussole/`) ; maquettes en briques et lisses déplacées dans la branche `lego`. *(Etienne, 22/12)*
 - Essai « tournée » (`accueil/tournee.mjs`) : ouvre tous les jeux, un téléphone suit la télé. *(Aurel, 22/12)*
 - `README.md`, `REPRISE.md`, `ARCHITECTURE.md` et `outils/README.md` remis à jour. *(Aurel, 22/12)*
 - Kit commun aux nouveaux jeux (`commun/partie.js`, `commun/manette-kit.js`), règles dans `ARCHITECTURE.md`, 83 décors 3D. *(Aurel, 22/12)*

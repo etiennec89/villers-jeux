@@ -70,6 +70,7 @@ Fichiers : `kart/persos/<id>.webp` (buste détouré 622×680), `atelier/persos/<
 
 ## En attente / idées
 
-- Branche `origin/ccr-66cf7d48-g6ons5` (**Boussole**, d'un ami) : pas fusionnée.
+- `boussole/` (**Boussole**, d'un ami) : fusionnée par Etienne, s'ouvre à l'adresse `boussole/`, pas de tuile au menu.
+- Karts et personnages en briques ou « lisses » : retirés de `main` par Etienne, gardés dans la branche `lego`.
 - Idée **style Lego** (personnages, circuits en tuiles, éditeur de circuits) et **map de Villers-sur-Mer** : maquettes dans `outils/maquettes/` (`maquette.html?v=perso|circuit|villers|detail|rue`, `rue2.html` = place de l'Église refaite d'après une photo Street View, caméra calée sur la photo).
 - Etienne a des planches face/profil/dos (PDF) de Théo, Antoine, Clément et Christelle, gardées de côté pour plus tard.

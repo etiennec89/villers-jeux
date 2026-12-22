@@ -1,6 +1,6 @@
 # Reprise du projet, pour Etienne
 
-Salut Etienne ! Tout le travail d'Aurel est maintenant sur `main`. Il part de ton dernier commit (`5fd9720`) : rien de ton travail n'est perdu. État au 22/12/2026.
+Salut Etienne ! Tout le travail d'Aurel est maintenant sur `main`. Il est fusionné avec tes commits du 22/12 au soir (`7ee56e2`) : la Boussole est là, et tes essais Lego et lisses restent dans ta branche `lego`. État au 22/12/2026.
 
 ## En bref
 
@@ -31,7 +31,7 @@ Pour jouer chez toi, double-clique sur `serveur/Lancer Villers Jeux.bat` (il fau
 
 ## Revenir à l'ancien site
 
-L'ancienne version complète est le commit `5fd9720`. Si quelque chose ne va pas, demande à Claude Code : « remets le site comme au commit 5fd9720, avec un nouveau commit, sans effacer l'historique ». On pourra ainsi retrouver la nouvelle version ensuite. Jamais de `git push --force`.
+L'ancienne version complète est le commit `7ee56e2`. Si quelque chose ne va pas, demande à Claude Code : « remets le site comme au commit 7ee56e2, avec un nouveau commit, sans effacer l'historique ». On pourra ainsi retrouver la nouvelle version ensuite. Jamais de `git push --force`.
 
 L'adresse du site, le QR code, Supabase et les `config.js` n'ont pas changé.
 
@@ -46,7 +46,7 @@ L'adresse du site, le QR code, Supabase et les `config.js` n'ont pas changé.
 | `index.html` | remplacé par le nouveau menu ; la liste des jeux est dans `accueil/jeux.js` |
 | `outils/tests-kart/` | tes tests marchent maintenant sans playwright ni chemins à adapter ; `srv.sh` n'est plus nécessaire |
 
-Ta branche Boussole n'est pas fusionnée. Pour l'ajouter au menu : une ligne dans `accueil/jeux.js`, puis le dossier dans `commun/salon.js` et `manette.html` (voir « Ajouter un jeu » dans [ARCHITECTURE.md](ARCHITECTURE.md)).
+La Boussole s'ouvre à l'adresse `boussole/`, mais n'a pas encore de tuile. Pour l'ajouter au menu : une ligne dans `accueil/jeux.js`, puis le dossier dans `commun/salon.js` et `manette.html` (voir « Ajouter un jeu » dans [ARCHITECTURE.md](ARCHITECTURE.md)).
 
 ## Les infos privées
 
