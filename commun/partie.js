@@ -386,13 +386,13 @@ export function creerSalle(opt) {
     J.forEach((j) => { const p = P(j); p.vue = null; p.vueTxt = "null"; }); if (vRes) vRes.remove(); document.querySelectorAll(".v-annonce").forEach((x) => x.remove());
     const pts = (l) => (l.points == null ? null : typeof l.points === "number" ? pluriel(l.points.toLocaleString("fr-FR"), "point") : String(l.points));
     const nbPts = (l) => (typeof l.points === "number" ? l.points.toLocaleString("fr-FR") + (Math.abs(l.points) >= 2 ? " points" : " point") : pts(l));
-    const reste = lignes.slice(3, 21), serre = reste.length > 6, papier = ["#cf2f3b", "#ffc933", "#1b6a97", "#fffdf6", "#1f7d4d"];
+    const reste = lignes.slice(3), serre = reste.length > 6, papier = ["#cf2f3b", "#ffc933", "#1b6a97", "#fffdf6", "#1f7d4d"];
     const ref = document.activeElement; if (ref && ref !== document.body) ref.blur();
     vRes = el("section", { class: "v-resultats", id: "v-resultats" }, plage(),
       Array.from({ length: 44 }, (_, i) => el("i", { class: "v-confetti", style: { left: (i * 2.37 % 100) + "%", background: papier[i % 5], animationDuration: 5 + (i * 7 % 5) + "s", animationDelay: -(i * 1.7 % 9) + "s" } })),
       el("div", { class: "haut" }, el("h1", { class: "v-titre gros" }, resultat.titre), r && r.texte ? el("p", null, r.texte) : null),
       el("div", { class: "v-podium" }, el("div", { class: "v-marches" }, [1, 0, 2].map((i) => { const l = lignes[i]; return l && el("div", { class: "v-marche r" + Math.min(3, l.rang) }, carte(l.j), l.note ? el("div", { class: "note" }, l.note) : null, el("div", { class: "bloc" }, el("span", null, rangTexte(l.rang)), l.points != null ? el("small", null, nbPts(l)) : null)); })),
-        reste.length ? el("div", { class: "v-suite" + (serre ? " serre" : ""), style: { "--lignes": serre ? 9 : 6 } }, reste.map((l) => el("div", { class: "v-ligne" }, el("span", { class: "r" }, l.rang + "."), portrait(l.j), el("span", { class: "nom" }, l.j.nom), l.points != null ? el("span", null, typeof l.points === "number" ? l.points.toLocaleString("fr-FR") : l.points) : null))) : null),
+        reste.length ? el("div", { class: "v-suite" + (serre ? " serre" : "") + (reste.length > 18 ? " foule" : ""), style: { "--lignes": serre ? Math.max(9, Math.ceil(reste.length / 2)) : 6 } }, reste.map((l) => el("div", { class: "v-ligne" }, el("span", { class: "r" }, l.rang + "."), portrait(l.j), el("span", { class: "nom" }, l.j.nom), l.points != null ? el("span", null, typeof l.points === "number" ? l.points.toLocaleString("fr-FR") : l.points) : null))) : null),
       el("div", { class: "v-planches" }, el("button", { class: "v-bouton grand rouge principal", id: "v-rejouer", onclick: rejouer }, "Rejouer"), el("button", { class: "v-bouton blanc", id: "v-retour", onclick: finir }, "Salle d'attente"), el("button", { class: "v-bouton blanc", id: "v-menu", onclick: () => { location.href = accueil; } }, "Changer de jeu")));
     document.body.append(vRes); sons.jouer("podium"); sauver(); toutPousser();
     ajuster(vRes.querySelector(".gros"), innerWidth * 0.94);
