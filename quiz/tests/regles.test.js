@@ -69,3 +69,12 @@ test("réglage « Faciles » : la finale et la dernière criée ne posent pas de
 test("finale : le meilleur parcours possible tient dans l'escalier, départage compris", () => {
   for (const nb of [1, 5, 6]) { let m = [R.FINALE.avance, 0]; for (let q = 0; q < nb; q++) { const g = R.monter(m.map((marche, i) => ({ marche, reponses: [{ juste: true, reaction: i ? 2000 : 1000 }] })), R.niveauMer(q)); m = m.map((x, i) => x + g[i].gain); } assert.ok(Math.max(...m) + 1 <= R.nbMarches(nb) - 1, nb + " questions : marche " + Math.max(...m) + " sur " + R.nbMarches(nb)); }
 });
+test("podium : à marche égale, les points gagnés avant la finale passent devant l'ordre d'arrivée dans la salle", () => {
+  const seul = (cle, marche, score) => ({ marche, points: score, membres: [{ cle, score }] }), l = R.classementFinal([seul("a", 5, 100), seul("b", 9, 0), seul("c", 5, 900), seul("d", 5, 400)]); assert.deepEqual(l.map((x) => x.j.cle), ["b", "c", "d", "a"]);
+  const E = R.classementFinal([{ marche: 3, points: 50, membres: [{ cle: "x", score: 10 }, { cle: "y", score: 90 }] }, { marche: 3, points: 60, membres: [{ cle: "z", score: 60 }] }]); assert.deepEqual(E.map((x) => x.j.cle), ["z", "y", "x"]);
+});
+test("podium à plus de huit : le quatrième à égalité avec le troisième a la même écriture, donc le même rang ; la liste étroite reste toujours abrégée", () => {
+  const courts = (marches) => { const l = R.classementFinal(marches.map((marche, i) => ({ marche, points: 100 - i, membres: [{ cle: "j" + i, score: 100 - i }] }))); return l.map((x, i) => (R.marcheCourte(l, i) ? "c" : "l")).join(""); };
+  assert.equal(courts([9, 7, 5, 5, 5, 4, 4, 1, 0]), "ccccccccc"); assert.equal(courts([9, 7, 6, 5, 5, 4, 4, 1, 0]), "lllcccccc"); assert.equal(courts([9, 7, 5, 5, 5, 4, 4, 1]), "llllllll");
+});
+test("vrai ou faux : assez de temps pour lire la plus longue affirmation (15 caractères par seconde) et décider en 3 s", () => { const max = Math.max(...R.QUESTIONS.filter((q) => q.type === "vraifaux").map((q) => q.texte.length)); assert.ok(R.MANCHES.maree.temps >= max / 15 + 3, max + " caractères"); });

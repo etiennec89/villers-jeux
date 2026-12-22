@@ -1,6 +1,6 @@
-// Cas limites du quiz, avec une seule page Chrome (la télé) et des joueurs au clavier : environ 80 s. Rien ne passe par Supabase, le .env n'est pas lu.
+// Cas limites du quiz, avec une seule page Chrome (la télé) et des joueurs au clavier : environ 95 s. Rien ne passe par Supabase, le .env n'est pas lu.
 // node quiz/tests/e2e-limites.mjs [dossier des captures]        LOGICIEL=1 : sans la carte graphique
-//  deux joueurs seulement, égalité au sommet départagée au clavier, minuteur à zéro, joueur absent, nom hostile, bulle et thème, gains positifs en vert.
+//  deux joueurs seulement, égalité au sommet départagée au clavier, minuteur à zéro, joueur absent, nom hostile, bulle et thème, réponse à la dernière seconde, touches du clavier.
 if (!process.env.LOGICIEL) process.env.GPU = "1";
 const { page, wait, fermerTout } = await import("../../boum/outils/chrome.mjs"); const { creerServeur } = await import("../../serveur/serveur.mjs");
 import { mkdirSync } from "node:fs";
@@ -17,7 +17,7 @@ try {
   const texte = `document.querySelector("#quiz .panneau .texte")?.textContent || ""`, shot = async (f) => { if (dir) await tv.shot(f + ".png"); };
 
   console.log("A. deux joueurs au clavier, égalité, estimation finale");
-  await ouvrir("salle=LIMA&vite=0.2&nb=1&manche=finale"); await tv.ev("VILLERS_SALLE.ajouterClavier(), VILLERS_SALLE.ajouterClavier(), VILLERS_SALLE.lancer(), 1");
+  await ouvrir("salle=LIMA&vite=0.2&nb=1&manche=finale"); await tv.ev("QUIZ.R.MANCHES.finale.temps = 5, VILLERS_SALLE.ajouterClavier(), VILLERS_SALLE.ajouterClavier(), VILLERS_SALLE.lancer(), 1");
   verif("la partie démarre à deux", await attendre(`QUIZ.G && QUIZ.G.camps && QUIZ.G.camps.length === 2`));
   await attendre(`!!document.querySelector(".finale .carte")`); const t1 = Date.now(); // personne ne répond : le minuteur va jusqu'à zéro
   verif("minuteur à zéro : la partie continue seule", await attendre(`/Égalité/.test(${texte})`, 20000), Math.round((Date.now() - t1) / 1000) + " s");
@@ -40,9 +40,20 @@ try {
   await attendre(`!!document.querySelector(".cartes.cabine .carte")`); await wait(250);
   const bulle = await tv.ev(`(()=>{ const b=document.querySelector(".bulle"), t=document.querySelector(".theme"); if(b.hidden) return "pas de bulle"; const x=b.getBoundingClientRect(), y=t.getBoundingClientRect(); return x.right > y.left && getComputedStyle(t).opacity > 0.5 ? "coupé" : "net"; })()`); verif("la bulle du goéland ne coupe pas le thème", bulle !== "coupé", bulle); await shot("limite-bulle");
   verif("un nom hostile reste du texte", await tv.ev(`!window.PIRATE && !document.querySelector("#quiz .fiche .nom img, #quiz .fiche .nom b") && [...document.querySelectorAll("#quiz .fiche .nom")].some((e) => e.textContent.startsWith("<img"))`));
+  await tv.ev("VILLERS_SALLE.annonce('Dernière question !', 1500), 1"); await wait(400); verif("une annonce ne coupe pas le titre", (await tv.ev(`!!document.querySelector(".v-annonce") && getComputedStyle(document.querySelector("header.tete .manche")).opacity`)) === "0");
   await attendre("QUIZ.G.i === 1"); await tv.ev(`(()=>{ const j=QUIZ.G.joueurs[0]; j.type="tel"; j.connecte=false; j.score=200; })()`); // il a perdu le réseau
   await attendre("QUIZ.G.i === 2", 40000); verif("un absent ne mise pas et ne perd rien à la criée", (await tv.ev("QUIZ.G.joueurs[0].score")) === 200, await tv.ev("QUIZ.G.joueurs[0].score"));
   verif("la partie finit sans lui", await attendre(`QUIZ.G.i === 2 && document.querySelector("#quiz").className === "m-tableau"`, 60000)); 
+
+  console.log("D. réponse à la dernière seconde, touches du clavier pour miser et parier");
+  await ouvrir("salle=LIMD&vite=0.2&nb=2&manche=cabines,criee"); await tv.ev("QUIZ.R.MANCHES.cabines.temps = 2, VILLERS_SALLE.ajouterClavier(), VILLERS_SALLE.ajouterClavier(), VILLERS_SALLE.lancer(), 1"); await attendre("!!QUIZ.G");
+  // le premier joueur devient un téléphone dont la bonne réponse arrive juste après la fin du minuteur : datée d'avant à la première question, d'après à la seconde
+  await tv.ev(`(()=>{ const j=QUIZ.G.joueurs[0]; j.type="tel"; j.connecte=true; window.TARD=[]; let vu=null; setInterval(()=>{ const G=QUIZ.G, r=G&&G.recolte; if(!r||!r.fini||r.cle===vu||TARD.length>1) return; vu=r.cle; const q=G.tirage.sortis.at(-1), v=[...document.querySelectorAll(".carte .mot span")].findIndex((e)=>e.textContent===q.bonne), avant=j.score, d=QUIZ.arbitre.maintenant()+(TARD.length?60:-150); setTimeout(()=>{ r.message(j,{t:"rep",cle:vu,v,d}); },TARD.length?80:0); const n=TARD.push(null)-1; setTimeout(()=>{ TARD[n]=j.score-avant; },1100); },5); })()`);
+  await attendre("window.TARD && TARD.length === 2 && TARD.every((x) => x != null)", 25000); const tard = await tv.ev("TARD");
+  verif("réponse partie à temps mais arrivée après zéro : elle compte", tard[0] >= 100, tard[0]); verif("réponse donnée après zéro : refusée", tard[1] === 0, tard[1]);
+  await tv.ev("QUIZ.G.joueurs[0].type = 'clavier', 1"); verif("au clavier, chaque mise montre sa touche", await attendre(`[...document.querySelectorAll(".colonne kbd")].map((e) => e.textContent).join("") === "←↑↓→"`, 20000)); await wait(500); await shot("limite-mise-clavier");
+  await ouvrir("salle=LIME&vite=0.2&nb=1&manche=corne"); await tv.ev("VILLERS_SALLE.ajouterClavier(), VILLERS_SALLE.ajouterClavier(), VILLERS_SALLE.lancer(), 1"); await attendre("!!(QUIZ.G && QUIZ.G.buzz)"); await wait(2200); await touche("keydown", "Space"); await touche("keyup", "Space");
+  verif("et chaque pari aussi", await attendre(`[...document.querySelectorAll(".paris kbd")].map((e) => e.textContent).join("") === "←→"`, 6000)); await wait(300); await shot("limite-pari-clavier");
   verif("aucune erreur JavaScript", tv.erreurs.length === 0, tv.erreurs.join(" | ").slice(0, 400));
 } catch (e) { echecs.push(e.message); console.log("ARRÊT :", e.stack); }
 fermerTout(); if (s) await s.fermer();

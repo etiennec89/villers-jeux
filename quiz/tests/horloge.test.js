@@ -134,3 +134,7 @@ test("appui parti trop tôt et retardé par le réseau : toujours refusé, jamai
   const m = monde(24), s = m.soiree([{ aller: 15, retour: 15 }]), [j] = s.tels; m.avancer(5000); const debut = s.temps.maintenant() + 50; let premier = 0; const M = s.arbitre.ouvrir({ id: "z", joueurs: s.tels, debut, surPremier: () => premier++ });
   const d = s.temps.maintenant(); m.avancer(600); s.arbitre.message(j, { t: "h", k: "b", id: "z", n: 9, d }); m.avancer(500); assert.equal(premier, 0); assert.equal(M.file.length, 0); M.fermer();
 });
+test("triche : un téléphone qui annonce des trajets énormes ne recule pas ses appuis de plus d'une seconde environ", () => {
+  const m = monde(25), s = m.soiree([{ aller: 15, retour: 15 }]), [j] = s.tels; m.avancer(5000); for (let i = 0; i < 30; i++) s.arbitre.message(j, { t: "h", k: "q", i: 1000 + i, e: s.temps.maintenant() - 9000 });
+  const n = s.temps.maintenant(), gain = n - s.arbitre.dater(j, n - 2500, n - 5000).date; assert.ok(gain <= 1050, gain + " ms");
+});

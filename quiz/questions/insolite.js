@@ -13,7 +13,7 @@ export default {
     ["m", "Quel fruit sent si fort qu'il est interdit dans certains hôtels d'Asie ?", "Le durian", "Le litchi", "La papaye", "Le mangoustan", "Ses amateurs l'appellent pourtant le roi des fruits."],
     ["m", "Quel mammifère pond des œufs ?", "L'ornithorynque", "Le castor", "La loutre", "Le tatou", "Bec de canard, queue de castor : les premiers savants ont cru à une blague."],
     ["m", "De quelle couleur est le sang d'une pieuvre ?", "Bleu", "Vert", "Rouge", "Jaune", "Il transporte l'oxygène grâce au cuivre, alors que le nôtre utilise du fer."],
-    ["m", "Quelle plante referme ses feuilles sur les insectes ?", "La dionée", "L'ortie", "Le lierre", "La fougère", "Il faut en général toucher deux de ses poils pour qu'elle se referme."],
+    ["m", "Quelle plante referme ses feuilles sur les insectes ?", "La dionée", "L'ortie", "Le lierre", "La fougère", "Il faut en général deux contacts rapprochés sur ses poils pour qu'elle se referme."],
     ["m", "Comment s'appelle la peur des araignées ?", "L'arachnophobie", "La claustrophobie", "L'agoraphobie", "L'hydrophobie", "Les araignées, elles, préfèrent aussi garder leurs distances."],
     ["c", "Quel animal fait des crottes en forme de cube ?", "Le wombat", "Le tapir", "Le paresseux", "Le fourmilier", "Pratique : elles ne roulent pas quand il marque son territoire."],
     ["c", "Comment s'appelle l'embout rigide d'un lacet ?", "Un ferret", "Un œillet", "Une fibule", "Une goupille", "L'œillet, c'est le trou dans lequel on le passe."],

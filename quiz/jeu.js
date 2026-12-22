@@ -126,13 +126,15 @@ async function demander(o) {
   return new Promise((ok) => {
     let clos = false; const minuteurs = [];
     const clore = () => { if (clos || G !== g) return; clos = true; m.arreter(); minuteurs.forEach(clearTimeout); g.recolte = null; for (const [j, v] of essais) if (!rep.has(j)) rep.set(j, { v, reaction: temps * 1000, auto: true }); ok({ rep, debut }); };
+    let limite = Infinity; const enRoute = () => { // à zéro, une réponse partie à temps est peut-être encore en chemin : on l'attend, mais on refuse celles données après
+      limite = arbitre.maintenant(); g.recolte.fini = true; const l = qui.filter((j) => j.type === "tel" && present(j) && !rep.has(j)); if (!l.length) return clore(); minuteurs.push(setTimeout(clore, Math.min(600, Math.max(...l.map(arbitre.trajet)) + 60))); };
     const verifier = () => { if (!clos && (o.assez ? o.assez(rep) : qui.every((j) => rep.has(j) || !present(j)))) { clos = true; setTimeout(() => { clos = false; clore(); }, 350); } };
     const noter = (j, v, date) => {
-      if (clos || rep.has(j) || !qui.includes(j) || (o.valide && !o.valide(v, j))) return; const d = arbitre.dater(j, date, debut); rep.set(j, { v, reaction: d.reaction });
+      if (clos || rep.has(j) || !qui.includes(j) || (o.valide && !o.valide(v, j))) return; const d = arbitre.dater(j, date, debut); if (d.date > limite) return; rep.set(j, { v, reaction: d.reaction });
       j.d.fiche.classList.add("fait"); salle.son("point", rep.size % 8); if (j.type === "tel") salle.vue(j, { ...o.vue(j), ...base, fait: v }); if (o.recu) o.recu(j, v, rep); verifier();
     };
-    const m = salle.minuteur(temps, { fin: clore }); g.essais = essais;
-    g.recolte = { verifier, noter, clore, touche: o.touche, message(j, x) { if (x.cle !== cle) return; if (x.t === "rep") noter(j, x.v, x.d); else if (x.t === "essai" && qui.includes(j) && !clos && (!o.valide || o.valide(x.v, j))) essais.set(j, x.v); } };
+    const m = salle.minuteur(temps, { fin: enRoute }); g.essais = essais;
+    g.recolte = { cle, verifier, noter, clore, touche: o.touche, message(j, x) { if (x.cle !== cle) return; if (x.t === "rep") noter(j, x.v, x.d); else if (x.t === "essai" && qui.includes(j) && !clos && (!o.valide || o.valide(x.v, j))) essais.set(j, x.v); } };
     qui.filter((j) => j.type === "bot").forEach((j) => minuteurs.push(setTimeout(() => noter(j, o.bot ? o.bot(j) : 0, arbitre.maintenant()), Math.min(temps * 900, (1800 + Math.random() * 5200) * (o.vif || 1)) * Math.max(0.15, VITESSE)))); verifier();
   });
 }
@@ -187,7 +189,7 @@ const EPREUVES = {
         tours++; const j = p.j; arret = Math.min(arret, p.date); stat(j, "buzz"); salle.son("tac", 3); racine.classList.add("eclaircie"); clearInterval(lire); [...zTexte.children].forEach((x) => x.classList.remove("cache")); j.d.fiche.classList.add("main"); salle.vibrer(j, [60, 40, 60]); dire(p.exaequo ? "exaequo" : "buzz", { nom: j.nom });
         const derriere = M.file.length, dessin = () => scene(el("div", { class: "candidat" }, el("div", { class: "vedette v-saute" }, portrait(j), el("div", { class: "nom" }, j.nom), el("div", { class: "chrono" }, (p.reaction / 1000).toFixed(2).replace(".", ",") + " s"), derriere ? el("div", { class: "derriere" }, "+ " + derriere + " juste derrière") : null), cartes(q, "planche")));
         dessin(); barres.forEach((i) => $(".cartes").children[i].classList.add("barree"));
-        const autres = G.joueurs.filter((x) => x !== j), paris = el("div", { class: "paris" }, el("div", { class: "oui" }, el("b", null, "Va trouver"), el("div", { class: "qui" })), el("div", { class: "non" }, el("b", null, "Va se tromper"), el("div", { class: "qui" }))); $(".candidat").append(paris);
+        const autres = G.joueurs.filter((x) => x !== j), paris = el("div", { class: "paris" }, el("div", { class: "oui" }, el("b", null, avecClavier() ? el("kbd", null, "←") : null, "Va trouver"), el("div", { class: "qui" })), el("div", { class: "non" }, el("b", null, avecClavier() ? el("kbd", null, "→") : null, "Va se tromper"), el("div", { class: "qui" }))); $(".candidat").append(paris);
         const { rep } = await demander({ temps: 9, avance: 250, vue: (x) => (x === j ? { type: "choix4", q: q.texte, choix: q.choix, barres: [...barres], titre: "À toi ! Vite !" } : { type: "pari", nom: j.nom, char: j.char, couleur: j.couleur }), valide: (v, x) => (x === j ? Number.isInteger(v) && v >= 0 && v < 4 && !barres.has(v) : v === 0 || v === 1),
           bot: (x) => { if (x !== j) return Math.random() < 0.6 ? 1 : 0; const l = [0, 1, 2, 3].filter((i) => !barres.has(i)); return Math.random() < chance(q) + 0.2 ? q.bonne : l[Math.floor(Math.random() * l.length)]; }, vif: 0.55, touche: (x, dir) => (dir < 0 ? undefined : x === j ? dir : dir === 0 ? 1 : dir === 3 ? 0 : undefined),
           assez: (r) => (r.has(j) || !present(j)) && autres.every((x) => r.has(x) || !present(x)), recu: (x, v) => { if (x === j) setTimeout(() => { if (G === g && G.recolte) G.recolte.clore(); }, 1500); if (x !== j) paris.children[v ? 0 : 1].querySelector(".qui").append(tete(x)); else $(".cartes").children[v].classList.add("choisie"); } });
@@ -257,7 +259,7 @@ const EPREUVES = {
   async criee(m) {
     for (let n = 0; n < m.nb; n++) {
       const q = tirer("choix", n === m.nb - 1 && m.nb > 1 ? R.niveauCriee(G.options.niveau) : undefined); nettoyerFiches(); entete(n, m.nb, q); panneau("Prochaine question : " + q.nomTheme + ", niveau " + R.NIVEAUX[q.niveau] + ". Combien mises-tu ?");
-      scene(el("div", { class: "criee-scene" }, D.cloche(), el("div", { class: "lot v-entree" }, el("span", null, q.icone), el("b", null, q.nomTheme), el("i", { class: "n-" + q.niveau }, R.NIVEAUX[q.niveau])), el("div", { class: "etal" }, R.MISES.map((x) => el("div", { class: "colonne" }, el("div", { class: "qui" }), el("b", null, x.nom))))));
+      scene(el("div", { class: "criee-scene" }, D.cloche(), el("div", { class: "lot v-entree" }, el("span", null, q.icone), el("b", null, q.nomTheme), el("i", { class: "n-" + q.niveau }, R.NIVEAUX[q.niveau])), el("div", { class: "etal" }, R.MISES.map((x, i) => el("div", { class: "colonne" }, el("div", { class: "qui" }), el("b", null, avecClavier() ? el("kbd", null, FLECHES[i]) : null, x.nom))))));
       const parts = await demander({ temps: 9, vue: (j) => ({ type: "miser", theme: q.icone + " " + q.nomTheme, niveau: R.NIVEAUX[q.niveau], mises: R.MISES.map((x) => ({ nom: x.nom, montant: R.montantMise(j.score, x.id) })) }), valide: (v) => Number.isInteger(v) && v >= 0 && v < 4, bot: () => 1 + Math.floor(Math.random() * 3), vif: 0.6, touche: toucheChoix });
       const mise = new Map(G.joueurs.map((j) => { const id = parts.rep.has(j) ? parts.rep.get(j).v : present(j) ? 1 : 0; $(".etal").children[id].querySelector(".qui").append(tete(j)); return [j, R.montantMise(j.score, id)]; })); salle.son("tac", -5); $(".cloche").classList.add("sonne"); await pause(2000);
       const { rep } = await demander({ temps: R.MANCHES.criee.temps, vue: (j) => ({ type: "choix4", q: q.texte, choix: q.choix, titre: mise.get(j) ? "Mise : " + mise.get(j) : "Sans mise" }), valide: (v) => Number.isInteger(v) && v >= 0 && v < 4, bot: botChoix(q), touche: toucheChoix, entree: () => { panneau(q.texte); scene(cartes(q, "caisse")); } });
@@ -309,7 +311,7 @@ async function finale(m) {
 function podium(camps, gagnants) {
   const prix = {}, donnerPrix = (k, texte) => { const max = Math.max(0, ...G.joueurs.map((j) => G.stats[j.cle][k] || 0)); if (max >= 2 || (k === "phare" && max)) G.joueurs.filter((j) => (G.stats[j.cle][k] || 0) === max).slice(0, 1).forEach((j) => { prix[j.cle] = prix[j.cle] || texte(max); }); };
   donnerPrix("serie", (n) => n + " vrai ou faux d'affilée"); donnerPrix("buzz", (n) => n + " buzz"); donnerPrix("paris", (n) => "a gagné " + n + " paris"); donnerPrix("phare", () => "l'œil du phare"); donnerPrix("bons", (n) => n + " bonnes réponses");
-  const cl = []; camps.slice().sort((a, b) => b.marche - a.marche).forEach((c) => c.membres.slice().sort((a, b) => b.score - a.score).forEach((j) => cl.push({ cle: j.cle, points: cl.length > 2 && G.joueurs.length > 8 ? (G.equipes ? c.icone : "🪜") + " " + c.marche.toLocaleString("fr-FR") : (G.equipes ? c.icone + " " : "") + R.pluriel(c.marche, "marche"), note: prix[j.cle] || R.pluriel(j.score, "point") + " avant la finale" })));
+  const cl = R.classementFinal(camps).map(({ j, c }, i, l) => ({ cle: j.cle, points: R.marcheCourte(l, i) ? (G.equipes ? c.icone : "🪜") + " " + c.marche.toLocaleString("fr-FR") : (G.equipes ? c.icone + " " : "") + R.pluriel(c.marche, "marche"), note: prix[j.cle] || R.pluriel(j.score, "point") + " avant la finale" }));
   const noms = gagnants.map((c) => c.nom), titre = G.equipes ? noms.join(" et ") + " l'emportent !" : gagnants.length === 1 ? noms[0] + " garde les pieds au sec !" : noms.length <= 3 ? noms.slice(0, -1).join(", ") + " et " + noms[noms.length - 1] + " à égalité !" : "Égalité au sommet !";
   salle.resultats({ titre, classement: cl });
 }

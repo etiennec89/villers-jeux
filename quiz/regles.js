@@ -45,7 +45,7 @@ export function poser(q, hasard = Math.random) {
 export const MANCHES = {
   cabines: { nom: "Les quatre cabines", type: "choix", temps: 16, icone: "🚪", regle: "Choisis la bonne cabine. Plus tu es rapide, plus ça rapporte un petit peu." },
   corne: { nom: "La corne de brume", type: "choix", temps: 14, icone: "📯", regle: "Dès que tu sais, buzze ! Les autres parient : va-t-il trouver ?" },
-  maree: { nom: "La marée monte", type: "vraifaux", temps: 7, icone: "🌊", regle: "Vrai ou faux, à la chaîne. Enchaîne les bonnes réponses pour gagner plus." },
+  maree: { nom: "La marée monte", type: "vraifaux", temps: 9, icone: "🌊", regle: "Vrai ou faux, à la chaîne. Enchaîne les bonnes réponses pour gagner plus." },
   phare: { nom: "Le coup de phare", type: "estimation", temps: 24, icone: "🔦", regle: "Donne un nombre. Le plus proche gagne, les autres marquent selon leur place." },
   train: { nom: "Le petit train", type: "ordre", temps: 26, icone: "🚂", regle: "Touche les wagons dans le bon ordre." },
   crabe: { nom: "Le crabe clandestin", type: "intrus", temps: 15, icone: "🦀", regle: "Trois vont ensemble. Le crabe se cache sous le quatrième : trouve l'intrus." },
@@ -112,6 +112,13 @@ export function monter(camps, mer) {
 export function departager(liste) { // [{ j, ecart, reaction }]
   const l = liste.slice().sort((a, b) => a.ecart - b.ecart || a.reaction - b.reaction); return l.filter((x) => x.ecart === l[0].ecart && x.reaction === l[0].reaction).map((x) => x.j);
 }
+
+/* classement du podium : la marche, puis les points gagnés avant la finale (jamais l'ordre d'arrivée dans la salle), puis les points de chacun dans son équipe.
+   camps : [{ marche, points, membres: [{ score }] }] → [{ j, c }] */
+export const classementFinal = (camps) => camps.slice().sort((a, b) => b.marche - a.marche || b.points - a.points).flatMap((c) => c.membres.slice().sort((a, b) => b.score - a.score).map((j) => ({ j, c })));
+/* à plus de huit, la liste à droite du podium est étroite : marches abrégées. Si le quatrième est à égalité avec le troisième,
+   le podium est abrégé aussi : le kit reconnaît un ex æquo à ses points écrits pareil */
+export const marcheCourte = (classement, i) => classement.length > 8 && (i > 2 || classement[3].c.marche === classement[2].c.marche);
 
 /* ================= équipes ================= */
 export const EQUIPES = [{ id: 0, nom: "Les Mouettes", icone: "🕊️", couleur: "#1b6a97" }, { id: 1, nom: "Les Crabes", icone: "🦀", couleur: "#cf2f3b" }, { id: 2, nom: "Les Bulots", icone: "🐚", couleur: "#1f7d4d" }, { id: 3, nom: "Les Méduses", icone: "🪼", couleur: "#8a4b9c" }];

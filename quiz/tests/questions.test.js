@@ -35,5 +35,5 @@ test("estimation : le réglage part du minimum, qui n'est jamais une bonne appro
 });
 test("défauts d'exactitude corrigés : ils ne reviennent pas", () => {
   const tout = QUESTIONS.map((q) => [q.texte, q.bonne, ...(q.fausses || []), q.info].join(" | ")).join("\n");
-  for (const faux of [/terminé ce roman en exil/, /nom vient de Charles Martel/, /Le guidon/, /nœud en huit/, /« verbe », en latin/, /mine de crayon sont faits/, /ne se prononce comme dans l'alphabet/]) assert.doesNotMatch(tout, faux);
+  for (const faux of [/terminé ce roman en exil/, /nom vient de Charles Martel/, /Le guidon/, /nœud en huit/, /« verbe », en latin/, /toucher deux de ses poils/, /mine de crayon sont faits/, /ne se prononce comme dans l'alphabet/]) assert.doesNotMatch(tout, faux);
 });

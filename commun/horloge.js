@@ -87,7 +87,8 @@ export function creerArbitre(salle, opt = {}) {
   function dater(j, date, debut, recu = T.maintenant(), min = R.reactionMin) {
     let d = nombre(date) ? date : recu, corrige = nombre(date) ? null : "absente";
     if (d > recu) { d = recu; corrige = "futur"; }
-    const plusVieux = recu - Math.max(250, trajet(j) * 2 + 150); if (d < recu - R.horlogeFausse) { d = recu; corrige = "vieille"; } else if (d < plusVieux) { d = plusVieux; corrige = "vieille"; }
+    const plusVieux = recu - Math.min(R.attenteMax + 150, Math.max(250, trajet(j) * 2 + 150)); // au-delà, la main est déjà donnée : un trajet annoncé énorme n'y change rien
+    if (d < recu - R.horlogeFausse) { d = recu; corrige = "vieille"; } else if (d < plusVieux) { d = plusVieux; corrige = "vieille"; }
     if (nombre(debut)) { if (d < debut) { d = debut + min; corrige = "avant"; } else if (d < debut + min) { d = debut + min; corrige = "reflexe"; } }
     return { date: d, reaction: nombre(debut) ? d - debut : null, corrige };
   }
