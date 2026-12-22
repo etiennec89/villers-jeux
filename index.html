@@ -3,6 +3,7 @@
 <title>Les jeux de Villers</title>
 <style>
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;min-height:100vh;font-family:system-ui,sans-serif;background:radial-gradient(ellipse at 50% -10%,#47c4ff 0%,#2183d6 35%,#1d3557 80%);color:#fff;display:flex;flex-direction:column;align-items:center;padding:clamp(16px,4vh,48px) clamp(14px,4vw,64px);gap:clamp(14px,3vh,32px)}
 h1{font-size:clamp(30px,5.5vw,66px);margin:0;text-shadow:0 5px 0 #0004;letter-spacing:.01em;text-align:center}
 .sous{margin:-8px 0 0;opacity:.85;font-size:clamp(14px,1.6vw,20px);text-align:center}
@@ -27,10 +28,16 @@ h1{font-size:clamp(30px,5.5vw,66px);margin:0;text-shadow:0 5px 0 #0004;letter-sp
 .bientot{display:flex;align-items:center;gap:12px;padding:12px 20px;border-radius:18px;background:#ffffff1f;font-size:clamp(14px,1.3vw,18px)}
 .bientot b{font-size:1.15em}.bientot .e{font-size:1.8em}.bientot span{opacity:.8}
 .aide{opacity:.75;font-size:clamp(13px,1.3vw,17px);text-align:center;max-width:900px;line-height:1.5}
+.salon{display:flex;align-items:center;gap:18px;background:#ffffff1f;border-radius:22px;padding:10px 22px 10px 10px;max-width:min(900px,100%)}
+.salon img{width:clamp(96px,11vh,130px);height:clamp(96px,11vh,130px);border-radius:12px;background:#fff;padding:5px;flex:none}
+.salon b{font-size:clamp(18px,1.8vw,26px)}.salon .c{color:#ffcc00;font-weight:900;letter-spacing:.1em;font-size:clamp(26px,2.6vw,40px)}.salon span{opacity:.85;font-size:clamp(13px,1.2vw,17px);line-height:1.4}
 kbd{background:#ffffff26;border-radius:6px;padding:1px 7px;font:inherit;font-weight:800}
 </style></head><body>
 <h1>Les jeux de Villers</h1>
 <p class="sous">Choisis un jeu : il s'ouvre sur cet écran, et les téléphones servent de manettes.</p>
+<div class="salon" id="salon" hidden><img id="qr" alt="QR code de la manette">
+  <div style="text-align:left"><b>📱 Scannez une seule fois</b> · code <span class="c" id="code"></span><br>
+  <span>Les téléphones suivent la télé d'un jeu à l'autre, et reviennent ici avec elle : plus besoin de rescanner.</span></div></div>
 
 <nav class="jeux" id="jeux">
   <a class="jeu kart" href="kart/" data-jeu="kart"><span class="touche">1</span>
@@ -52,9 +59,16 @@ kbd{background:#ffffff26;border-radius:6px;padding:1px 7px;font:inherit;font-wei
 </div>
 
 <p class="aide">Flèches <kbd>←</kbd> <kbd>→</kbd> puis <kbd>Entrée</kbd>, ou touches <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>. Dans un jeu, le bouton <b>⌂ Menu des jeux</b> (ou <kbd>Échap</kbd> depuis la salle d'attente) ramène ici.<br>
-Sur un téléphone, scanne plutôt le QR code affiché sur la télé, ou touche « 📱 manette ».</p>
+Sur un téléphone, scanne le QR code ci-dessus, ou ouvre <b>manette.html</b> et tape le code.</p>
 
+<script src="kart/config.js"></script>
+<script src="kart/vendor/supabase.js"></script>
+<script src="commun/salon.js"></script>
 <script>
+// salon de la soirée : un code et un QR pour tous les jeux ; la télé annonce qu'elle est sur le menu
+if (window.VillersSalon) { const s = VillersSalon.ecran("menu"); document.getElementById("code").textContent = s.code;
+  document.getElementById("qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=4&data=" + encodeURIComponent(s.urlManette);
+  document.getElementById("salon").hidden = false; }
 const cartes = [...document.querySelectorAll("a.jeu")];
 // « manette » est un lien dans le lien : on l'ouvre sans déclencher la tuile
 document.querySelectorAll(".manette").forEach((m) => m.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); location.href = m.dataset.href; }));

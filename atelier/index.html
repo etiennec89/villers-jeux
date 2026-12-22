@@ -109,6 +109,7 @@ table.rk .em { font-size:4vh; }
 <script src="music.js"></script>
 <script src="orchestre.js"></script>
 <script src="mots.js"></script>
+<script src="../commun/salon.js"></script>
 <script src="../commun/menu.js" data-jeu="atelier"></script>
 <script>
 "use strict";
@@ -120,7 +121,8 @@ const $ = (s) => document.querySelector(s);
 const h = (tag, a, ...k) => { const e = document.createElement(tag); if (a) for (const x in a) { if (x.startsWith("on")) e[x] = a[x]; else if (x === "style") e.style.cssText = a[x]; else if (a[x] != null) e.setAttribute(x, a[x]); } k.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-const room = sessionStorage.getItem("at_room") || Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
+const room = (window.VillersSalon && window.VillersSalon.code()) || sessionStorage.getItem("at_room") || // même code pour toute la soirée (commun/salon.js)
+  Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
 sessionStorage.setItem("at_room", room);
 const G = { phase: "lobby", P: {}, order: [], rounds: Number(localStorage.getItem("at_rounds") || 3), drawTime: Number(localStorage.getItem("at_time") || 150),
   round: 0, chooser: null, word: "", drawings: {}, queue: [], vi: 0, votes: {}, endsAt: 0, results: null, muted: false, tick: null, revealStep: 0 };

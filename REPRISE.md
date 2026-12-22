@@ -9,6 +9,7 @@ Salut Etienne ! Cette branche ajoute un nouveau jeu (**Villers Boum !**), un vra
 | 💣 **Villers Boum !** : jeu d'arène à bombes, 2 à 32 joueurs + bots, mort subite, crabes, pilotes 3D debout, son synthétisé, réseau v2 | `boum/` (nouveau dossier) |
 | **Menu d'accueil** : grandes tuiles au clavier (flèches + Entrée, ou 1, 2, 3), dernier jeu mis en avant, jeux à venir | `index.html` |
 | **Bouton « ⌂ Menu des jeux »** sur chaque écran télé (Échap depuis la salle d'attente, touche Origine avec confirmation en partie) | `commun/menu.js` |
+| **Un seul scan pour la soirée** : QR code sur l'accueil, même code de salle pour tous les jeux, les téléphones suivent la télé (menu ↔ jeux) | `commun/salon.js`, `manette.html` |
 | **Réseau v2** : canal rapide + canal fiable, reconnexion sans limite, mesure de latence (utilisé par Boum seulement) | `commun/net2.js` |
 | **Kart** : contre-braquage, objets de rattrapage, chargement avant l'intro, karts plus légers à dessiner | `kart/jeu.js` |
 | README à jour, `.gitignore` (dossier local `.claude/`) | racine |
@@ -41,7 +42,11 @@ Les pièces (+0,7 % de vitesse max par pièce, 10 au plus) existaient déjà : r
 
 Pour annuler un point, chaque changement est isolé dans les commits « Menu des jeux et réglages du kart » et « Kart : le dérapage calcule de nouveau… ».
 
-**`kart/index.html`, `atelier/index.html`** : une ligne chacun, `<script src="../commun/menu.js" …>` (et `VILLERS_ETAT` dans l'atelier). Si un dossier est déployé seul, le script manque et rien ne casse.
+**`kart/index.html`, `atelier/index.html`** : `<script src="../commun/salon.js">` puis `<script src="../commun/menu.js" …>` (et `VILLERS_ETAT` dans l'atelier). Si un dossier est déployé seul, les scripts manquent et rien ne casse.
+
+**Code de salle** (`kart/jeu.js`, `atelier/index.html`) : `room` prend d'abord `VillersSalon.code()`, le code de la soirée (gardé dans le `sessionStorage` de l'onglet, `?salle=ABCD` pour l'imposer), puis l'ancien `vk_room` / `at_room`.
+
+**`kart/manette.html`, `atelier/joueur.html`** : une ligne, `<script src="../commun/salon.js" data-manette="kart|atelier">`. Elle écoute le canal `villers-salon-CODE` et ouvre la manette du jeu que la télé annonce. Test : `node boum/outils/e2e-salon.mjs http://127.0.0.1:8775/` (menu → Boum → menu → Kart → Atelier → menu).
 
 **Fichiers du kart réutilisés par Boum, sans copie** : `kart/vendor/`, `kart/config.js`, `kart/music.js`, `kart/persos/`, `kart/pilotes/` et `kart/pilots.js`. Si tu changes leur interface, `cd boum && npm test` puis `?demo=8` le diront vite.
 
