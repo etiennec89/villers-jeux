@@ -7,8 +7,8 @@ export const POINTS = { majorite: 100, partage: 50, unanime: 50, pari: 50, presq
 export const MAX_IDEE = 90, MAX_IDEES = 5, GRANDE_SALLE = 8; // à partir de 8 votants, se tromper d'une voix rapporte encore un peu
 
 /* ---------- textes ---------- */
-const H_ASPIRE = /^(haï|hach|hal|hant|harc|hard|hasard|hât|hauss|hél|hériss|heurt|hiss|hoch|hoqu|huer|hulul|humer|hurl)/i; // « de hurler », mais « d’habiter »
-export const elider = (t) => (/^[aeiouyàâäéèêëîïôöûüœæ]/i.test(t) || (/^h/i.test(t) && !H_ASPIRE.test(t)));
+const H_ASPIRE = /^(haï|hach|hal(?!l)|hant|happ|harangu|harc|harpon|hack|hard|hasard|hât|hauss|hél|hériss|heurt|hiss|hoch|hoqu|huer|hulul|humer|hurl)/i; // « de hurler », mais « d’habiter »
+export const elider = (t) => (/^(?!y[aeiou])[aeiouyàâäéèêëîïôöûüœæ]/i.test(t) || (/^h/i.test(t) && !H_ASPIRE.test(t)));
 /* « de » ou « d’ » devant le texte */
 export const de = (t) => (elider(t) ? "d’" : "de ") + t;
 export const phrase = (q) => (q.duel ? "Qui des deux est le plus susceptible " : "Qui est le plus susceptible ") + de(q.texte) + " ?";
@@ -16,7 +16,7 @@ export const phrase = (q) => (q.duel ? "Qui des deux est le plus susceptible " :
 const plat = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 /* une question écrite sur un téléphone : on accepte la phrase entière comme la fin seule ; "" si elle est inutilisable */
 export function nettoyerIdee(t) {
-  let x = String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim().replace(/'/g, "’");
+  let x = String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ").replace(/(\p{M}{2})\p{M}+/gu, "$1").replace(/\s+/g, " ").trim().replace(/'/g, "’"); // ni caractères invisibles, ni piles d'accents qui débordent
   x = x.replace(/^qui\s+(des deux\s+)?(est|serait|sera)\s+(la |le )?plus\s+(susceptible|capable|probable)\s*/i, "").replace(/^(…|\.\.\.)\s*/, "").replace(/^(de\s+|d’\s*)/i, "").replace(/[\s?!.…]+$/, "").trim();
   if (Array.from(x).length > MAX_IDEE) x = Array.from(x).slice(0, MAX_IDEE).join("").trim();
   return /\p{L}.*\p{L}.*\p{L}/u.test(x) ? x[0].toLowerCase() + x.slice(1) : "";
@@ -61,6 +61,17 @@ export function proposer(P, c, t) {
   const p = plat(x); if (P.textes.includes(p) || P.manches.some((m) => plat(m.texte) === p)) return "deja";
   if (s.idees >= MAX_IDEES) return "trop";
   s.idees++; P.textes.push(p); P.idees.push({ par: c, texte: x }); return "ok";
+}
+/* idées restées dans la boîte à la fin d'une partie : elles passent dans la suivante, si leur auteur joue encore */
+export function reporterIdees(P, idees) { for (const x of idees || []) if (P.joueurs.includes(x.par)) proposer(P, x.par, x.texte); }
+/* reprise après un rechargement de la télé : des joueurs ont pu être retirés de la salle entre-temps */
+export function garderJoueurs(P, restent) {
+  const ok = (c) => restent.includes(c); if (P.joueurs.every(ok)) return P;
+  const duel = question(P).duel; if (P.resultat && [...P.resultat.tops, ...P.resultat.devins, ...P.resultat.majorite, ...(duel || [])].some((c) => !ok(c))) P.resultat = null; // points déjà donnés : on passe à la suite
+  P.joueurs = P.joueurs.filter(ok); P.idees = P.idees.filter((x) => ok(x.par)); P.manches.forEach((m) => { if (m.duel && !m.duel.every(ok)) { m.duel = null; m.maries = false; } });
+  if (duel && !question(P).duel) { P.votes = {}; P.paris = {}; } // le duel devient une question pour tout le monde
+  P.votes = Object.fromEntries(Object.entries(P.votes).filter(([c, pour]) => ok(c) && ok(pour))); P.paris = Object.fromEntries(Object.entries(P.paris).filter(([c]) => ok(c)));
+  return P;
 }
 /* une question de la salle passe devant les autres ; chacun son tour, et on ne dit pas qui l'a écrite */
 export function ouvrirManche(P) {

@@ -1,7 +1,7 @@
 // Une partie entière : une télé et quatre téléphones (vrais Chrome, serveur local, rien ne passe par Supabase). Environ une minute.
 // node probable/tests/e2e.mjs [dossier des captures]        LOGICIEL=1 : sans la carte graphique
 //  salle d'attente et boîte à idées, vote, pari, téléphone rechargé en plein vote, question de la salle, « Changer de question », duel, scores,
-//  titres, podium, « Rejouer » avec les clins d'œil (prénoms et date inventés), télé rechargée. Le .env n'est jamais lu.
+//  titres, podium, départ du chef, « Rejouer » avec les clins d'œil (prénoms et date inventés), télé rechargée. Le .env n'est jamais lu.
 if (!process.env.LOGICIEL) process.env.GPU = "1";
 const { page, wait, fermerTout } = await import("../../boum/outils/chrome.mjs"); const { creerServeur } = await import("../../serveur/serveur.mjs");
 import { mkdirSync } from "node:fs";
@@ -14,7 +14,8 @@ const attendre = async (p, x, ms = 12000) => { const t = Date.now(); while (Date
 const pret = (nom, ms) => verif(nom, ms !== false, ms === false ? "jamais" : ms + " ms");
 const taille = (p, w, h, mobile) => p.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: mobile ? 2 : 1, mobile: !!mobile });
 const shot = async (p, f) => { if (dir) { await wait(450); await p.shot(f + ".png"); } };
-const clic = async (p, css) => { // vrai toucher ; échoue si l'élément reste absent (machine chargée : on patiente un peu), minuscule ou recouvert
+const clic = async (p, css) => { if (/data-choix|data-n|changer|passer|repari/.test(css)) await wait(420); // la manette ignore les doubles appuis
+  // vrai toucher ; échoue si l'élément reste absent (machine chargée : on patiente un peu), minuscule ou recouvert
   await attendre(p, `(()=>{const e=document.querySelector(${JSON.stringify(css)}); return !!e && !e.disabled})()`, 5000);
   const r = await p.ev(`(()=>{const e=document.querySelector(${JSON.stringify(css)}); if(!e||e.disabled) return null; e.scrollIntoView({block:"center"}); const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,d=document.elementFromPoint(x,y); return {x,y,vu:!!d&&(e===d||e.contains(d)),h:r.height}})()`);
   if (!r) throw new Error(p.nom + " : introuvable " + css + " sur " + await p.ev(`location.href + " " + (document.querySelector(".v-app") || document.body).innerText.slice(0, 200)`)); if (!r.vu) throw new Error(p.nom + " : recouvert " + css); if (r.h < 47.5) petits.add(css); await p.toucher("touchStart", [r]); await p.toucher("touchEnd", []); await wait(50);
@@ -67,8 +68,9 @@ try {
   partie("E. rejouer, clins d'œil, télé rechargée"); await tv.ev(`VILLERS_MARIAGE.definir({ MARIAGE_PRENOMS: "Zelda,Marius", MARIAGE_DATE: "2031-02-03" })`); await clic(t1, "#v-rejouer");
   pret("« Rejouer » : scores à zéro", await attendre(tv, `${S}.phase === "jeu" && ${P} && ${P}.i === 0 && Object.values(${P}.scores).every((x) => x === 0)`)); verif("les mariés (inventés) ont leur question", await tv.ev(`${P}.manches.some((m) => m.texte.includes("Zelda et Marius"))`));
   const dejaVu = await tv.ev(`(()=>{const v=JSON.parse(localStorage.getItem("probable_vus")); return ${P}.manches.filter((m) => v.includes(m.id)).length})()`); verif("aucune question déjà posée ne revient", dejaVu === 0, dejaVu);
-  await tv.ev("PROBABLE.passer()"); await wait(200); await tv.ev("PROBABLE.passer()"); await voteOuvert(t3); await clic(t3, `[data-choix="${cles[3]}"]`); await attendre(tv, `Object.keys(${P}.votes).length === 1`); const q = await tv.ev(`PROBABLE.R.question(${P}).texte`); await wait(350); await tv.send("Page.reload"); await wait(400);
+  verif("« Rejouer » ne relit pas les règles", !(await tv.ev(`!!document.querySelector(".regles")`))); await tv.ev("PROBABLE.passer()"); await voteOuvert(t3); await clic(t3, `[data-choix="${cles[3]}"]`); await attendre(tv, `Object.keys(${P}.votes).length === 1`); const q = await tv.ev(`PROBABLE.R.question(${P}).texte`); await wait(350); await tv.send("Page.reload"); await wait(400);
   await attendre(tv, `window.${S} && ${S}.joueurs.filter((j) => j.connecte).length === 4`, 15000); await touche(tv, "Enter"); pret("télé rechargée : même question, vote gardé", await attendre(tv, `window.PROBABLE && ${P} && ${P}.phase === "voter" && PROBABLE.R.question(${P}).texte === ${JSON.stringify(q)} && Object.keys(${P}.votes).length === 1`, 8000)); pret("les téléphones suivent", await attendre(t3, `${V}.type === "vote" && /Astrid/.test(${zone}.innerText)`));
+  await t1.send("Page.navigate", { url: "about:blank" }); pret("le chef part : « Changer de question » passe au téléphone suivant", await attendre(t2, `!!document.querySelector("#passer")`));
   const err = [tv, ...tels].flatMap((p) => p.erreurs.map((e) => p.nom + " " + e)); verif("aucune erreur JavaScript", err.length === 0, err.join(" | ").slice(0, 600));
 } catch (e) { echecs.push(e.message); console.log("ARRÊT :", e.stack); }
 fermerTout(); if (s) await s.fermer();

@@ -6,7 +6,8 @@ import { creerSalle, el, portrait, pluriel } from "../commun/partie.js";
 import * as R from "./regles.js"; import { THEMES } from "./questions.js"; import { ginette } from "./ginette.js";
 
 const zone = document.getElementById("jeu"), VUS = "probable_vus", RYTHME = Math.max(0.1, Math.min(2, +new URLSearchParams(location.search).get("rythme") || 1));
-let P = null, options = {}, minuteur = null, suite = null, pas = [], ecran = {}, uid = "", oiseau = null, zArdoise, zScene;
+let P = null, options = {}, minuteur = null, suite = null, pas = [], ecran = {}, uid = "", oiseau = null, zArdoise, zScene, enAttente = [];
+const habitues = new Set(); // ceux qui ont déjà vu les règles : « Rejouer » va droit à la première question
 const lireVus = () => { try { const v = JSON.parse(localStorage.getItem(VUS)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 const noterVu = (id) => { try { localStorage.setItem(VUS, JSON.stringify([...lireVus().filter((x) => x !== id), id].slice(-130))); } catch (e) { /* navigation privée */ } };
 
@@ -21,14 +22,15 @@ const salle = creerSalle({
   sur: {
     lancer(joueurs, o) {
       options = o; const M = window.VILLERS_MARIAGE, oui = M && M.actif, maries = oui && M.ids.length === 2 ? M.ids.map((id) => (joueurs.find((j) => j.char === id) || {}).cle) : [];
-      P = R.creerPartie(joueurs.map((j) => j.cle), o.manches, { theme: o.theme, duels: o.duels, vus: lireVus(), couple: oui ? M.couple() : "", maries: maries.every(Boolean) ? maries : null }); demarrer(); bienvenue();
+      P = R.creerPartie(joueurs.map((j) => j.cle), o.manches, { theme: o.theme, duels: o.duels, vus: lireVus(), couple: oui ? M.couple() : "", maries: maries.every(Boolean) ? maries : null }); R.reporterIdees(P, enAttente); enAttente = []; demarrer();
+      if (P.joueurs.every((c) => habitues.has(c))) annonce(); else bienvenue(); P.joueurs.forEach((c) => habitues.add(c));
     },
     reprendre(joueurs, o, m) {
-      options = o; P = m; if (!P || !Array.isArray(P.manches)) return salle.finir(); demarrer();
+      options = o; P = m; if (!P || !Array.isArray(P.manches) || joueurs.length < 2) return salle.finir(); R.garderJoueurs(P, joueurs.map((j) => j.cle)); demarrer();
       ({ annonce, voter, vedette, scores, titres }[P.phase] || annonce)(); // points déjà comptés pendant la révélation : on reprend à la vedette
     },
-    message: recevoir, arrivee(j) { if (!P) return; vueDe(j); majClients(); }, depart() { if (!P) return; majClients(); verifier(); },
-    retour() { arreter(); P = null; zone.hidden = true; zone.replaceChildren(); }
+    message: recevoir, arrivee() { if (!P) return; revoir(); majClients(); }, depart() { if (!P) return; revoir(); majClients(); verifier(); },
+    retour() { if (P) enAttente = P.idees || []; arreter(); P = null; zone.hidden = true; zone.replaceChildren(); }
   }
 });
 
@@ -36,7 +38,7 @@ const salle = creerSalle({
 const J = (c) => salle.joueur(c) || { cle: c, nom: "?", couleur: "#888", connecte: false }, nom = (c) => J(c).nom;
 const noms = (l) => (l.length > 1 ? l.slice(0, -1).map(nom).join(", ") + " et " + nom(l[l.length - 1]) : l.length ? nom(l[0]) : "");
 const montres = () => options.votes === "montres", auHasard = (l) => l[Math.floor(Math.random() * l.length)], presents = () => P.joueurs.filter((c) => J(c).connecte);
-const vueDe = (j) => { if (ecran.vue) salle.vue(j, ecran.vue(j.cle)); }, vues = (f) => { ecran.vue = f; salle.vueTous((j) => f(j.cle)); };
+const vueDe = (j) => { if (ecran.vue) salle.vue(j, ecran.vue(j.cle)); }, revoir = () => { if (ecran.vue) salle.vueTous((j) => ecran.vue(j.cle)); }, vues = (f) => { ecran.vue = f; salle.vueTous((j) => f(j.cle)); };
 const phase = (p) => { P.phase = p; salle.memoriser(P); }, garder = () => salle.memoriser(P), cleTour = () => uid + "-" + P.i + "-" + R.question(P).id;
 function arreter() { pas.forEach(clearTimeout); pas = []; suite = null; if (minuteur) { minuteur.arreter(); minuteur = null; } ecran = {}; }
 const dans = (ms, f) => { pas.push(setTimeout(f, ms * RYTHME)); };
@@ -71,9 +73,11 @@ function ardoise() {
   zArdoise.classList.remove("cachee"); zArdoise.replaceChildren(el("div", { class: "ligne" }, el("em", null, "Question " + (P.i + 1) + " / " + P.manches.length), el("span", null, t.icone + " " + t.nom), q.duel ? el("span", null, "⚔️ Duel") : null, montres() ? el("span", null, "👁 votes montrés") : el("span", null, "🤫 votes secrets")), el("div", { class: "texte" }, el("div", { class: "debut" }, debut), h));
   ajuster();
 }
+/* prénoms d'invités très longs, ou trois ex æquo : même principe dans la colonne du résultat */
+function ajusterNoms() { const d = zScene && zScene.querySelector(".vedette .dit"), h = d && d.querySelector("h3"); if (!h) return; h.style.fontSize = ""; let t = parseFloat(getComputedStyle(h).fontSize); const u = Math.min(innerWidth / 100, innerHeight / 56.25); while ((h.scrollWidth > d.clientWidth || d.scrollHeight > d.clientHeight + 1) && t > 2 * u) { t *= 0.94; h.style.fontSize = t + "px"; } }
 /* question longue : on réduit au lieu de couper */
 function ajuster() { const b = zArdoise && zArdoise.querySelector(".texte"), h = b && b.querySelector("h2"); if (!h) return; h.style.fontSize = ""; let t = parseFloat(getComputedStyle(h).fontSize); const u = Math.min(innerWidth / 100, innerHeight / 56.25); while (b.scrollHeight > b.clientHeight + 1 && t > 1.6 * u) { t *= 0.95; h.style.fontSize = t + "px"; } }
-addEventListener("resize", () => { if (P) ajuster(); }); if (document.fonts) document.fonts.addEventListener("loadingdone", () => { if (P) ajuster(); });
+addEventListener("resize", () => { if (P) { ajuster(); ajusterNoms(); } }); if (document.fonts) document.fonts.addEventListener("loadingdone", () => { if (P) { ajuster(); ajusterNoms(); } });
 
 /* ================= 0. bienvenue ================= */
 function bienvenue() {
@@ -97,9 +101,9 @@ function voter() {
   const l = P.joueurs.map((c) => client(c, true)), compte = el("div", { class: "compte" });
   zScene.replaceChildren(oiseau.element, ...(q.duel ? [el("div", { class: "face" }, client(q.duel[0]), el("div", { class: "contre" }, "VS"), client(q.duel[1])), el("div", { class: "votants" + (n > 12 ? " serre" : "") }, l)] : [el("div", { class: "terrasse" + (n > 16 ? " n17" : n > 12 ? " n13" : n > 8 ? " n9" : n < 6 ? " n3" : "") }, l)]), compte);
   oiseau.dire(auHasard(q.duel ? ["Un seul des deux aura la palme.", "Restez amis, surtout."] : ["Chut… on vote en silence.", "On a le droit de voter pour soi. Ça, c’est du courage.", "Ne regardez pas tous la même personne !", "Votez, puis devinez votre propre score.", "J’en connais un ou une qui rougit déjà."]));
-  minuteur = salle.minuteur(n > 12 ? 40 : 30, { fin: () => { if (suite) suite(); } }); const fin = minuteur.fin; etape(depouiller); majClients();
+  minuteur = salle.minuteur(n > 12 ? 40 : 30, { fin: () => { if (!presents().length && !Object.keys(P.votes).length) voter(); else if (suite) suite(); } }) /* tout le monde a perdu le réseau : on repose la question */; const fin = minuteur.fin; etape(depouiller); majClients();
   const liste = salle.fiches(R.candidats(P)).map(({ cle, char, nom: x, couleur }) => ({ cle, char, nom: x, couleur }));
-  vues((c) => ({ type: "vote", cle: C, question: R.phrase(q), duel: !!q.duel, liste, moi: c, n: P.joueurs.length, vote: P.votes[c] ?? null, pari: P.paris[c] ?? null, montres: montres(), fin })); salle.son("lancer");
+  vues((c) => ({ type: "vote", cle: C, question: R.phrase(q), duel: !!q.duel, liste, moi: c, chef: (salle.chef() || {}).cle === c, reste: R.MAX_IDEES - P.stats[c].idees, n: P.joueurs.length, vote: P.votes[c] ?? null, pari: P.paris[c] ?? null, montres: montres(), fin })); salle.son("lancer");
 }
 function majClients() {
   if (!P || P.phase !== "voter") return; let ok = 0; zScene.querySelectorAll(".client[data-cle]").forEach((e) => { const j = J(e.dataset.cle), x = e.querySelector(".coche"); e.classList.toggle("absent", !j.connecte); if (!x) return; const f = R.aFini(P, j.cle); ok += f; e.classList.toggle("ok", f); x.textContent = f ? "✓" : j.connecte ? "…" : "⚡"; });
@@ -129,13 +133,13 @@ function depouiller() {
 const MOTS = { net: [(n) => "J’en étais sûre. " + n + ", ça se voyait depuis le large.", (n) => n + " ne dit rien. C’est un aveu.", (n) => "Applaudissements pour " + n + " !", (n) => "Même les mouettes votent " + n + "."], unanime: [(n) => "Tout le monde ! " + n + ", il va falloir assumer.", () => "Unanimité ! J’en ai renversé mon plateau."], egal: ["Égalité ! Partagez-vous le titre et l’addition.", "Impossible de choisir. Je vous comprends."], rien: ["Une voix chacun : vous êtes donc tous suspects.", "Aucune majorité ! C’est très diplomatique."], vide: ["Personne ? Je vous ressers un café.", "Silence total. Même la mer a fait plus de bruit."] };
 function vedette() {
   arreter(); phase("vedette"); const r = P.resultat, q = R.question(P); if (!r) return suivre(); const n = r.tops.length; ardoise();
-  const tetes = (l) => el("span", { class: "tetes" }, l.slice(0, 12).map((c) => portrait(J(c)))), bilan = [];
+  const tetes = (l) => el("span", { class: "tetes" }, l.slice(0, l.length > 7 ? 6 : 7).map((c) => portrait(J(c))), l.length > 7 ? el("b", { class: "reste" }, "+ " + (l.length - 6)) : null), bilan = [];
   if (n) bilan.push(el("div", { class: "bilan v-entree", style: { animationDelay: ".7s" } }, montres() ? tetes(r.majorite) : null, el("span", null, montres() ? (r.majorite.length > 1 ? "ont vu juste" : "a vu juste") : pluriel(r.majorite.length, "personne") + (r.majorite.length > 1 ? " ont voté" : " a voté") + " comme la majorité"), el("span", { class: "gain" }, "+" + (n > 1 ? R.POINTS.partage : R.POINTS.majorite + (r.unanime ? R.POINTS.unanime : 0)))));
   if (r.devins.length) bilan.push(el("div", { class: "bilan v-entree", style: { animationDelay: "1.2s" } }, tetes(r.devins), el("span", null, r.devins.length > 1 ? "ont deviné leur nombre de voix" : "a deviné son nombre de voix"), el("span", { class: "gain" }, "+" + R.POINTS.pari)));
   if (n) {
-    zScene.replaceChildren(el("div", { class: "vedette" }, el("div", { class: "rayons" }), el("div", { class: "elus" + (n > 4 ? " x9" : n > 2 ? " x4" : n > 1 ? " x2" : "") }, r.tops.map((c) => portrait(J(c), "v-saute"))), el("div", { class: "dit" }, el("h3", { class: "v-entree" + (noms(r.tops).length > 14 ? " long" : "") }, noms(r.tops)), el("div", { class: "voix v-entree" }, (r.unanime ? "Unanimité ! " : "") + pluriel(r.max, "voix", "voix") + (n > 1 ? " partout" : " sur " + r.total)), n === 1 ? el("div", { class: "ruban" }, q.titre) : el("div", { class: "ruban" }, "Égalité parfaite"), ...bilan)));
+    zScene.replaceChildren(el("div", { class: "vedette" }, el("div", { class: "rayons" }), el("div", { class: "elus" + (n > 4 ? " x9" : n > 2 ? " x4" : n > 1 ? " x2" : "") }, r.tops.map((c) => (n > 3 ? client(c) : portrait(J(c), "v-saute")))), el("div", { class: "dit" }, el("h3", { class: "v-entree" + (n > 3 || noms(r.tops).length > 14 ? " long" : "") }, n > 3 ? n + " ex æquo !" : noms(r.tops)), el("div", { class: "voix v-entree" }, (r.unanime ? "Unanimité ! " : "") + pluriel(r.max, "voix", "voix") + (n > 1 ? " partout" : " sur " + r.total)), n === 1 ? el("div", { class: "ruban" }, q.titre) : el("div", { class: "ruban" }, "Égalité parfaite"), ...bilan)));
   } else { zScene.replaceChildren(oiseau.element, el("div", { class: "annonce" }, el("div", { class: "icone" }, r.total ? "🤷" : "🦀"), el("h3", null, r.total ? "Aucune majorité !" : "Personne n’a voté"), el("p", null, r.total ? "Une voix chacun, pas de point pour le vote." : "On passe à la suite."), ...bilan)); }
-  if (!n) oiseau.dire(auHasard(r.total ? MOTS.rien : MOTS.vide), "choc"); else zScene.querySelector(".dit").append(el("div", { class: "bulle parole v-entree", style: { animationDelay: "1.7s" } }, n > 1 ? auHasard(MOTS.egal) : auHasard(r.unanime ? MOTS.unanime : MOTS.net)(nom(r.tops[0])))), salle.son("surprise");
+  if (!n) oiseau.dire(auHasard(r.total ? MOTS.rien : MOTS.vide), "choc"); else zScene.querySelector(".dit").append(el("div", { class: "bulle parole v-entree", style: { animationDelay: "1.7s" } }, n > 1 ? auHasard(MOTS.egal) : auHasard(r.unanime ? MOTS.unanime : MOTS.net)(nom(r.tops[0])))), salle.son("surprise"); ajusterNoms();
   vues((c) => { const g = r.gains[c] || 0, d = [r.majorite.includes(c) ? "Tu as voté comme la majorité." : P.votes[c] !== undefined && n ? "Pas comme la majorité, cette fois." : "", q.duel ? "" : r.devins.includes(c) ? "Et tu avais deviné : " + pluriel(r.compte[c], "voix", "voix") + " pour toi !" : r.total ? "Tu as reçu " + pluriel(r.compte[c], "voix", "voix") + "." : ""].filter(Boolean).join(" ");
     return n === 1 && r.tops[0] === c ? regarde("🏅", q.titre, "C’est toi, avec " + pluriel(r.max, "voix", "voix") + " !" + (g ? " +" + g + " points." : ""), "bien") : regarde(g ? "🎉" : "🌊", g ? "+" + g + " points" : "Rien cette fois", d, g ? "bien" : ""); });
   puis(n ? 7000 : 4500, suivre);
@@ -147,7 +151,8 @@ function avancer() { R.suivante(P); annonce(); }
 function scores() {
   arreter(); phase("scores"); zArdoise.classList.add("cachee"); const l = R.classement(P), rg = (c) => R.rang(P, c), col = l.length > 7 ? 2 : 1;
   zScene.replaceChildren(el("div", { class: "grand-titre v-entree", style: { top: "calc(var(--u) * -13.6)" } }, "L’ardoise des scores"), oiseau.element, el("div", { class: "tableau", style: { "--lignes": Math.ceil(l.length / col) } }, l.map((c, i) => el("div", { class: "rangee v-entree" + (rg(c) === 1 && P.scores[c] ? " premier" : ""), style: { animationDelay: i * 0.05 + "s" } }, el("b", null, rg(c) + "."), portrait(J(c)), el("span", { class: "qui" }, nom(c)), el("span", null, P.scores[c].toLocaleString("fr-FR"))))));
-  oiseau.dire(auHasard([(n) => "En tête : " + n + ". Quel flair !", (n) => n + " connaît bien son monde.", (n) => "Tout peut encore changer, " + n + " le sait très bien."])(nom(l[0])), "rit"); vues((c) => regarde(rg(c) === 1 && P.scores[c] ? "👑" : "☕", rg(c) + (rg(c) === 1 ? "er" : "e") + " avec " + pluriel(P.scores[c], "point"), "Encore " + pluriel(P.manches.length - P.i - 1, "question") + ".")); salle.son("vague"); puis(6000, avancer);
+  const premiers = l.filter((c) => rg(c) === 1);
+  oiseau.dire(!P.scores[l[0]] ? "Zéro partout ! Il va falloir mieux vous connaître." : premiers.length > 1 ? premiers.length + " ex æquo en tête ! Je sens la photo d’arrivée." : auHasard([(n) => "En tête : " + n + ". Quel flair !", (n) => n + " connaît bien son monde.", (n) => "Tout peut encore changer, " + n + " le sait très bien."])(nom(l[0])), "rit"); vues((c) => regarde(rg(c) === 1 && P.scores[c] ? "👑" : "☕", rg(c) + (rg(c) === 1 ? "er" : "e") + " avec " + pluriel(P.scores[c], "point"), "Encore " + pluriel(P.manches.length - P.i - 1, "question") + ".")); salle.son("vague"); puis(6000, avancer);
 }
 
 /* ================= 6. titres de la soirée ================= */
@@ -159,7 +164,7 @@ function titres() {
   etape(fin); dans(900 + n * dt + 6500, suite);
 }
 function fin() {
-  arreter(); const p = P, T = p.titres || R.titres(p, { secret: !montres(), nom });
+  arreter(); const p = P; enAttente = p.idees; const T = p.titres || R.titres(p, { secret: !montres(), nom });
   salle.resultats({ titre: "Les plus probables !", texte: "Merci d’avoir voté, le café est offert par Ginette.", classement: R.classement(p).map((c) => ({ cle: c, points: p.scores[c], note: T[c].titre })) }); P = null; zone.hidden = true;
 }
 window.PROBABLE = { get P() { return P; }, get cle() { return cleTour(); }, passer: () => suite && suite(), recevoir: (c, m) => P && recevoir(J(c), { cle: cleTour(), ...m }), R }; // tests et captures

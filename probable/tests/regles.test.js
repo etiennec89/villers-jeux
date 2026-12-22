@@ -21,11 +21,12 @@ test("chaque question commence par un infinitif, sans ponctuation finale, et tie
 });
 test("élision", () => {
   assert.equal(R.de("arriver"), "d’arriver"); assert.equal(R.de("être"), "d’être"); assert.equal(R.de("hypnotiser"), "d’hypnotiser"); assert.equal(R.de("hésiter"), "d’hésiter"); assert.equal(R.de("hurler"), "de hurler"); assert.equal(R.de("danser"), "de danser");
+  assert.equal(R.de("halluciner"), "d’halluciner"); assert.equal(R.de("haleter"), "de haleter"); assert.equal(R.de("haranguer la mer"), "de haranguer la mer"); assert.equal(R.de("y aller à pied"), "d’y aller à pied"); assert.equal(R.de("yodler"), "de yodler");
   assert.equal(R.phrase({ texte: "danser", duel: null }), "Qui est le plus susceptible de danser ?"); assert.match(R.phrase({ texte: "oublier", duel: ["a", "b"] }), /^Qui des deux est le plus susceptible d’oublier/);
 });
 test("idées des joueurs : formes acceptées, longueur, vide, doublons, limite", () => {
   for (const t of ["Perdre son vélo ?", "de perdre son vélo", "Qui est le plus susceptible de perdre son vélo ?", "qui est la plus susceptible de  perdre   son vélo…"]) assert.equal(R.nettoyerIdee(t), "perdre son vélo");
-  assert.equal(R.nettoyerIdee("d'oublier l'heure"), "oublier l’heure"); assert.equal(R.nettoyerIdee("<b>rire</b>"), "<b>rire</b>"); assert.equal(R.nettoyerIdee("  ?? "), ""); assert.equal(R.nettoyerIdee(null), ""); assert.ok(Array.from(R.nettoyerIdee("é".repeat(400))).length <= R.MAX_IDEE);
+  assert.equal(R.nettoyerIdee("d'oublier l'heure"), "oublier l’heure"); assert.equal(R.nettoyerIdee("<b>rire</b>"), "<b>rire</b>"); assert.equal(R.nettoyerIdee("  ?? "), ""); assert.equal(R.nettoyerIdee(null), ""); assert.ok(Array.from(R.nettoyerIdee("é".repeat(400))).length <= R.MAX_IDEE); assert.equal(R.nettoyerIdee("ri" + "\u0336".repeat(30) + "re"), "ri\u0336\u0336re");
   const P = partie(); assert.equal(R.proposer(P, "a", "perdre son vélo"), "ok"); assert.equal(R.proposer(P, "b", "Perdre son velo !"), "deja"); assert.equal(R.proposer(P, "b", P.manches[2].texte), "deja"); assert.equal(R.proposer(P, "z", "marcher dehors"), "vide");
   for (let i = 1; i < R.MAX_IDEES; i++) assert.equal(R.proposer(P, "a", "idée numéro " + i), "ok"); assert.equal(R.proposer(P, "a", "encore une autre"), "trop");
 });
@@ -34,6 +35,15 @@ test("une idée passe à la question suivante, sans allonger la partie, chacun s
   R.suivante(P); assert.equal(R.ouvrirManche(P).texte, "manger la dune"); assert.equal(R.question(P).cat, "maison"); assert.equal(R.ouvrirManche(P).texte, "manger la dune"); // reprise de la télé : la même
   R.suivante(P); assert.equal(R.ouvrirManche(P).texte, "chasser le brouillard"); R.suivante(P); assert.equal(R.ouvrirManche(P).texte, "peindre la mer"); assert.equal(P.manches.length, 5);
   assert.equal(new Set(P.manches.map((m) => m.titre)).size, 5);
+});
+test("idées restantes : gardées pour la partie suivante, seulement si leur auteur joue", () => {
+  const P = partie(); R.proposer(P, "a", "peindre la mer"); R.proposer(P, "b", "chasser le brouillard"); const Q = partie({}, 6, ["a", "c", "d"]); R.reporterIdees(Q, P.idees); assert.deepEqual(Q.idees, [{ par: "a", texte: "peindre la mer" }]); assert.equal(R.ouvrirManche(Q).texte, "peindre la mer"); R.reporterIdees(Q, undefined);
+});
+test("reprise : un joueur retiré de la salle n'est plus proposé, ni attendu, ni en duel", () => {
+  let P = partie(); votes(P, { a: "e", b: "c", e: "a" }); R.parier(P, "e", 1); R.garderJoueurs(P, ["a", "b", "c", "d"]); assert.deepEqual(P.votes, { b: "c" }); assert.deepEqual(P.paris, {}); assert.deepEqual(R.candidats(P), ["a", "b", "c", "d"]); assert.equal(R.classement(P).length, 4); assert.equal(Object.keys(R.titres(P)).length, 4);
+  P = partie({ duels: "toujours" }); const [x, y] = R.question(P).duel; votes(P, { [x]: y }); R.garderJoueurs(P, G.filter((c) => c !== x)); assert.equal(R.question(P).duel, null); assert.deepEqual(P.votes, {}); assert.ok(P.manches.every((m) => !m.duel || !m.duel.includes(x)));
+  P = partie(); votes(P, { a: "e", b: "e", c: "e" }); R.depouiller(P); R.garderJoueurs(P, ["a", "b", "c", "d"]); assert.equal(P.resultat, null); assert.equal(P.scores.a, 150);
+  P = partie(); votes(P, { a: "b", b: "b" }); R.depouiller(P); R.garderJoueurs(P, ["a", "b", "c", "d"]); assert.ok(P.resultat);
 });
 test("tirage : thème respecté, questions nouvelles d'abord, aucune répétition", () => {
   const vus = QUESTIONS.filter((q) => q.cat === "soiree").slice(0, 25).map((q) => q.id), P = partie({ theme: "soiree", vus }, 5);
