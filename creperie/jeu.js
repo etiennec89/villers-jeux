@@ -2,7 +2,7 @@
    Règles : regles.js ; cuisines : niveaux.js ; robots et conseils : bot.js ; dessin : rendu.js. Accès console et tests : window.CREPERIE.
    Captures et essais : ?bots=4 remplit la salle, &aller lance, &depart=4, &services=2, &mode=duel, &duree=30 (secondes par service),
    &saut=40 commence à la 40e seconde (tout le monde joué par les robots jusque-là), &robots laisse les robots tenir aussi les places humaines. */
-import { creerSalle, el, portrait, AMIS } from "../commun/partie.js";
+import { creerSalle, el, portrait, pluriel, AMIS } from "../commun/partie.js";
 import { creerEtat, entree as agir, avancer, creerDuel, avancerDuel, scoreDuel, seuils, etoiles, primes, contribution, agirPoste, crepeDe, cuite, brulee, DT, DUREE, INGREDIENTS } from "./regles.js";
 import { NIVEAUX, DUELS } from "./niveaux.js";
 import { creerBot, jouerBot, conseil } from "./bot.js";
@@ -28,7 +28,7 @@ const salle = creerSalle({
   sur: {
     lancer(joueurs, options) { ouvrir(joueurs, options); presenter(); },
     reprendre(joueurs, options, m) { ouvrir(joueurs, options, m); presenter(); },
-    message, entree(j, e) { if (!G) return; const cu = cuisineDe(j); if (G.phase === "service" && cu && !G.auto) agir(cu.e, j.cle, e); else if (e.a && (G.phase === "carte" || G.phase === "bilan")) message(j, G.phase === "carte" ? { t: "pret" } : { t: "vote", choix: "suite" }); },
+    message, entree(j, e) { if (!G) return; const cu = cuisineDe(j); if (G.phase === "service" && cu && !G.auto) agir(cu.e, j.cle, e); else if (e.a && (G.phase === "carte" || G.phase === "bilan")) message(j, G.phase === "carte" ? { t: "pret" } : { t: "vote", choix: "suite" }); else if (e.b && G.phase === "bilan") message(j, { t: "vote", choix: "refaire" }); },
     arrivee(j) { if (!G) return; relais(j); G.envoye.delete(j.cle); salle.annonce(j.nom + " est de retour en cuisine"); },
     depart(j) { if (!G) return; relais(j); if (cuisineDe(j)) salle.annonce(j.nom + " a perdu le réseau : un robot tient sa place"); if (G.phase === "carte") tousPrets(); if (G.phase === "bilan") tousVotes(); },
     retour: fermer
@@ -80,7 +80,7 @@ function dessinerCarte() {
 const pastille = (j) => el("div", { class: "c-pret" + (G.prets.has(j.cle) || machine(j) ? " oui" : "") }, portrait(j));
 function message(j, m) {
   if (!G || !cuisineDe(j)) return;
-  if (m.t === "pret" && G.phase === "carte" && !G.prets.has(j.cle)) { G.prets.add(j.cle); salle.son("arrivee", j.numero); dessinerCarte(); tousPrets(); }
+  if (m.t === "pret" && G.phase === "carte" && !G.prets.has(j.cle) && (m.cle === undefined || m.cle === "s" + G.numero)) { G.prets.add(j.cle); salle.son("arrivee", j.numero); dessinerCarte(); tousPrets(); }
   if (m.t === "vote" && G.phase === "bilan" && G.boutons && (m.choix === "suite" || m.choix === "refaire") && (m.cle === undefined || m.cle === "b" + G.numero)) { G.votes.set(j.cle, m.choix); salle.son("clic", j.numero); dessinerVotes(); tousVotes(); }
 }
 const humains = () => G.joueurs.filter((j) => !machine(j));
@@ -106,12 +106,12 @@ function telephones() { // libellés des deux boutons, conseil et contenu des ma
   G.cuisines.forEach((cu, q) => { for (const c of cu.e.chefs) {
     const j = salle.joueur(c.cle); if (!j || j.type !== "tel" || cu.robots.has(c.cle)) continue; const A = c.cibleA, h = c.main, e = cu.e, g = A && (A.genre === "poste" ? agirPoste(e, c, e.postes[A.id], false) : A.genre === "chef" ? "passer" : "prendre");
     const p = c.cibleB && e.postes[c.cibleB.id], w = p && (p.type === "billig" ? "rallumer" : p.type === "evier" ? "laver" : crepeDe(p.objet) ? "plier" : "couper"), t = G.guides[q] && G.guides[q].get(c.cle);
-    const v = { type: "stick", a: GESTES[g] || (h ? "Poser" : "Prendre"), b: w ? TRAVAUX[w] : h && h.t !== "assiette" && h.t !== "sales" ? "Lancer" : "Glisser", info: t ? t.texte : "" }, m = enMain(h), av = G.envoye.get(j.cle) || {}, s = JSON.stringify(v), k = m.join();
+    const v = { type: "stick", a: GESTES[g] || (h ? "Poser" : "Prendre"), b: w ? TRAVAUX[w] : h && h.t !== "assiette" && h.t !== "sales" ? "Lancer" : "Glisser", info: t ? t.texte : e.t < 20 && !h && c.travail < 0 && e.N.guide && G.options.aide !== "jamais" ? "La commande suivante arrive…" : "" }, m = enMain(h), av = G.envoye.get(j.cle) || {}, s = JSON.stringify(v), k = m.join();
     if (av.s !== s) salle.vue(j, v); if (av.k !== k) salle.envoyer(j, { t: "main", l: m }); G.envoye.set(j.cle, { s, k });
   } });
 }
 
-const POURQUOI = { assiette: "Il faut une assiette !", brulee: "Elle est brûlée !", plier: "Plie-la d'abord !", commande: "Personne n'a commandé ça", couper: "Coupe d'abord sur la planche", gout: "Pas sur cette crêpe", cuit: "Ça cuit…", occupe: "C'est déjà pris" };
+const POURQUOI = { assiette: "Il faut une assiette !", brulee: "Elle est brûlée !", plier: "Plie-la d'abord !", commande: "Personne n'a commandé ça", couper: "Coupe d'abord sur la planche", gout: "Pas sur cette crêpe", cuit: "Ça cuit…", occupe: "C'est déjà pris", eteint: "Éteint ! Bouton bleu", pleines: "Mains pleines !", vaisselle: "Plus d'assiette propre !" };
 function mot(q, x, y, z, texte, classe = "") { const o = rendu.ecran(q, x, y, z); if (!o || zMots.childElementCount > 14) return; const m = el("div", { class: "c-mot " + classe, style: { left: o.x + "px", top: o.y + "px" } }, texte); zMots.append(m); setTimeout(() => m.remove(), 1500); }
 function evenements(cu, q, ev) {
   rendu.evenements(q, ev); sons.evenements(ev); const e = cu.e;
@@ -149,11 +149,11 @@ function majAth(tout) {
   });
 }
 
-/* les prénoms suivent les cuistots au début du service, le temps que chacun se repère */
-function prenoms(visible) {
-  if (!visible) { if (G.noms) { G.noms.forEach((n) => n.remove()); G.noms = null; } return; }
+/* les prénoms suivent les cuistots au début du service, le temps que chacun se repère ; ensuite, le prénom de celui qui reste immobile revient (« je suis où ? ») */
+function prenoms(debut) {
+  const jeu = debut || G.phase === "service"; if (!jeu) { if (G.noms) { G.noms.forEach((n) => n.remove()); G.noms = null; } return; }
   if (!G.noms) { G.noms = new Map(); G.cuisines.forEach((cu) => cu.infos.forEach((i) => { const n = el("div", { class: "c-nom", style: { "--c": i.couleur } }, i.nom); G.noms.set(i.cle, n); zAth.append(n); })); }
-  G.cuisines.forEach((cu, q) => cu.e.chefs.forEach((c) => { const o = rendu.ecran(q, c.x, 0, c.z + 0.35), n = G.noms.get(c.cle); if (o && n) n.style.transform = `translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px) translateX(-50%)`; }));
+  G.cuisines.forEach((cu, q) => cu.e.chefs.forEach((c) => { const o = rendu.ecran(q, c.x, 0, c.z + 0.35), n = G.noms.get(c.cle); if (!n) return; const vu = debut || (!cu.robots.has(c.cle) && c.travail < 0 && c.inactif > 2.5); if (n.hidden === vu) n.hidden = !vu; if (o && vu) n.style.transform = `translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px) translateX(-50%)`; }));
 }
 
 /* ================= la boucle ================= */
@@ -181,8 +181,8 @@ function bilan() {
   G.boutons = !G.duel; const dernier = G.k + 1 >= G.liste.length; salle.son(G.duel || et ? "bien" : "rate");
   const carte = (c) => { const j = salle.joueur(c.cle); return j ? el("div", { class: "c-qui" }, portrait(j), el("div", null, el("b", null, j.nom), el("span", null, P[c.cle].titre), el("small", null, P[c.cle].detail))) : null; };
   zPan.replaceChildren(el("div", { class: "c-carte bilan" }, el("div", { class: "num" }, entete() + " · " + N.nom),
-    G.duel ? el("div", { class: "face" }, [0, 1].map((q) => el("div", { class: "camp" + (G.resu.g === q ? " gagne" : ""), style: { background: EQUIPES[q].couleur } }, el("b", null, EQUIPES[q].nom), el("strong", null, String(G.resu.s[q])), el("span", null, G.cuisines[q].e.servies + " servies")))) : el("div", { class: "etoiles" }, [0, 1, 2].map((k) => el("div", { class: k < et ? "oui" : "", style: { animationDelay: 0.25 + k * 0.4 + "s" } }, img(k < et ? "etoile" : "etoileVide")))),
-    el("h1", { class: "v-titre" }, titre), G.duel ? null : el("p", { class: "chiffres" }, el("b", null, e.score + " points"), G.resu.record ? el("b", { class: "rec" }, "Nouveau record !") : null, el("span", null, e.servies + " crêpes servies"), el("span", null, e.meilleureSerie + " d'affilée"), e.ratees ? el("span", null, e.ratees + (e.ratees > 1 ? " clients perdus" : " client perdu")) : null, et < 3 ? el("span", null, "Encore " + (seuils(e.N, e.n)[et] - e.score) + " points pour une étoile de plus") : null),
+    G.duel ? el("div", { class: "face" }, [0, 1].map((q) => el("div", { class: "camp" + (G.resu.g === q ? " gagne" : ""), style: { background: EQUIPES[q].couleur } }, el("b", null, EQUIPES[q].nom), el("strong", null, String(G.resu.s[q])), el("span", null, pluriel(G.cuisines[q].e.servies, "crêpe servie", "crêpes servies"))))) : el("div", { class: "etoiles" }, [0, 1, 2].map((k) => el("div", { class: k < et ? "oui" : "", style: { animationDelay: 0.25 + k * 0.4 + "s" } }, img(k < et ? "etoile" : "etoileVide")))),
+    el("h1", { class: "v-titre" }, titre), G.duel ? null : el("p", { class: "chiffres" }, el("b", null, pluriel(e.score, "point")), G.resu.record ? el("b", { class: "rec" }, "Nouveau record !") : null, el("span", null, pluriel(e.servies, "crêpe servie", "crêpes servies")), e.meilleureSerie > 1 ? el("span", null, e.meilleureSerie + " d'affilée") : null, e.ratees ? el("span", null, pluriel(e.ratees, "client perdu", "clients perdus")) : null, et < 3 ? el("span", null, "Encore " + (seuils(e.N, e.n)[et] - e.score) + " points pour une étoile de plus") : null),
     el("div", { class: "c-quis" + (chefs.length > 4 ? " huit" : "") }, chefs.map(carte)), G.boutons ? el("div", { class: "votes", id: "c-votes" }) : null));
   if (G.minuteur) G.minuteur.arreter(); G.minuteur = salle.minuteur(G.duel ? 9 : 14, { fin: () => suite() }); if (!G.duel && et) [0, 1, 2].slice(0, et).forEach((k) => setTimeout(() => { if (G && G.phase === "bilan") salle.son("point", k * 4); }, 300 + k * 400));
   salle.vueTous((j) => (P[j.cle] ? { type: "bilan", cle: "b" + G.numero, etoiles: et, titre, prime: P[j.cle], boutons: G.boutons, dernier, choisi: G.votes.get(j.cle), fin: G.minuteur.fin } : { type: "attente", titre: "Ça chauffe !", texte: "Tu entres en cuisine à la prochaine partie.", icone: "🥞" })); if (G.boutons) dessinerVotes();

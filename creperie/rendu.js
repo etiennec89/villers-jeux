@@ -128,12 +128,13 @@ export function creerRendu(canvas) {
     for (const c in k.bandes) { const b = k.bandes[c], q = e.coupures[c], but = coupee(e, c) ? 1 : 0; b.y += (but - b.y) * (1 - Math.exp(-dt * 4.5)); const y = b.y; b.sol.position.y = b.eau ? -y * 0.75 : -y * 1.3; b.sol.visible = y < 0.97; if (b.eau) { const m = q.alerte ? 0.35 : 0; b.monte = lisse(b.monte || 0, Math.max(but, m), 1 - Math.exp(-dt * 2.5)); b.eau.position.y = -1.25 + b.monte * 1.1 + Math.sin(t * 2) * 0.02; b.eau.material.uniforms.t.value = t * 1.6; }
       const o = q.alerte ? (Math.sin(t * 9) > -0.2 ? 1 : 0.15) : coupee(e, c) ? 0 : 0.0; b.zs.forEach((z) => { z.material.opacity = o; z.visible = o > 0.01; }); }
     k.postes.forEach((u) => majPoste(e, u));
+    const vers = {}; if (guides) for (const [cle, g] of guides) (vers[g.x + "," + g.z] ||= []).push(cle); // deux flèches vers le même endroit se mettent côte à côte
     k.chefs.forEach((o, n) => {
       const c = e.chefs[n]; if (!c) return; const x = lisse(c.px, c.x, al), z = lisse(c.pz, c.z, al), vit = Math.hypot(c.vx, c.vz); o.c.g.position.set(x, 0, z); o.an.position.set(x, 0.03, z); const w = c.travail >= 0 ? travailDe(e.postes[c.travail]) : null;
       o.c.animer({ dx: c.dx, dz: c.dz, vit, main: c.main, travail: w && w.nom, geste: c.geste, tGeste: c.tGeste, emporte: c.emporte, gagne: scene === "gagne", salue: scene === "salue", dort: o.inf.dort }, dt);
       if (c.glisse > 0 && Math.random() < 0.6) grain(x + k.g.position.x, 0.08, z + k.g.position.z, { vx: h(0.5), vy: 0.5, vz: h(0.5), v: 0.35, a: 0.07, b: 0.02, c: "#fff6e0" });
       const a = o.inf.humain && !scene ? c.cibleB && c.travail < 0 ? c.cibleB : c.cibleA : null, but = a && (a.genre === "poste" ? e.postes[a.id] : a.genre === "sol" ? e.sols.find((s) => s.id === a.id) : e.chefs.find((s) => s.cle === a.id)); o.cible.visible = !!but; if (but) { const s = (a.genre === "poste" ? 1 : 0.75) * (1 + Math.sin(t * 7) * 0.03); o.cible.position.set(but.x, a.genre === "poste" ? HAUT + 0.03 : 0.04, but.z); o.cible.scale.set(s, 1, s); }
-      const g = !scene && guides && guides.get(c.cle); o.fleche.visible = !!g; if (g) { o.fleche.position.set(g.x, (g.genre === "sol" ? 0.3 : HAUT + 0.25) + Math.abs(Math.sin(t * 5)) * 0.25, g.z); }
+      const g = !scene && guides && guides.get(c.cle); o.fleche.visible = !!g; if (g) { const l = vers[g.x + "," + g.z]; o.fleche.position.set(g.x + (l.indexOf(c.cle) - (l.length - 1) / 2) * 0.62, (g.genre === "sol" ? 0.3 : HAUT + 0.25) + Math.abs(Math.sin(t * 5)) * 0.25, g.z); }
     });
     // au sol, en l'air
     const poser = (carte, l, f) => { const vus = new Set(); for (const s of l) { vus.add(s.id); let m = carte.get(s.id); if (!m) { m = new THREE.Mesh(geoObjet(s.objet), MAT); m.castShadow = true; k.g.add(m); carte.set(s.id, m); } f(m, s); } for (const [id, m] of carte) if (!vus.has(id)) { k.g.remove(m); carte.delete(id); } };

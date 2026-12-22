@@ -182,6 +182,7 @@ export function viser(e, c) { // la cible la plus évidente pour A et pour B : p
 }
 
 /* ---------- lancer ---------- */
+export const SOL_MAX = 24; // au-delà, la télé ramerait
 const lancable = (o) => !!o && (o.t === "ing" || o.t === "pate" || o.t === "crepe");
 export function viserLancer(e, c) { // aide à la visée : un copain aux mains vides, sinon un poste qui attend justement ça
   let mieux = null, n = 9;
@@ -198,7 +199,8 @@ function lancer(e, c) {
 function tomber(e, o, x, z) { // au sol, sur la case praticable la plus proche
   let mx = x, mz = z, md = 1e9; const c = caseDe(e, Math.floor(x), Math.floor(z));
   if (c !== ".") for (let j = 0; j < e.L; j++) for (let i = 0; i < e.W; i++) { if (caseDe(e, i, j) !== ".") continue; const nx = borne(x, i + 0.25, i + 0.75), nz = borne(z, j + 0.25, j + 0.75), d = Math.hypot(nx - x, nz - z); if (d < md) { md = d; mx = nx; mz = nz; } }
-  e.sols.push({ id: o.id, objet: o, x: mx, z: mz, t: e.t }); dire(e, COUPURE.includes(c) && coupee(e, c) ? "plouf" : "tombe", { x: mx, z: mz });
+  e.sols.push({ id: o.id, objet: o, x: mx, z: mz, t: e.t }); if (e.sols.length > SOL_MAX) e.sols.shift(); // jamais d'assiette au sol : seul le plus vieil ingrédient disparaît
+  dire(e, COUPURE.includes(c) && coupee(e, c) ? "plouf" : "tombe", { x: mx, z: mz });
 }
 function avancerVols(e, dt) {
   e.vols = e.vols.filter((v) => {
@@ -219,7 +221,8 @@ function deplacer(e, c, dt) {
   if (c.emporte > 0) { c.emporte -= dt; const k = 1 - Math.exp(-dt * 7); c.x += (c.rx - c.x) * k; c.z += (c.rz - c.z) * k; if (c.emporte <= 0) { c.x = c.rx; c.z = c.rz; } c.vx = c.vz = 0; return; }
   const l = Math.hypot(c.ex, c.ey), marche = l > 0.16; c.repos -= dt;
   let tx = marche ? c.ex * R.vitesse : 0, tz = marche ? c.ey * R.vitesse : 0;
-  if (marche) { const k = 1 - Math.exp(-dt * 16), nx = c.dx + (c.ex / l - c.dx) * k, nz = c.dz + (c.ey / l - c.dz) * k, m = Math.hypot(nx, nz); if (m > 0.05) { c.dx = nx / m; c.dz = nz / m; } else { c.dx = c.ex / l; c.dz = c.ey / l; } c.inactif = 0; } else c.inactif += dt;
+  if (marche) { const a = Math.atan2(c.dz, c.dx); let d = Math.atan2(c.ey, c.ex) - a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; const n = a + d * (1 - Math.exp(-dt * 16)); c.dx = Math.cos(n); c.dz = Math.sin(n); c.inactif = 0; } // on tourne par l'angle : un demi-tour exact (clavier) tourne aussi
+  else c.inactif += dt;
   if (c.glisse > 0) { c.glisse -= dt; tx = c.dx * R.glisse; tz = c.dz * R.glisse; c.vx = tx; c.vz = tz; } else { const k = 1 - Math.exp(-dt * 18); c.vx += (tx - c.vx) * k; c.vz += (tz - c.vz) * k; }
   let ax = c.vx, az = c.vz;
   if (e.vent.etat === "souffle") ax += (e.N.ventDir || 1) * 1.3; if (e.virage) ax += e.virage * 1.6;
@@ -303,7 +306,7 @@ function commandes(e, dt) {
   e.prochaine -= dt; if (e.prochaine > 0) return;
   if (e.commandes.filter((q) => !q.car).length >= maxCommandes(e.n)) { e.prochaine = 1; return; }
   if (!e.file.length) { e.file = recettes(e).map((_, k) => k); for (let k = e.file.length - 1; k > 0; k--) { const l = Math.floor(e.rnd() * (k + 1)); [e.file[k], e.file[l]] = [e.file[l], e.file[k]]; } } // chaque recette passe à son tour, dans le désordre
-  commander(e, recettes(e)[e.file.pop()], false); e.prochaine = e.demandees < 2 && e.n > 1 ? 2.5 : e.N.cadence / debit(e.n);
+  commander(e, recettes(e)[e.file.pop()], false); e.prochaine = e.n > 1 && e.demandees < Math.min(4, 1 + Math.ceil(e.n / 2)) ? 2.5 : e.N.cadence / debit(e.n);
 }
 
 /* ---------- un pas ---------- */
@@ -345,6 +348,9 @@ function pourquoiRien(e, c) { // un mot d'aide quand A ne fait rien
   const h = c.main, pres = e.postes.filter((p) => distPoste(c, p) <= R.portee).sort((a, b) => note(c, a.x, a.z, distPoste(c, a)) - note(c, b.x, b.z, distPoste(c, b)))[0]; if (!pres) return null;
   if (h && h.t === "ing" && INGREDIENTS[h.k].couper && !h.coupe && crepeDe(pres.objet)) return "couper";
   if (h && h.t === "ing" && crepeDe(pres.objet)) return "gout";
+  if (pres.type === "billig" && !pres.allume && (!h || pres.objet)) return "eteint";
+  if (h && (pres.type === "bac" || pres.type === "pate")) return "pleines";
+  if (!h && (pres.type === "pile" || pres.type === "evier")) return "vaisselle";
   if (!h && pres.type === "billig" && pres.objet && !cuite(pres.objet)) return "cuit";
   if (h && pres.objet) return "occupe";
   return null;
@@ -358,6 +364,7 @@ export function seuils(niveau, n) { // points pour 1, 2 et 3 étoiles : une part
 export const etoiles = (e) => seuils(e.N, e.n).filter((s) => e.score >= s).length;
 const PRIMES = [["servir", "Meilleur sourire au comptoir", "crêpe servie", "crêpes servies"], ["plier", "Reine ou roi du pliage", "pliage", "pliages"], ["laver", "Mains de bulles", "assiette lavée", "assiettes lavées"], ["garnir", "Main légère sur la garniture", "garniture", "garnitures"], ["pate", "Maître de la louche", "louche", "louches"],
   ["lancer", "Lanceur olympique", "lancer", "lancers"], ["chasser", "Terreur des mouettes", "mouette chassée", "mouettes chassées"], ["couper", "Fine lame", "découpe", "découpes"], ["rallumer", "Gardien de la flamme", "billig sauvé", "billigs sauvés"], ["rattraper", "Gants d'or", "rattrapage", "rattrapages"], ["passer", "Esprit d'équipe", "passage de main", "passages de main"]];
+const MORAL = [["Moral des troupes", "toujours de bonne humeur"], ["Goûteur en chef", "il faut bien vérifier"], ["Ambiance en salle", "les clients adorent"], ["Œil de la marée", "surveille l'horizon"], ["Repos du guerrier", "se réserve pour la suite"], ["Garde du tablier", "pas une tache"], ["Conseil avisé", "tout est dans le regard"], ["Porte-bonheur", "ça marche à chaque fois"]].map(([titre, detail]) => ({ titre, detail }));
 const POIDS = { servir: 3, plier: 2, laver: 2, garnir: 1.5, pate: 1.5, lancer: 1, chasser: 4, couper: 2, rallumer: 3, rattraper: 2, passer: 2 };
 export const contribution = (s) => Math.round(Object.entries(POIDS).reduce((t, [k, w]) => t + w * (s[k] || 0), 0));
 export function primes(liste) { // liste = [{ cle, stats }] ; un titre différent pour chacun, là où il a le plus compté par rapport aux autres
@@ -365,7 +372,7 @@ export function primes(liste) { // liste = [{ cle, stats }] ; un titre différen
   for (const c of liste) for (const [k] of PRIMES) if (c.stats[k]) couples.push([c.stats[k] / max[k] + c.stats[k] * POIDS[k] / 1000, c.cle, k]);
   couples.sort((a, b) => b[0] - a[0]);
   for (const [, cle, k] of couples) if (!out[cle] && !pris.has(k)) { pris.add(k); const P = PRIMES.find((p) => p[0] === k), n = liste.find((c) => c.cle === cle).stats[k]; out[cle] = { titre: P[1], detail: n + " " + (n > 1 ? P[3] : P[2]) }; }
-  for (const c of liste) if (!out[c.cle]) out[c.cle] = { titre: "Moral des troupes", detail: "toujours de bonne humeur" };
+  let m = 0; for (const c of liste) if (!out[c.cle]) out[c.cle] = MORAL[m++ % MORAL.length];
   return out;
 }
 

@@ -21,7 +21,7 @@ export const NIVEAUX = [
   },
   {
     id: "vent", nom: "Avis de coup de vent", lieu: "La terrasse face au large", decor: "digue", heure: "vent", ventDir: 1,
-    astuce: "Le vent éteint les billigs : mets-toi devant, ou rallume avec B",
+    astuce: "Le vent éteint les billigs : mets-toi devant, ou rallume avec le bouton bleu",
     ingredients: ["sucre", "citron", "chocolat"], recettes: [["sucre"], ["chocolat"], ["sucre", "citron"]], cadence: 24, patience: 72, repere: [280, 580, 970, 1260],
     vents: [28, 58, 88, 118],
     plan: [
