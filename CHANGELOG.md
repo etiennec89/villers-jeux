@@ -23,6 +23,8 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Les Jeux de la plage** : mêmes chances pour tous à 20 joueurs, reprise à l'épreuve suivante si la télé est rechargée. *(Aurel, 22/12)*
 - **Le Dico des menteurs** : faits corrigés, réponses vraies plus jamais comptées comme mensonges, dernières lettres gardées à la fin du temps, thèmes Oubliés et Proverbes. *(Aurel, 22/12)*
 - **Le Plus probable** : doubles appuis ignorés, égalités et prénoms longs lisibles, idées gardées d'une partie à l'autre. *(Aurel, 22/12)*
+- **Balade à Villers** : la caméra ne reste plus dans les maisons, plus de murs invisibles, halle du marché ouverte, noms lisibles à douze, chasses maison toujours faisables. *(Aurel, 22/12)*
+- **Boum** : personnages 3D conservés toute la soirée, robots plus vifs, équipes équilibrées, plus de manche nulle à la fin du chrono, podium complet même à 32, un appui trop rapide ne saute plus les résultats. *(Aurel, 22/12)*
 - **Podium** : au-delà de 21 joueurs, les derniers n'étaient pas affichés. *(Aurel, 22/12)*
 
 ### Technique

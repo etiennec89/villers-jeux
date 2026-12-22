@@ -25,7 +25,7 @@ Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **À cha
 | `index.html` | Menu d'accueil des jeux (tuiles, clavier) |
 | `kart/` | **Villers Kart** : `jeu.js` (écran télé, circuits, course), `manette.html` (téléphone), `pilots.js` (pilotes 3D), `galeries.js` (tunnels, salles), `rendu.js` (qualité, ombres), `fusion.js` (décor groupé, allégé de loin), `carrosserie.js` (karts), `objets.js` et `icones.js` (objets), `abords.js` (bords de piste), `formes.js` (formes communes), `music.js`, `persos/` (portraits .webp), `pilotes/` (modèles .glb), `vendor/` (Three.js r160) |
 | `atelier/` | **L'Atelier de Villers** : `index.html` (écran), `joueur.html` (téléphone), `persos/` (portraits plus petits) |
-| `boum/` | **Villers Boum !** (bomberman, contribution d'Aurel) : voir `REPRISE.md` et `boum/outils/` ; `npm test` (63 tests) |
+| `boum/` | **Villers Boum !** (bomberman, contribution d'Aurel) : voir `REPRISE.md` et `boum/outils/` ; `npm test` (66 tests) |
 | `bagarre/` | **La Bagarre des Cabines** : plateformes sur la digue, 2 à 8 joueurs |
 | `quiz/` | **Le Grand Quiz de la Digue** : 8 épreuves, 420 questions |
 | `probable/` | **Le Plus probable** : votes, paris, duels |
