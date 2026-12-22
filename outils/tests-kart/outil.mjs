@@ -28,7 +28,7 @@ const enTexte = (f, a) => (typeof f === "function" ? `(${f})(${a === undefined ?
 export async function ouvrir(opt = {}) {
   const srv = await serveur(), base = `http://127.0.0.1:${srv.port}/`;
   const P0 = await page("about:blank", { nom: "0", argsChrome: ["--autoplay-policy=no-user-gesture-required", "--mute-audio", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--disable-background-timer-throttling", ...(process.env.SANS_VSYNC ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : []), ...(opt.argsChrome || [])] });
-  const portC = P0.proc.spawnargs.find((x) => x.startsWith("--remote-debugging-port=")).split("=")[1];
+  const portC = P0.port;
   const onglets = [], erreurs = [];
   async function onglet(url, o = {}) {
     const t = await (await fetch(`http://127.0.0.1:${portC}/json/new?about:blank`, { method: "PUT" })).json();

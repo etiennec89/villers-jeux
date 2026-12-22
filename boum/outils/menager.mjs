@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"; import { join } from "node:path";
 /* Ménage l'ordinateur pendant les tests : on attend un peu de mémoire libre avant d'ouvrir un Chrome,
    et il tourne en priorité basse pour que la machine reste utilisable. */
 import { freemem, setPriority, constants } from "node:os";
@@ -7,3 +8,9 @@ export async function attendreMemoire(go = 3, maxMs = 45000) {
   if (freemem() < 1.2e9) throw new Error("Mémoire presque pleine : test non lancé pour ne pas bloquer l'ordinateur.");
 }
 export function basse(proc) { try { setPriority(proc.pid, constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* déjà fermé */ } return proc; }
+
+// Chrome choisit lui-même un port libre (--remote-debugging-port=0) et l'écrit dans son profil : deux tests en même temps ne se croisent jamais.
+export async function portChrome(profil, secondes = 30) {
+  for (let i = 0; i < secondes * 10; i++) { try { const p = +readFileSync(join(profil, "DevToolsActivePort"), "utf8").split("\n")[0]; if (p) return p; } catch { /* pas encore écrit */ } await new Promise((r) => setTimeout(r, 100)); }
+  throw new Error("Chrome n'a pas démarré en " + secondes + " s");
+}

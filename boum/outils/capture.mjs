@@ -2,15 +2,14 @@
 // node outils/capture.mjs <url> <secondes> <sortie.png> [expression JS] [largeur] [hauteur] [mobile]
 // ex. : node outils/capture.mjs "http://127.0.0.1:8765/boum/index.html?demo=20" 12 demo.png "VB.S.etat.bombes.length"
 // Chrome est cherché à l'emplacement Windows standard ; sinon, donner son chemin dans la variable CHROME.
-import { spawn } from "node:child_process"; import { attendreMemoire, basse } from "./menager.mjs";
+import { spawn } from "node:child_process"; import { attendreMemoire, basse, portChrome } from "./menager.mjs";
 import { writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os"; import { join } from "node:path";
 const [url, secs = "6", out = "shot.png", expr = "", W = "1600", H = "900", mobile = ""] = process.argv.slice(2);
-const port = 9300 + Math.floor(Math.random() * 500);
 const prof = mkdtempSync(join(tmpdir(), "vbcdp-"));
 await attendreMemoire();
-const ch = spawn(process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, ...(process.env.GPU ? ["--ignore-gpu-blocklist", "--enable-gpu"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]), "--autoplay-policy=no-user-gesture-required", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
-basse(ch);
+const ch = spawn(process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, ...(process.env.GPU ? ["--ignore-gpu-blocklist", "--enable-gpu"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]), "--autoplay-policy=no-user-gesture-required", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
+basse(ch); const port = await portChrome(prof);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let ver; for (let i = 0; i < 50; i++) { try { ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); break; } catch { await wait(200); } }
 const tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
