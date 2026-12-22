@@ -6,7 +6,9 @@
                            pour que visibles() cache ce qui est loin. Les modèles pas encore chargés sont simplement laissés de côté.
 
    Ajouter un circuit : une entrée dans THEMES. suites = petites scènes d'environ 60 m tirées à tour de rôle, chacune une liste
-   [objet, écart avec la rambarde, espace jusqu'au suivant, échelle] ; grands = objets de l'arrière-plan. */
+   [objet, écart avec la rambarde, espace jusqu'au suivant, échelle] ; grands = objets de l'arrière-plan ;
+   monuments = [modèle, position (0 à 1 dans le tour), côté, écart, échelle], posés en premier ; parties = [jusqu'où (0 à 1), à gauche, à droite]
+   quand le paysage change en route (chaque côté : { suites, grands, pasG, ecG }). */
 import * as THREE from "./vendor/three.module.min.js";
 import { charger, infos } from "../commun/modeles/catalogue.js";
 import { assembler, trier } from "./fusion.js";
@@ -47,9 +49,9 @@ const FAITS = {
 };
 /* ---------- une ambiance par circuit ---------- */
 const THEMES = {
-  plage: { suites: [[["cabine_bleue", 1.6, 3.3], ["cabine_jaune", 1.6, 3.3], ["cabine_rose", 1.6, 3.3], ["cabine_verte", 1.6, 3.3], ["cabine_rouge", 1.6, 5]], [["parasol", 1.8, 2.4, 1.2], ["transat", 1.2, 2, 1.5], ["parasol_bleu", 1.9, 3.2, 1.2], ["serviette_corail", 1.4, 2.6, 1.3], ["parasol_jaune", 1.8, 2.4, 1.2], ["transat_bleu", 1.2, 3.4, 1.5]], [["bouee_sauvetage", 0.8, 5, 1.3], ["planche_voile", 1.4, 4.2, 1.2], ["optimist", 1.8, 4.4, 1.4], ["barque", 2, 5]], [["fanions", 1.2, 8.6], ["marchand_glaces", 1.8, 6], ["chateau_sable", 1.8, 5, 1.3], ["tamaris", 2.2, 5, 1.2]]],
+  plage: { monuments: [["manege", 0.04, -1, 8, 1.6], ["phare", 0.18, -1, 9, 1.5], ["belvedere_meridien", 0.46, -1, 8, 1.3]], suites: [[["cabine_bleue", 1.6, 3.3], ["cabine_jaune", 1.6, 3.3], ["cabine_rose", 1.6, 3.3], ["cabine_verte", 1.6, 3.3], ["cabine_rouge", 1.6, 5]], [["parasol", 1.8, 2.4, 1.2], ["transat", 1.2, 2, 1.5], ["parasol_bleu", 1.9, 3.2, 1.2], ["serviette_corail", 1.4, 2.6, 1.3], ["parasol_jaune", 1.8, 2.4, 1.2], ["transat_bleu", 1.2, 3.4, 1.5]], [["bouee_sauvetage", 0.8, 5, 1.3], ["planche_voile", 1.4, 4.2, 1.2], ["optimist", 1.8, 4.4, 1.4], ["barque", 2, 5]], [["fanions", 1.2, 8.6], ["marchand_glaces", 1.8, 6], ["chateau_sable", 1.8, 5, 1.3], ["tamaris", 2.2, 5, 1.2]]],
     grands: ["villa_colombages", "maison_plage", "villa_tourelle", "tamaris", "villa_chalet", "kiosque", "arbre_pin", "villa_loggia"], guirlandes: ["#ffffff", "#17a9bf", "#ff6b4a", "#ffcf3d"] },
-  falaises: { suites: [[["rochers", 1.6, 5], ["haie", 1.1, 2.2, 1.2], ["haie", 1.1, 2.2, 1.2], ["ammonite", 1.8, 6, 1.1]], [["vache", 3, 7], ["buisson_fleuri", 1.4, 3.6, 1.3], ["lice", 1, 4.1], ["lice", 1, 5]], [["arbre_pin", 2.8, 6, 1.2], ["roseaux", 1.3, 3, 1.2], ["massif", 1.8, 4.4]]],
+  falaises: { monuments: [["dinosaure", 0.12, -1, 8, 1.3], ["belvedere_meridien", 0.55, 1, 8, 1.3]], suites: [[["rochers", 1.6, 5], ["haie", 1.1, 2.2, 1.2], ["haie", 1.1, 2.2, 1.2], ["ammonite", 1.8, 6, 1.1]], [["vache", 3, 7], ["buisson_fleuri", 1.4, 3.6, 1.3], ["lice", 1, 4.1], ["lice", 1, 5]], [["arbre_pin", 2.8, 6, 1.2], ["roseaux", 1.3, 3, 1.2], ["massif", 1.8, 4.4]]],
     grands: ["maison_chaumiere", "arbre_pin", "falaise_2", "arbre_rond", "vache", "maison_brique", "arbre_pin"], guirlandes: ["#ffffff", "#5f9a3c", "#ffcf3d"] },
   foret: { suites: [[["arbre_pommier", 2.6, 5.4, 1.4], ["pommes", 1.4, 4], ["buisson_fleuri", 1.4, 3.6, 1.3]], [["champignon", 1.6, 4.2, 1.2], ["haie", 1.1, 2.6, 1.2], ["champignon", 1.4, 3, 0.8], ["tonneau", 1, 3.6]], [["ballot", 1.4, 3], ["ballot", 1.4, 3.6], ["arbre_rond", 2.8, 6, 1.3], ["fanal", 0.8, 5]]],
     grands: ["arbre_rond", "arbre_pommier", "maison_chaumiere", "arbre_pin", "arbre_rond", "champignon", "saule"], ge: { champignon: 3 }, guirlandes: ["#e8743b", "#ffcf3d", "#7ac04f", "#ffffff"] },
@@ -61,7 +63,7 @@ const THEMES = {
     grands: ["cafe", "librairie", "boulangerie", "villa_beffroi", "fleuriste", "creperie", "villa_clocheton"], pasG: 21, guirlandes: ["#ff4fa3@", "#7df3ff@", "#ffd97a@"] },
   volcan: { suites: [[["brasero", 1, 5.5], ["agave", 1.4, 3.4], ["orgue", 2, 5]], [["orgue", 2.2, 4, 1.2], ["agave", 1.4, 3, 1.2], ["fumerolle", 2, 6]], [["agave", 1.5, 3], ["agave", 1.3, 3, 0.7], ["brasero", 1, 5], ["rocher_noir", 2, 5]]], grands: ["orgue", "fumerolle", "agave", "orgue"], ge: { orgue: 1.9, fumerolle: 2.4, agave: 2.2 }, guirlandes: ["#ff7a1f@", "#ffc65c@"] },
   celeste: { suites: [[["lampion", 1.6, 9], ["cristal", 1.4, 7]], [["cristal", 1.6, 6, 1.3], ["lampion", 1.8, 9]]], grands: [] },
-  haras: { suites: [[["lice", 0.9, 4.1], ["lice", 0.9, 4.1], ["lice", 0.9, 4.1], ["arbre_pommier", 2.8, 6, 1.4]], [["ballot", 1.4, 2.6], ["ballot", 1.4, 4], ["haie", 1.1, 2.4, 1.3], ["haie", 1.1, 4, 1.3]], [["massif", 1.8, 4], ["fanions", 1.2, 8.6], ["buisson_fleuri", 1.4, 4, 1.3]]],
+  haras: { monuments: [["marche_couvert", 0.03, 1, 9, 1.3]], suites: [[["lice", 0.9, 4.1], ["lice", 0.9, 4.1], ["lice", 0.9, 4.1], ["arbre_pommier", 2.8, 6, 1.4]], [["ballot", 1.4, 2.6], ["ballot", 1.4, 4], ["haie", 1.1, 2.4, 1.3], ["haie", 1.1, 4, 1.3]], [["massif", 1.8, 4], ["fanions", 1.2, 8.6], ["buisson_fleuri", 1.4, 4, 1.3]]],
     grands: ["maison_chaumiere", "arbre_rond", "arbre_pommier", "villa_colombages", "arbre_rond", "ballot", "villa_manoir"], ge: { ballot: 1.6, arbre_pommier: 1.5, arbre_rond: 1.4 }, guirlandes: ["#ffffff", "#2a7a3a", "#ffcf3d"] },
   port: { suites: [[["potelet", 0.7, 4, 1.3], ["filet", 1.4, 5], ["potelet", 0.7, 4, 1.3]], [["lampadaire", 1, 9], ["jardiniere", 0.9, 5, 1.3], ["tonneau", 1, 4]], [["bouee", 1.6, 6, 0.8], ["filet", 1.3, 4], ["fanions", 1.1, 9]]], grands: [], guirlandes: ["#ffffff", "#e63946", "#2f7fae"] },
   chateau: { suites: [[["banniere", 1.2, 6.5], ["haie", 1.1, 2.4, 1.3], ["haie", 1.1, 4, 1.3]], [["tonneau", 1, 2.2], ["tonneau", 1.1, 4], ["massif", 1.8, 4.4], ["banniere", 1.2, 6]], [["tente", 3.4, 8, 0.95], ["ballot", 1.4, 4], ["arbre_rond", 2.8, 6, 1.2]]],
@@ -69,6 +71,19 @@ const THEMES = {
   mont: { suites: [[["roseaux", 1.3, 2.6, 1.3], ["roseaux", 1.5, 3, 1.1], ["mouton", 2.4, 5.5], ["roseaux", 1.3, 4, 1.2]], [["barque", 2, 5.4], ["filet", 1.3, 4], ["bouee", 1.6, 5, 0.9]], [["potelet", 0.7, 3.4, 1.4], ["lampadaire", 1, 7], ["tamaris", 2.4, 5, 1.2]]],
     grands: ["maison_pecheur", "tamaris", "mouton", "maison_brique", "barque", "saule"], ge: { barque: 1.5, tamaris: 1.4 }, guirlandes: ["#2f6f9f", "#ffffff", "#ffcf3d"] }
 };
+/* Tour de Villers : le paysage suit la vraie ville (les monuments, eux, sont placés par villers.js) */
+{ const L = ["lampadaire", 1, 6, 1.15], J = ["jardiniere", 0.9, 3.6, 1.2], B = ["banc", 1, 4, 1.4], M = ["massif", 1.8, 4.6], P = ["potelet", 0.6, 2.4, 1.4], H = ["haie", 1.1, 2.4, 1.3], R = ["roseaux", 1.3, 2.7, 1.3], V = ["voiture_berline", 1.6, 5.6], C = ["voiture_cabriolet", 1.6, 5.6];
+  const cab = [["cabine_bleue", 2.6, 3.4], ["cabine_jaune", 2.6, 3.4], ["cabine_rose", 2.6, 3.4], ["cabine_verte", 2.6, 3.4], ["cabine_rouge", 2.6, 5.4]], sable = [["parasol", 1.8, 2.4, 1.2], ["transat", 1.2, 2, 1.5], ["parasol_bleu", 1.9, 3.2, 1.2], ["serviette_corail", 1.4, 2.6, 1.3], ["parasol_jaune", 1.8, 2.4, 1.2], ["transat_bleu", 1.2, 3.6, 1.5]], voiles = [["planche_voile", 1.4, 4.4, 1.2], ["optimist", 1.8, 4.6, 1.4], ["bouee_sauvetage", 0.8, 5, 1.3], ["chateau_sable", 1.8, 5, 1.3]];
+  const rue = ["boulangerie", "cafe", "librairie", "fleuriste", "poissonnerie", "creperie", "maison_brique"], villas = ["villa_colombages", "villa_tourelle", "villa_loggia", "villa_chalet", "villa_manoir", "villa_beffroi", "villa_clocheton"];
+  const ville = { suites: [[L, J, B, P, P, P], [V, J, L], [M, C, B, L]], grands: rue, pasG: 13, ecG: 4.5 }, campagne = { suites: [[H, H, ["arbre_pommier", 2.6, 5.4, 1.4]], [["lice", 1, 4.1], ["lice", 1, 4.1], ["vache", 3, 7]], [M, ["buisson_fleuri", 1.4, 4, 1.3], ["arbre_rond", 2.8, 6, 1.3]]], grands: ["maison_chaumiere", "arbre_rond", "saule", "maison_brique", "arbre_pommier", "arbre_pin"] };
+  const marais = { suites: [[R, R, ["rochers", 1.6, 5, 0.8], R], [R, ["mouton", 2.4, 5.5], R, R], [["barque", 2, 5.4], R, ["buisson_fleuri", 1.4, 4, 1.2]]], grands: ["saule", "roseaux", "arbre_rond", "saule", "mouton"], pasG: 20 }, plage = { suites: [sable, voiles, [...cab]], grands: [] };
+  THEMES.villers = { suites: [[L]], grands: [], guirlandes: ["#ffffff", "#17a9bf", "#ff8fb0", "#ffcf3d"], ge: { roseaux: 2, saule: 1.5, mouton: 1.3 },
+    aussi: ["eglise", "arche_fleurie", "voiture_fleurie", "mairie", "office_tourisme", "marche_couvert", "villa_durenne", "kiosque", "casino", "manege", "villa_castel", "belvedere_meridien", "paleospace", "dinosaure", "gare", "falaise_1", "falaise_2", "falaise_3"],
+    parties: [[0.118, ville, ville], [0.165, { ...ville, grands: villas, pasG: 17 }, { ...ville, grands: villas, pasG: 17 }],
+      [0.275, { suites: [[L, J, B, J], [["fanions", 1.2, 8.8], ["marchand_glaces", 1.8, 6], M], [V, C, L]], grands: ["creperie", ...villas], pasG: 16, ecG: 7 }, { suites: [cab, [L, B, ["panneau_direction", 1.2, 4.5, 1.2], B], cab, [["petanque", 2, 6], B, L]], grands: [] }],
+      [0.35, { suites: [cab, sable, [["tamaris", 2.2, 5, 1.2], ["tamaris", 2.4, 5, 1], ["fanions", 1.2, 8.6]]], grands: ["maison_plage", "tamaris", "villa_chalet", "maison_pecheur"], pasG: 18 }, plage],
+      [0.515, { suites: [[["rochers", 1.8, 5.5], ["ammonite", 1.8, 6, 1.1], ["rochers", 2, 6, 1.3]]], grands: [] }, { suites: [[["rochers", 1.6, 6], ["barque", 2, 6], ["bouee", 1.6, 6, 0.8]], voiles, [["rochers", 1.8, 6, 1.2], ["ammonite", 1.8, 7, 1.2]]], grands: [] }],
+      [0.76, marais, marais], [0.925, campagne, campagne], [1.01, ville, ville]] }; }
 const theme = (def) => THEMES[def.id] || (def.night ? THEMES.ville : def.sea ? THEMES.plage : THEMES.haras);
 
 /* ---------- pièces prêtes à fondre : positions, normales, couleurs, indices en tableaux simples ---------- */
@@ -86,7 +101,7 @@ function piece(id) {
   const lum = l.filter((x) => x[2] === LUM || x[2].endsWith("@")).map(([g, m, c]) => [g, m, c.replace("@", "")]); if (lum.length) mes.push([assembler(lum), id4, true]);
   const q = lire(mes); l.forEach((x) => x[0].dispose()); PRETS.set(id, q); return q;
 }
-const besoins = (def) => { const t = theme(def); return [...new Set(t.suites.flat().map((x) => x[0]).concat(t.grands))].filter((id) => !FAITS[id] && infos(id)); };
+const besoins = (def) => { const t = theme(def); return [...new Set([t, ...(t.parties || []).flatMap((q) => q.slice(1))].flatMap((q) => q.suites.flat().map((x) => x[0]).concat(q.grands)).concat(t.aussi || [], (t.monuments || []).map((q) => q[0])))].filter((id) => !FAITS[id] && infos(id)); };
 export function prechauffer(def) {
   return Promise.all(besoins(def).filter((id) => !PRETS.has(id)).map((id) => charger(id).then((o) => { const l = []; o.traverse((x) => { if (x.isMesh) l.push([x.geometry, x.matrixWorld, x.material.name === "lumiere"]); }); if (l.length) PRETS.set(id, lire(l)); }).catch(() => { /* on fera sans */ })));
 }
@@ -104,16 +119,19 @@ export function garnirAbords(T, def) {
   const CASE = 24, grille = new Map(), cle = (x, z) => Math.floor(x / CASE) * 9973 + Math.floor(z / CASE); for (let i = 0; i < n; i++) { const k = cle(T.px[i], T.pz[i]); if (!grille.has(k)) grille.set(k, []); grille.get(k).push(i); }
   const loinRoute = (x, z, r) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const i of grille.get(cle(x + a * CASE, z + b * CASE)) || []) if ((T.px[i] - x) ** 2 + (T.pz[i] - z) ** 2 < (T.HB[i] + r) ** 2) return false; return true; };
   const mouille = (x, z, m) => (T.waters || []).some((r) => { const al = (x - r.x) * r.ax + (z - r.z) * r.az, ac = (x - r.x) * -r.az + (z - r.z) * r.ax; return r.kind === "river" ? Math.abs(al) < r.w + 15 + m && Math.abs(ac) < r.len + 40 : Math.abs(al) < r.hl + 11 + m && Math.abs(ac) < r.hw + 11 + m; });
-  const pris = (T.placed || []).map((o) => [o.x, o.z, Math.hypot(o.w, o.d) / 2]), poses = [], libre = (x, z, r) => !pris.some(([a, b, q]) => (a - x) ** 2 + (b - z) ** 2 < (q + r) ** 2);
+  const pris = (T.placed || []).map((o) => [o.x, o.z, Math.hypot(o.w, o.d) / 2]).concat(T.reserves || []), poses = [], libre = (x, z, r) => !pris.some(([a, b, q]) => (a - x) ** 2 + (b - z) ** 2 < (q + r) ** 2);
   T.stands.forEach((q) => { for (const e of [-3, 3]) { const o = T.posAt(T.wrapS(q.s + e), q.d + q.side * 2.5, 0); pris.push([o.x, o.z, q.solo ? 1.6 : 4.6]); } });
-  const poser = (id, s, side, ecart, e, grand) => {
-    const q = piece(id); if (!q) return false; const s0 = T.wrapS(s), i = ix(Math.floor(s0 / P)); if (non[i]) return false; const r = q.r * e, f = T.frame(s0), hb = T.BARAt(s0, side), d = side * (hb + 0.7 + Math.max(ecart, r * (grand ? 1 : 0.85)));
-    const x = f.p.x + T.nx[i] * d, z = f.p.z + T.nz[i] * d; if (!loinRoute(x, z, r * 0.8 + 0.3) || mouille(x, z, r) || !libre(x, z, r * 0.8)) return false;
-    let y; if (!def.ground) y = f.p.y + f.R.y * d - 0.4; else { let lo = Infinity, hi = -Infinity; for (const [a, b] of [[0, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) { const h = T.terrainH(x + a * r, z + b * r); lo = Math.min(lo, h); hi = Math.max(hi, h); } if (hi - lo > (grand ? 2.6 : 1.1 + r * 0.3) || lo < f.p.y - 14) return false; y = lo - 0.06; }
-    const bal = id === "fanions" || id === "lice" || id === "haie" || q.r > 3 ? 0 : (hasard() - 0.5) * 0.7; pris.push([x, z, r * 0.8]); poses.push({ id, q, x, y, z, a: Math.atan2(-T.nx[i] * side, -T.nz[i] * side) + bal + (id === "vache" || id === "mouton" ? 1 + hasard() * 1.5 : 0), e, t: Math.floor(s0 / 45), grand: grand || r > 2.6 }); return true; };
-  // grands objets d'abord (ils prennent la meilleure place), puis la bordure rythmée
-  if (Th.grands.length) for (const side of [-1, 1]) { let k = side > 0 ? 3 : 0; for (let s = 12; s < T.LL - 12; s += (Th.pasG || 17) + hasard() * 8) { const id = Th.grands[k++ % Th.grands.length]; poser(id, s, side, 6.5 + hasard() * 4, ((Th.ge && Th.ge[id]) || (infos(id) && infos(id).h < 6 ? 1.35 : 1)) * (0.92 + hasard() * 0.16), true); } }
-  for (const side of [-1, 1]) for (let s = 4, u = side > 0 ? 1 : 0; s < T.LL - 6; u++) { const suite = Th.suites[u % Th.suites.length]; for (const fin = s + 48; s < fin && s < T.LL - 6;) for (const [id, ec, pas, e] of suite) { poser(id, s, side, ec, e || 1, false); s += pas * 1.12; if (s >= T.LL - 6) break; } }
+  const poser = (id, s, side, ecart, e, grand, force) => { // force : { tourne } pour un monument, posé même en pente ou près d'un autre
+    const q = piece(id); if (!q) return false; const s0 = T.wrapS(s), i = ix(Math.floor(s0 / P)); if (non[i] && !force) return false; const r = q.r * e, f = T.frame(s0), hb = T.BARAt(s0, side), d = side * (hb + 0.7 + Math.max(ecart, r * (grand ? 1 : 0.85)));
+    const x = f.p.x + T.nx[i] * d, z = f.p.z + T.nz[i] * d; if (!loinRoute(x, z, r * 0.8 + 0.3) || !force && (mouille(x, z, r) || !libre(x, z, r * 0.8))) return false;
+    let y; if (!def.ground) y = f.p.y + f.R.y * d - 0.4; else { let lo = Infinity, hi = -Infinity; for (const [a, b] of [[0, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) { const h = T.terrainH(x + a * r, z + b * r); lo = Math.min(lo, h); hi = Math.max(hi, h); } if (!force && (hi - lo > (grand === 2 ? 4.5 : grand ? 2.6 : 1.1 + r * 0.3) || lo < f.p.y - 14)) return false; y = (force || grand === 2 ? Math.max(lo, hi - 2.5) : lo) - 0.06; }
+    const bal = force ? force.tourne || 0 : id === "fanions" || id === "lice" || id === "haie" || q.r > 3 ? 0 : (hasard() - 0.5) * 0.7; pris.push([x, z, r * 0.8]); poses.push({ id, q, x, y, z, a: Math.atan2(-T.nx[i] * side, -T.nz[i] * side) + bal + (id === "vache" || id === "mouton" ? 1 + hasard() * 1.5 : 0), e, t: Math.floor(s0 / 45), grand: !!grand || r > 2.6 }); return true; }; // grand = 2 : monument, un peu plus de pente permise
+  // monuments, puis grands objets (ils prennent la meilleure place), puis la bordure rythmée
+  (Th.monuments || []).forEach(([id, u, side, ecart, e]) => { for (let k = 0; k < 60; k++) if (poser(id, u * T.LL + (k % 2 ? 3 : -3) * k, k < 40 ? side : -side, ecart, e || 1, 2)) return; }); // au plus près de l'endroit voulu, là où il y a la place
+  (T.monuments || []).forEach((o) => { if (o.s != null) { poser(o.id, o.s, o.side, o.ecart, o.e, true, o); return; } const q = piece(o.id); if (!q) return; pris.push([o.x, o.z, q.r * o.e * 0.8]); poses.push({ id: o.id, q, x: o.x, y: o.y, z: o.z, a: o.a, e: o.e, t: Math.floor((o.x + 900) / 45) * 100 + Math.floor((o.z + 900) / 45) + 5000, grand: true }); });
+  const lieu = (s, side) => { if (!Th.parties) return Th; const q = Th.parties.find((x) => s / T.LL < x[0]) || Th.parties[0]; return q[side < 0 ? 1 : 2]; };
+  if (Th.grands.length || Th.parties) for (const side of [-1, 1]) { let k = side > 0 ? 3 : 0; for (let s = 12, q = lieu(s, side); s < T.LL - 12; s += (q.pasG || 17) + hasard() * (q.ecG ? 3 : 8), q = lieu(s, side)) { const id = q.grands[k++ % q.grands.length]; if (!id) continue; poser(id, s, side, (q.ecG || 6.5) + hasard() * (q.ecG ? 1 : 4), ((Th.ge && Th.ge[id]) || (infos(id) && infos(id).h < 6 ? 1.35 : 1)) * (0.92 + hasard() * 0.16), true); } }
+  for (const side of [-1, 1]) for (let s = 4, u = side > 0 ? 1 : 0; s < T.LL - 6; u++) { const Q = lieu(s, side).suites, suite = Q[u % Q.length]; for (const fin = s + 48; s < fin && s < T.LL - 6;) for (const [id, ec, pas, e] of suite) { poser(id, s, side, ec, e || 1, false); s += pas * 1.12; if (s >= T.LL - 6) break; } }
   // fonte : un maillage « fin » (caché tôt) et un « grand » par tronçon, plus les parties allumées
   const bacs = new Map(), cou = [0, 0, 0]; let tri = 0;
   poses.forEach((o) => { for (const l of nuit ? [0, 1] : [0]) { if (l && !o.q.l.some((x) => x)) continue; const k = o.t + (o.grand ? "g" : "f") + l; if (!bacs.has(k)) bacs.set(k, { l, grand: o.grand, o: [] }); bacs.get(k).o.push(o); } });
@@ -137,5 +155,5 @@ export function garnirAbords(T, def) {
     function loinRouteSauf(x, z, i0) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of grille.get(cle(x + a * CASE, z + b * CASE)) || []) { const e = Math.abs(i - i0); if (e > 25 && n - e > 25 && (T.px[i] - x) ** 2 + (T.pz[i] - z) ** 2 < (T.HB[i] + 1.5) ** 2) return false; } return true; }
     if (id.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(po, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(co, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(no, 3)); geo.setIndex(id); const m = ajouter(geo, lum ? MATL : MAT, false); m.userData.guirlandes = true; m.castShadow = false; } }
   const modeles = {}; poses.forEach((o) => { (modeles[o.id] || (modeles[o.id] = [0, o.q.i.length / 3]))[0]++; }); // pour les mesures : combien de fois, combien de triangles
-  T.group.add(g); T.abords = { modeles, objets: poses.length, triangles: Math.round(tri), maillages: g.children.length }; return T.abords;
+  T.group.add(g); T.abords = { modeles, lieux: Object.fromEntries(poses.filter((o) => o.grand && o.q.r * o.e > 3).map((o) => [o.id, [o.x, o.y, o.z, o.a, o.q.r * o.e]])), objets: poses.length, triangles: Math.round(tri), maillages: g.children.length }; return T.abords;
 }

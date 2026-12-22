@@ -6,14 +6,14 @@ const { chromium } = require('./navigateur.js');
   p.on('pageerror', e => console.log('ERR', e.message));
   await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800); await p.evaluate(() => (window.VK_modeles ? VK_modeles().then(() => 1) : 1)); /* décor des abords chargé */ 
   await p.evaluate(() => { VK_want(1); VK_kb(); });
-  const list = (process.argv[2] || '0,1,2,3,4,5,6,7,8,9,10,11').split(',').map(Number);
+  const list = (process.argv[2] || '0,1,2,3,4,5,6,7,8,9,10,11,12').split(',').map(Number);
   for (const t of list) {
     const r = await p.evaluate((t) => {
       VK.track = t; VK_start(true); VK_sim(0.1); const T = VK.T, res = { id: T.def.id, pb: [] };
       const bad = (s) => { if (res.pb.length < 25) res.pb.push(s); };
       // --- objets de course : boîtes et pièces bien sur la chaussée
       T.boxes.forEach((q) => { if (Math.abs(q.d) > T.halfAt(q.s) - 0.5) bad('boîte hors route s=' + Math.round(q.s)); if (T.gapAt && T.gapAt(q.s)) bad('boîte au-dessus du vide s=' + Math.round(q.s)); });
-      (T.coins || []).forEach((q) => { if (q.s !== undefined && Math.abs(q.d) > T.halfAt(q.s) - 0.3) bad('pièce hors route s=' + Math.round(q.s)); if (q.s !== undefined && T.gapAt && T.gapAt(q.s)) bad('pièce au-dessus du vide s=' + Math.round(q.s)); });
+      (T.coins || []).forEach((q) => { if (q.s !== undefined && Math.abs(q.d) > T.halfAt(q.s) - 0.3 && !(T.plage && T.plage(q.s, q.d))) bad('pièce hors route s=' + Math.round(q.s)); if (q.s !== undefined && T.gapAt && T.gapAt(q.s)) bad('pièce au-dessus du vide s=' + Math.round(q.s)); });
       // --- décors du Port : sol, eau, route, chevauchements
       const P = T.placed || []; res.decors = P.length;
       const corners = (o) => { const c = Math.cos(o.ry), s = Math.sin(o.ry), out = []; for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) out.push([o.x + c * u * o.w / 2 + s * v * o.d / 2, o.z - s * u * o.w / 2 + c * v * o.d / 2]); return out; };

@@ -71,6 +71,6 @@ export async function kart(nav, o = {}) {
 }
 // répartit une liste sur n onglets, chacun à son rythme
 export async function enParallele(liste, n, faire) { const q = [...liste], res = new Map(); await Promise.all(Array.from({ length: Math.min(n, q.length) }, async (_, i) => { while (q.length) { const x = q.shift(); res.set(x, await faire(x, i)); } })); return liste.map((x) => res.get(x)); }
-export const pistes = (s) => (s ? String(s).split(",").map(Number) : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+export const pistes = (s) => (s ? String(s).split(",").map(Number) : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 // fin commune : bilan, code de sortie
 export async function bilan(nav, pb = [], t0) { await nav.fermer(); const l = pb.concat(nav.erreurs.map((e) => "erreur : " + e)); console.log(l.length ? "ÉCHEC\n - " + l.join("\n - ") : "OK", t0 ? "(" + ((Date.now() - t0) / 1000).toFixed(0) + " s)" : ""); process.exit(l.length ? 1 : 0); }

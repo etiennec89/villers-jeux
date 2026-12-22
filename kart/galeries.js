@@ -16,6 +16,7 @@ const shade = (hex, f) => { const c = new THREE.Color(hex); c.multiplyScalar(f);
 export const TUNNELS = {
   grotte: { name: "GROTTE DES DINOSAURES", wall: "#8a7a63", dark: "#5e5242", lamp: "#ffcf7a", deco: "os", sign: ["#5e3b1a", "#ffe0a3"] },
   roche: { name: "GROTTE AUX FOSSILES", wall: "#5f5a52", dark: "#3f3a34", lamp: "#ffd27a", deco: "fossiles", sign: ["#2b2b2b", "#f1f1f1"] },
+  vaches: { name: "SOUS LES VACHES NOIRES", wall: "#a89a86", dark: "#8d8272", lamp: "#ffd27a", deco: "fossiles", sign: ["#1d3557", "#fff6e4"] },
   racines: { name: "SOUS LES RACINES", wall: "#5a4330", dark: "#3a2a1c", lamp: "#9dff8a", deco: "racines", sign: ["#3a5a1c", "#f4ffd8"] },
   glace: { name: "GROTTE DE GLACE", wall: "#a8d8f0", dark: "#6fb0d8", lamp: "#e8fbff", deco: "glace", sign: ["#1d4f8a", "#ffffff"] },
   tombeau: { name: "TOMBEAU DU PHARAON", wall: "#c9a066", dark: "#9a7442", lamp: "#ffb347", deco: "hieroglyphes", sign: ["#5a3a10", "#ffd700"] },
@@ -57,7 +58,7 @@ function rockTex(key, c1, c2, kind) {
   });
 }
 function signTex(txt, bg, fg) {
-  return tex("sg" + txt, 768, 128, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = fg; g.font = "900 64px Arial Black, Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, w / 2, h / 2 + 3); });
+  return tex("sg" + txt, 768, 128, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = fg; g.font = "900 64px Arial Black, Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, w / 2, h / 2 + 3, w - 60); });
 }
 function windowTex(key, wall, trim, lit) {
   return tex("wn" + key, 128, 128, (g, w, h) => {
@@ -105,7 +106,7 @@ export function galeries(K) {
     const tube = shell(K, a, b, wid, Hh, kind === "metro", wall); tube.userData.tunnel = true; group.add(tube); out.camCols.push(tube);
     out.tunnels.push({ a: J(a), b: J(b), Hh });
     // la colline au-dessus du tunnel (maillage à part : le sol reste sous la route)
-    if (!def.fall) { const gm = L("#ffffff", { map: K.noiseTex ? K.noiseTex((def.ground || ["#6a8a4a"])[0], (def.ground || ["#6a8a4a", "#5a7a3a"])[1], [6, 30], 800) : null, color: def.ground ? "#ffffff" : "#6a6a6a", side: THREE.DoubleSide });
+    if (!def.fall) { const gm = L("#ffffff", { map: K.noiseTex ? K.noiseTex((def.colline || def.ground || ["#6a8a4a"])[0], (def.colline || def.ground || ["#6a8a4a", "#5a7a3a"])[1], [6, 30], 800) : null, color: def.ground ? "#ffffff" : "#6a6a6a", side: THREE.DoubleSide });
       const hill = shell(K, a + 1, b - 1, (j) => HB[j] + 26, Hh + 9, false, gm, 2, 0.35); group.add(hill); hill.userData.hill = true; }
     // lampes de part et d'autre, une sur cinq
     const lamps = [], flaques = [], glow = B(th.lamp); for (let i = a + 2; i <= b - 2; i += 5) [-1, 1].forEach((sd) => { const j = J(i), q = at(j, sd * (wid(j) * 0.8 - 0.7), 6.2), s = at(j, sd * (wid(j) - 4.5), 0.1); lamps.push({ x: q[0], y: q[1], z: q[2], sx: 0.7, sy: 0.9 }); flaques.push({ x: s[0], y: s[1], z: s[2], s: 7, j }); });
@@ -147,12 +148,13 @@ export function galeries(K) {
     const archM = L(shade(th.dark, 1.1), { side: THREE.DoubleSide });
     [a, b].forEach((i, e) => { const j = J(i), pts = []; for (let k = 0; k <= 16; k++) { const t = (k / 16) * Math.PI; pts.push(new THREE.Vector3(...at(j, Math.cos(t) * (wid(j) + 0.6), Math.sin(t) * (Hh + 0.6) + 0.1))); }
       group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 1.4, 8), archM));
-      const top = at(j, 0, Hh + 3.2), sg = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.7), new THREE.MeshBasicMaterial({ map: signTex(th.name, th.sign[0], th.sign[1]), side: THREE.DoubleSide }));
+      const top = at(J(i + (e ? 3 : -3)), 0, Hh + 4.2), sg = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.7), new THREE.MeshBasicMaterial({ map: signTex(th.name, th.sign[0], th.sign[1]) }));
       sg.position.set(...top); sg.rotation.y = ry(i) + (e ? Math.PI : 0) + Math.PI; group.add(sg);
       // façade : paroi rocheuse percée de l'arche (cache la colline qui monte derrière)
-      { const Wd = wid(j) + 0.6, FW = Wd + 16, FH = Hh + 12, sh = new THREE.Shape(); sh.moveTo(-FW, -2); sh.lineTo(FW, -2); sh.lineTo(FW * 0.85, FH); sh.lineTo(-FW * 0.85, FH); sh.lineTo(-FW, -2);
+      { const Wd = wid(j) + 0.6, FW = Wd + 16, FH = Hh + 12, sh = new THREE.Shape(); sh.moveTo(-FW, -2); sh.lineTo(FW, -2); for (let k = 0; k <= 10; k++) { const u = 1 - k / 5; sh.lineTo(FW * (0.85 + 0.05 * (k % 2)) * u, FH - 1.6 * Math.abs(u) + (k % 2 ? 1.5 : -0.4) * (0.5 + R() * 0.7)); } sh.lineTo(-FW, -2); // crête irrégulière
+       
         const hole = new THREE.Path(); hole.moveTo(Wd, -2); hole.lineTo(Wd, 0.1); for (let k = 1; k < 16; k++) { const t = (k / 16) * Math.PI; hole.lineTo(Math.cos(t) * Wd, Math.sin(t) * (Hh + 0.6) + 0.1); } hole.lineTo(-Wd, 0.1); hole.lineTo(-Wd, -2); hole.lineTo(Wd, -2); sh.holes.push(hole);
-        const fg = new THREE.ExtrudeGeometry(sh, { depth: 3, bevelEnabled: false, curveSegments: 4 }); fg.translate(0, 0, -1.5);
+        const fg = new THREE.ExtrudeGeometry(sh, { depth: 3, bevelEnabled: false, curveSegments: 4 }); fg.translate(0, 0, -1.5); { const uvf = fg.attributes.uv; for (let k = 0; k < uvf.count; k++) uvf.setXY(k, uvf.getX(k) / 13, uvf.getY(k) / 13); } // une image de roche pour 13 m
         const face = new THREE.Mesh(fg, L("#ffffff", { map: rockTex(th.name + "f", th.dark, shade(th.dark, 0.7), kind === "metro" ? "roche" : kind), side: THREE.DoubleSide }));
         const p0 = at(j, 0, 0), pr = at(j, 1, 0), pu = at(j, 0, 1), Rv = new THREE.Vector3(pr[0] - p0[0], pr[1] - p0[1], pr[2] - p0[2]).normalize(), Uv = new THREE.Vector3(pu[0] - p0[0], pu[1] - p0[1], pu[2] - p0[2]).normalize();
         const Tv = new THREE.Vector3().crossVectors(Rv, Uv).normalize(); face.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Rv, Uv, Tv)); face.position.set(...p0); group.add(face); out.camCols.push(face); }

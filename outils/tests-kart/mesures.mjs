@@ -1,13 +1,13 @@
 // Mesures du dynamisme sur des courses simulées (8 pilotes automatiques) : GPU=1 node mesures.mjs [pistes] [graines]
 // dépassements par minute, écart premier-dernier, temps passé seul (plus de 3 s de tout le monde), durée entre deux événements d'un pilote, durée des courses.
-// RACINE = autre copie du site, pour comparer avant et après. Le hasard est fixé (graine) : deux essais du même code donnent le même résultat.
+// RACINE = autre copie du site, pour comparer avant et après. Le hasard, le pilote et l’heure du décor sont fixés : le même code donne les mêmes courses (parfois une variante sur les premiers circuits de la liste).
 import { ouvrir, args, pistes, kart } from "./outil.mjs";
 const graines = +(args[1] || 2), t0 = Date.now(), nav = await ouvrir(), tv = await kart(nav), tot = [];
 for (const t of pistes(args[0])) for (let g = 1; g <= graines; g++) {
   const r = await tv.ev(([t, g]) => {
     let s = g * 7919 + t * 104729 + 1; const vrai = Math.random; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     try {
-      VK.gpRace = 0; VK.equipe = null; VK.track = t; VK_start(true); VK.slots[0].gone = true; VK_sim(0.1);
+      VK.gpRace = 0; VK.equipe = null; VK.track = t; VK.t = 0; Object.assign(VK.slots[0], { char: "astrid", cfg: { b: "classique", w: "standard", g: "delta" }, gone: false }); VK_start(true); VK.slots[0].gone = true; VK_sim(0.1);
       const K = VK.karts, pas = 0.1, seuls = K.map(() => 0), der = K.map(() => 0), ec = [], av = K.map((k) => ({ pl: k.place, b: 0, s: 0, it: null, a: false })); let dep = 0, n = 0, course = 0, tete = 0, lead = null; K.forEach((k) => { k.human = -1; });
       const parType = { depasse: 0, turbo: 0, choc: 0, objet: 0, saut: 0 };
       while (VK.phase === "race" && VK.raceT < 400 && !K.every((k) => k.finished)) { VK_sim(pas); const enc = K.filter((k) => !k.finished); course += enc.length * pas; if (K.some((k) => k.finished)) { if (enc.length === 0) break; continue; } n++;

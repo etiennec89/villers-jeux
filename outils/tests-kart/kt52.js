@@ -9,7 +9,7 @@ const { chromium } = require('./navigateur.js');
   await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800); await p.evaluate(() => (window.VK_modeles ? VK_modeles().then(() => 1) : 1)); /* décor des abords chargé */ 
   await p.evaluate(() => { window.VK_sansFusion = true; window.VK_autopilot = true; VK_want(1); VK_kb(); VK.slots[0].char = 'astrid'; VK.slots[0].cfg = { b: 'classique', w: 'standard', g: 'delta' }; }); // décor non regroupé : on retrouve chaque pièce par son nom
   await p.evaluate(DECOUPE);
-  const list = (process.argv[2] || '0,1,2,3,4,5,6,7,8,9,10,11').split(',').map(Number);
+  const list = (process.argv[2] || '0,1,2,3,4,5,6,7,8,9,10,11,12').split(',').map(Number);
   for (const t of list) {
     const r = await p.evaluate(([t, nj]) => {
       if (nj > 1) { VK_want(nj); for (let i = 1; i < nj; i++) VK.slots[i] = { pid: 'c' + i, kb: true, char: ['luc', 'judith', 'simon'][i - 1], step: 3, cfg: { b: 'bolide', w: 'standard', g: 'delta' }, input: {} }; } // vraies vues d'écran partagé

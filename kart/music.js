@@ -17,6 +17,7 @@
     port: { root: 60, scale: "mixo", bpm: 144, prog: [0, 6, 3, 0, 0, 6, 4, 4], seed: 223, lead: "triangle", bells: true },
     chateau: { root: 62, scale: "dorian", bpm: 138, prog: [0, 6, 5, 6, 0, 3, 6, 4], seed: 241, lead: "sawtooth" },
     mont: { root: 64, scale: "lydian", bpm: 146, prog: [0, 1, 4, 5, 0, 1, 3, 4], seed: 263, lead: "square", bells: true },
+    villers: { root: 67, scale: "major", bpm: 154, prog: [0, 3, 4, 5, 3, 0, 1, 4], seed: 307, lead: "square", bells: true },
     celeste: { root: 63, scale: "lydian", bpm: 148, prog: [0, 1, 4, 3, 0, 1, 5, 4], seed: 89, lead: "square", bells: true }
   };
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);

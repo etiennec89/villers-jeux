@@ -5,7 +5,7 @@ const { chromium } = require('./navigateur.js');
   p.on('pageerror', e => console.log('ERR', e.message));
   await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800);
   await p.evaluate(() => { VK_want(1); VK_kb(); });
-  const liste = process.argv[2] ? process.argv[2].split(',').map(Number) : [...Array(12).keys()];
+  const liste = process.argv[2] ? process.argv[2].split(',').map(Number) : [...Array(13).keys()];
   for (const t of liste) {
     await p.evaluate((t) => { VK.track = t; VK_start(); }, t);
     await p.waitForTimeout(300);

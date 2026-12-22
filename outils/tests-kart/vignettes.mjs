@@ -1,6 +1,6 @@
 // Refait les images du choix du circuit (kart/vignettes/) avec le rendu actuel : GPU=1 node vignettes.mjs [pistes]   (à relancer quand un circuit change)
 import { ouvrir, wait, args, pistes, SORTIE, RACINE } from "./outil.mjs"; import { copyFileSync } from "node:fs"; import { join } from "node:path";
-const VUE = { 7: [0.985, 45, 26, 22] }; // réglages par circuit : [fraction du tour, recul, côté, hauteur]
+const VUE = { 7: [0.985, 45, 26, 22], 12: [0.02, 34, 9, 17] }; // réglages par circuit : [fraction du tour, recul, côté, hauteur]
 Object.assign(VUE, JSON.parse(process.env.VUE || "{}"));
 const nav = await ouvrir(), tv = await nav.onglet("kart/index.html", { l: 560, h: 420 }); await tv.attendre(() => !!window.VK_kb); await tv.ev(() => VK_modeles().then(() => 1)); await tv.ev(() => { VK_want(1); VK_kb(); window.VK_autopilot = true; });
 for (const t of pistes(args[0])) {

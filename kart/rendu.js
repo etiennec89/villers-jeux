@@ -41,7 +41,7 @@ export function texBruit() {
 /* ---------- ambiance de chaque circuit ---------- */
 // horizon : [genre, couleur proche, couleur lointaine, hauteur] ; genres : 0 collines, 1 dunes, 2 ville, 3 mer et voiles, 4 montagnes
 const HORIZONS = { plage: [3, "#2f9fd0", "#8fd0ea", 0.05], falaises: [0, "#7f9c6a", "#aebfb4", 0.12], foret: [0, "#5e9d5a", "#a3cfa0", 0.13], neige: [4, "#8fb0dc", "#cfdff4", 0.24], desert: [1, "#d98a4a", "#f0bd80", 0.10], ville: [2, "#241f57", "#3a3180", 0.15],
-  volcan: [4, "#3a1418", "#6d2418", 0.20], celeste: [1, "#4a1f86", "#2c1260", 0.05], haras: [0, "#6fb05a", "#a9d3a6", 0.11], port: [3, "#2f9ec4", "#93cfe6", 0.05], chateau: [0, "#6a9c5c", "#a8c6b0", 0.12], mont: [3, "#7fa9b8", "#c3d3d2", 0.04] };
+  volcan: [4, "#3a1418", "#6d2418", 0.20], celeste: [1, "#4a1f86", "#2c1260", 0.05], haras: [0, "#6fb05a", "#a9d3a6", 0.11], port: [3, "#2f9ec4", "#93cfe6", 0.05], chateau: [0, "#6a9c5c", "#a8c6b0", 0.12], mont: [3, "#7fa9b8", "#c3d3d2", 0.04], villers: [3, "#35a2c6", "#9ad3e8", 0.05] };
 const JOUR = { dir: [0.55, 0.62, 0.42], soleil: "#fff1d6", force: 2.6, ciel: "#dcecff", sol: "#a9a58a", fond: 1.55, nuages: 0.55, coulNuages: "#ffffff", etoiles: 0 };
 const AMBIANCES = {
   plage: { dir: [0.6, 0.55, 0.3], soleil: "#fff0cf", force: 2.6, sol: "#d9c08a", nuages: 0.45 },
@@ -55,7 +55,8 @@ const AMBIANCES = {
   haras: { dir: [0.5, 0.6, 0.5], soleil: "#fff0d0", force: 2.5, sol: "#6c9a4c", nuages: 0.5 },
   port: { dir: [0.62, 0.5, 0.36], soleil: "#ffeccb", force: 2.4, ciel: "#d6efff", sol: "#d9bf98", fond: 1.2, nuages: 0.45 },
   chateau: { dir: [-0.55, 0.45, 0.45], soleil: "#ffe6bd", force: 2.5, sol: "#6f8a56", nuages: 0.6 },
-  mont: { dir: [0.66, 0.3, 0.3], soleil: "#ffdcae", force: 2.5, ciel: "#d8e2ec", sol: "#b7a784", nuages: 0.7, coulNuages: "#fff4e4" }
+  mont: { dir: [0.66, 0.3, 0.3], soleil: "#ffdcae", force: 2.5, ciel: "#d8e2ec", sol: "#b7a784", nuages: 0.7, coulNuages: "#fff4e4" },
+  villers: { dir: [0.42, 0.52, -0.5], soleil: "#ffeac6", force: 2.6, ciel: "#d8ecff", sol: "#d6c39a", nuages: 0.42 }
 };
 export const ambiance = (def) => Object.assign({}, JOUR, AMBIANCES[def.id]);
 export function eclairer(def, hemi, soleil) {
@@ -160,7 +161,7 @@ const alea = (gr) => { let s = gr; return () => { s = (s * 16807) % 2147483647; 
 function toile(w, h, dessin, rep) { const c = document.createElement("canvas"); c.width = w; c.height = h; dessin(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]); t.anisotropy = 8; return t; }
 // dessine x, et ses copies de l'autre côté du bord : la texture se raccorde
 const partout = (w, h, x, y, r, f) => { for (const dx of x < r ? [0, w] : x > w - r ? [0, -w] : [0]) for (const dy of y < r ? [0, h] : y > h - r ? [0, -h] : [0]) f(x + dx, y + dy); };
-export const GENRES = { plage: "sable", desert: "sable", mont: "sable", neige: "neige", volcan: "roche", ville: "beton" };
+export const GENRES = { plage: "sable", desert: "sable", mont: "sable", neige: "neige", volcan: "roche", ville: "beton", villers: "sable" };
 export function texSol(genre, c1, c2, rep) {
   const A = col(c1), B = col(c2), r = alea(77), rgb = (c, k = 1) => { const q = c.clone().convertLinearToSRGB(); return `rgb(${Math.min(255, q.r * 255 * k) | 0},${Math.min(255, q.g * 255 * k) | 0},${Math.min(255, q.b * 255 * k) | 0})`; }, mel = (t) => A.clone().lerp(B, t);
   return toile(512, 512, (g, w, h) => {
@@ -190,7 +191,8 @@ const PISTES = {
   volcan: { base: "#5b4550", motif: "basalte", rive: "#ff7a1f", axe: "#ffc65c", fleche: "#7a5661" },
   haras: { base: "#c9764f", motif: "terre", rive: "#fdf6e6", axe: "#fff4dc", fleche: "#dd926c" },
   chateau: { base: "#c9b596", motif: "paves", rive: "#b3293a", axe: "#fff3d6", fleche: "#dfcfb3" },
-  mont: { base: "#cdb58a", motif: "dalles", rive: "#2f6f9f", axe: "#fffaf0", fleche: "#e5d3ae" }
+  mont: { base: "#cdb58a", motif: "dalles", rive: "#2f6f9f", axe: "#fffaf0", fleche: "#e5d3ae" },
+  villers: { base: "#c9b9a4", motif: "paves", rive: "#17a9bf", axe: "#fffaf0", fleche: "#e6d9c4" }
 };
 export function texRoute(def) { // une longueur de texture = 28 m de piste
   const S = PISTES[def.id] || { base: def.road, motif: "bitume", rive: def.curb[0], axe: "#ffffff", fleche: "#ffffff" }, base = col(S.base).convertLinearToSRGB(), r = alea(def.id.length * 71 + 5);

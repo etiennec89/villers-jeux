@@ -1,4 +1,4 @@
-// Coût de rendu d'une image, appels de dessin et triangles à 1, 2 et 4 joueurs : GPU=1 SANS_VSYNC=1 node fluidite.mjs [pistes] [joueurs]
+// Coût de rendu d'une image, appels de dessin et triangles à 1, 2 et 4 joueurs : GPU=1 node fluidite.mjs [pistes] [joueurs]   (SANS_VSYNC=1 sature certaines cartes Intel : le contexte est perdu et tout tombe à 0)
 // Images en 1920×1080, qualité automatique bloquée. Hasard fixé (mêmes robots, même course), trois moments par course ; pour chacun, on garde
 // le dixième le plus rapide de 60 images, ce qui écarte le bruit des autres programmes. RACINE = autre copie du site, pour comparer.
 import { ouvrir, wait, args, pistes, kart } from "./outil.mjs";

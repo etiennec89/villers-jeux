@@ -38,6 +38,8 @@
       lead: ["trumpet", 0], lead2: ["french-horn", 0], bass: ["cello", "pulse"], comp: ["organ", "pad"] },
     mont: { bpm: 112, root: 64, mode: "dorian", meter: 3, swing: 0, prog: [0, 6, 5, 6, 0, 3, 6, 0], drums: "tom", kit: "acoustic-kit", rhythm: "waltz",
       lead: ["flute", 0], lead2: ["cello", -1], bass: ["contrabass", "root"], comp: ["organ", "pad"] },
+    villers: { bpm: 144, root: 67, mode: "major", meter: 4, swing: 0, prog: [0, 3, 4, 5, 3, 0, 1, 4], drums: "march", kit: "acoustic-kit", rhythm: "country",
+      lead: ["trumpet", 0], lead2: ["flute", 1], bass: ["contrabass", "boomchick"], comp: ["guitar-acoustic", "strum"] }, // la fanfare du village
     // L'Atelier
     atelier: { bpm: 92, root: 67, mode: "major", meter: 4, swing: 0, prog: [0, 4, 5, 3, 0, 4, 3, 4], drums: "none", kit: "acoustic-kit", rhythm: "dream",
       lead: ["piano", 0], lead2: ["harp", 1], bass: ["cello", "root"], comp: ["harp", "arp"], soft: 1 },

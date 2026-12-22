@@ -6,7 +6,7 @@ const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null;
 (async () => { const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 320, height: 200 } })).newPage(); p.on('pageerror', e => console.log('ERR', e.message));
   await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800); await p.evaluate(() => { VK_want(1); VK_kb(); });
-  for (let ti = 0; ti < 12; ti++) { if (only && !only.includes(ti)) continue;
+  for (let ti = 0; ti < 13; ti++) { if (only && !only.includes(ti)) continue;
     await p.evaluate((t) => { window.VK_lanes = [-0.9, -0.62, -0.32, -0.08, 0.08, 0.32, 0.62, 0.9]; VK.track = t; VK_start(); }, ti); await p.waitForTimeout(300);
     const r = await p.evaluate(() => { VK.slots[0].gone = true; window.VK_autopilot = true; VK.karts.forEach((k) => { k.item = null; k.noItems = true; });
       const T = VK.T, st = VK.karts.map((k) => ({ lane: VK_lanes[k.n % 8], stuck: 0, stuckAt: [], wall0: k.wallN || 0, fall0: k.fallN || 0, off: 0, hmax: 0, agMin: 99, agN: 0, nan: false, still: 0, fallAt: [], agAt: [] }));

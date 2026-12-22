@@ -291,6 +291,10 @@ addEventListener("pointerdown", () => Sound.init());
 
 /* ================= rendu 3D ================= */
 const renderer = new THREE.WebGLRenderer({ canvas: $("#gl"), antialias: true });
+// carte graphique perdue (veille, pilote saturé) : Three.js remet l'image tout seul ; en attendant, la course est en pause au lieu de continuer sur un écran blanc
+{ let panne = 0; const titre = $("#pause h2"), dire = (t) => { titre.textContent = t; }, fin = () => { clearTimeout(panne); panne = 0; dire("Pause"); };
+  renderer.domElement.addEventListener("webglcontextlost", () => { if (panne || G.loading || G.pause || !["intro", "count", "race"].includes(G.phase)) return; dire("L'image revient…"); pauser(true); panne = setTimeout(() => dire("L'image ne revient pas : rechargez la page"), 10000); });
+  renderer.domElement.addEventListener("webglcontextrestored", () => { if (panne) { fin(); setTimeout(() => pauser(false), 600); } }); }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const hemi = new THREE.HemisphereLight(0xffffff, 0x445533, 1.3); scene.add(hemi);
@@ -776,7 +780,8 @@ function stepKart(k, dt) {
   if (c.use) useItem(k, c.dir);
   heldVisual(k);
   const kHalf = T.halfAt(k.s), kE = T.EAt(k.s), kBAR = T.BARAt(k.s);
-  const off = Math.abs(k.d) > kHalf + T.CURB * 0.5; if (off && G.phase === "race") k.offT = (k.offT || 0) + dt;
+  const baie = T.plage ? T.plage(k.s, k.d) : 0; k.noye = baie === 2 && !k.air; // Tour de Villers : raccourci de la baie, découvert ou noyé selon la marée
+  const off = Math.abs(k.d) > kHalf + T.CURB * 0.5 && baie !== 1; if (off && G.phase === "race") k.offT = (k.offT || 0) + dt;
   const onIce = T.ice.some((z) => Math.abs(relS(z.s, k.s)) < z.r && Math.abs(z.d - k.d) < z.r);
   const cck = CCK[G.opt.cc] || 1;
   let max = MAXV * k.stat * cck * (1 + 0.007 * (k.coins || 0));
@@ -787,7 +792,7 @@ function stepKart(k, dt) {
   const slope = (k.T ? k.T.y : 0) * Math.cos(k.psi); k.slope = slope;
   // anti-gravité : la pente ne change plus la vitesse (looping, mur, spirale : on garde toujours la même allure)
   k.ag = !!(T.agAt && T.agAt(k.s));
-  if (off && k.boost <= 0 && k.star <= 0 && !k.air) max *= 0.5;
+  if (off && k.boost <= 0 && k.star <= 0 && !k.air) max *= k.noye ? 0.4 : 0.5;
   if (k.shrink > 0) max *= 0.72;
   if (k.giant > 0) max *= 1.06;
   if (k.star > 0) { max = Math.max(max, STARV); k.star -= dt; }
@@ -856,6 +861,7 @@ function stepKart(k, dt) {
     if (k.v > 10) { k.v *= 0.6; k.wallN = (k.wallN || 0) + 1; if (k.driftDir) k.wallDN = (k.wallDN || 0) + 1; if (window.VK_wl) VK_wl.push([Math.round(k.s), Math.round(k.v), +k.psi.toFixed(2), sg, k.driftDir, k.human]); if (k.human >= 0) { Sound.sfx("bump"); buzz(k, [40]); } k.secousse = Math.max(k.secousse || 0, 0.35); k.ecrV = (k.ecrV || 0) - 2.5; }
     if (Math.sign(k.psi) === sg) k.psi *= 0.6;
   }
+  if (T.plage && k.human >= 0) { const q = Math.floor((k.dist - T.baieS + 75) / T.LL); if (k.baieN != null && q > k.baieN && !k.finished && T.ouverte(2)) viewMsg(k, "MARÉE BASSE : COUPEZ À DROITE !", 2.2); k.baieN = q; }
   // tours / sections
   const lap = Math.floor(k.dist / T.secLen) + 1;
   if (!k.finished && lap > k.lapShown) {
@@ -900,7 +906,7 @@ function stepKart(k, dt) {
   // dos-d'âne : petit saut
   T.bumps.forEach((b) => { const a = relS(k.s, b.s); if (a >= 0 && a < 2.5 && !k.air && k.v > 14) { k.vh = 5 + k.v * 0.16; k.h += 0.3; k.air = true; if (k.human < 0 && Math.random() < 0.4) k.trick = 1; } });
   // accélérateurs
-  T.pads.forEach((p) => { if (Math.abs(relS(k.s, p.s)) < 3.4 && Math.abs(k.d - p.d) < 3.2 && k.h < 1) { if (k.boost < 0.8) { k.boost = 1.0; k.v = Math.max(k.v, 40); if (k.human >= 0) Sound.sfx("boost"); } } });
+  T.pads.forEach((p) => { if (Math.abs(relS(k.s, p.s)) < 3.4 && Math.abs(k.d - p.d) < 3.2 && k.h < 1 && !k.noye) { if (k.boost < 0.8) { k.boost = 1.0; k.v = Math.max(k.v, 40); if (k.human >= 0) Sound.sfx("boost"); } } });
   // boîtes
   T.boxes.forEach((b, i) => {
     if (b.alive && Math.abs(relS(k.s, b.s)) < 2.4 && Math.abs(k.d - b.d) < 2.4) {
@@ -1095,6 +1101,7 @@ function visual(k, dt) {
     [-1, 1].forEach((sd) => { const p = m.position.clone().addScaledVector(b.F, -1.4).addScaledVector(b.Z, 1.1 * sd).addScaledVector(b.U, 0.3); spark(p.x, p.y, p.z, c, (Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4, 0.28, pal ? 0.5 + pal * 0.12 : 0.3); if (pal) { spark(p.x, p.y + 0.1, p.z, c, 0, 0, 0, 0.09, 1.3 + pal * 0.45, 1, 0); if (Math.random() < 0.25 * pal) spark(p.x, p.y, p.z, "#ffffff", -b.F.x * 6 + (Math.random() - 0.5) * 7, 4 + Math.random() * 4, -b.F.z * 6 + (Math.random() - 0.5) * 7, 0.35, 0.32); } if (Math.random() < 0.3) fumee(p.x, p.y, p.z, "#d9dde4", b.F.x * k.v * 0.3, 1.2, b.F.z * k.v * 0.3, 0.55, 0.8); });
   }
   if (Math.abs(k.d) > G.T.EAt(k.s) && k.v > 8 && G.T.def.ground && Math.random() < 0.6) { const p = m.position.clone().addScaledVector(b.F, -1.6).addScaledVector(b.Z, Math.random() < 0.5 ? 1 : -1); fumee(p.x, p.y + 0.3, p.z, u.poussiere || (u.poussiere = "#" + new THREE.Color(G.T.def.ground[1]).lerp(new THREE.Color("#fff3dc"), 0.35).getHexString()), (Math.random() - 0.5) * 3, 1.6, (Math.random() - 0.5) * 3, 0.7, 1.1); }
+  if (k.noye && k.v > 4) for (let i = 0; i < 3; i++) { const p = m.position.clone().addScaledVector(b.F, 1.6 - Math.random() * 3).addScaledVector(b.Z, Math.random() < 0.5 ? 1.3 : -1.3); spark(p.x, p.y + 0.4, p.z, i % 2 ? "#ffffff" : "#bfeaf5", (Math.random() - 0.5) * 7 - b.F.x * 3, 5 + Math.random() * 5, (Math.random() - 0.5) * 7 - b.F.z * 3, 0.45, 0.8); } // gerbes d'eau
   if (k.slip > 0.35 && Math.random() < 0.7) { const p = m.position.clone().addScaledVector(b.F, 2.5 + Math.random() * 3).addScaledVector(b.Z, (Math.random() - 0.5) * 3).addScaledVector(b.U, 0.6 + Math.random() * 1.4); spark(p.x, p.y, p.z, "#ffffff", -b.F.x * 30, -b.F.y * 30, -b.F.z * 30, 0.18, 0.28); }
   if (k.star > 0 && Math.random() < 0.6) spark(k.x, k.y + 1.5, k.z, Math.random() < 0.6 ? "#ffe27a" : "#fff8dc", (Math.random() - 0.5) * 6, 3, (Math.random() - 0.5) * 6, 0.4, 0.5);
 }

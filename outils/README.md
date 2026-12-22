@@ -42,6 +42,8 @@ Astuce couleurs de cheveux : le script éclaircit la couleur (×1,3). Pour un bl
 - Tests complets : `kt52` caméra, `kt58` incohérences, `kt80` balayage géométrique, `kt81` pilotes par voie, `kt2` courses, `kt65` tenue/volume, `kshot` captures (`AER=1` vue aérienne), `kperf` coût d'une image.
 - `moments.mjs 0:1:course,9:1:derapage` : captures de moments choisis (circuit:joueurs:moment).
 - `mesures.mjs` : dépassements, écarts et durée des courses, au hasard fixé. `fluidite.mjs` : temps d'une image à 1, 2 et 4 joueurs.
+- `vues.mjs` : captures d'endroits choisis d'un circuit. `raccourci.mjs` : temps gagné par le raccourci de la baie, et annonce de la marée toujours juste.
+- Sur un PC à deux cartes graphiques, ne pas lancer `fluidite.mjs` avec `SANS_VSYNC=1` : Chrome peut perdre la carte graphique.
 - `outil.mjs` et `navigateur.js` : la partie commune aux tests.
 
 ## `maquettes/`
