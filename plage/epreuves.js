@@ -28,11 +28,12 @@ function courir(f, e, v, plonge) {
   }
   f.x += f.vx * DT; f.z += f.vz * DT; const s = hypot(f.vx, f.vz); f.m = f.ko > 0 ? 0 : min(1, s / v); f.ph += s * DT * 2.5;
 }
-/* corps qui ne se traversent pas ; un plongeon qui touche quelqu'un le pousse */
+/* corps qui ne se traversent pas ; un plongeon qui touche quelqu'un le pousse.
+   L'ordre des paires tourne à chaque pas : dans une foule serrée, le premier traité est toujours éjecté, et les téléphones passent avant les robots. */
 function ecarter(E, actif, force) {
-  const F = E.F;
-  for (let i = 0; i < E.n; i++) for (let j = i + 1; j < E.n; j++) {
-    const a = F[i], b = F[j]; if (!actif(a) || !actif(b)) continue;
+  const F = E.F, n = E.n, d0 = (E.tic = (E.tic || 0) + 1) % n;
+  for (let u = 0; u < n; u++) for (let v = u + 1; v < n; v++) {
+    const i = (d0 + u) % n, j = (d0 + v) % n, a = F[i], b = F[j]; if (!actif(a) || !actif(b)) continue;
     let dx = b.x - a.x, dz = b.z - a.z, d = hypot(dx, dz); if (d >= R * 2) continue; if (d < 1e-4) { dx = 0.01 * (i - j); dz = 0.01; d = hypot(dx, dz); }
     dx /= d; dz /= d; const p = (R * 2 - d) / 2; a.x -= dx * p; a.z -= dz * p; b.x += dx * p; b.z += dz * p;
     if (!force) continue;
@@ -187,8 +188,9 @@ const chars = {
   creer(E) {
     const k = 0.92 + E.n * 0.012; E.X = 19 * k; E.Z = 10.6 * k; E.vent0 = alea(E) * PI * 2; E.vent = E.vent0;
     E.bouees = [[-14, 6.2], [-14.5, -5.4], [-2, -7.2], [2.5, 0.4], [14, -6.4], [14, 6]].map(([x, z]) => ({ x: (x + entre(E, -1.2, 1.2)) * k, z: (z + entre(E, -0.8, 0.8)) * k }));
-    // départ en éventail sur la ligne droite du bas, cap vers la première bouée
-    E.F.forEach((f, i) => { f.x = (3 + floor(i / 4) * 2.1) * k; f.z = (3.6 + (i % 4) * 1.45) * k; f.dir = PI; f.v = 0; f.pos = 0; f.fin = null; f.boost = 0; f.repos = 0.5; f.roulis = 0; }); E.premier = null;
+    // départ en éventail sur la ligne droite du bas, cap vers la première bouée ; places tirées au sort (devant, on gagne plus souvent)
+    const grille = E.F.map((_, i) => i); for (let i = E.n - 1; i > 0; i--) { const j = floor(alea(E) * (i + 1)); [grille[i], grille[j]] = [grille[j], grille[i]]; }
+    E.F.forEach((f, q) => { const i = grille[q]; f.x = (3 + floor(i / 4) * 2.1) * k; f.z = (3.6 + (i % 4) * 1.45) * k; f.dir = PI; f.v = 0; f.pos = 0; f.fin = null; f.boost = 0; f.repos = 0.5; f.roulis = 0; }); E.premier = null;
   },
   pas(E, en) {
     E.vent = E.vent0 + sin(E.t * 0.16) * 0.7; const total = CHAR.tours * E.bouees.length;
@@ -260,7 +262,7 @@ const ricochets = {
   },
   pas(E, en) {
     E.F.forEach((f, i) => { const e = en[i]; f.repos = max(0, f.repos - DT); f.vise = borne(f.vise + e.x * 0.85 * DT, -0.62, 0.62); f.dir = -PI / 2 + f.vise; f.phj += 3.4 * DT; f.jauge = 0.5 - 0.5 * cos(f.phj);
-      if (e.a && f.repos <= 0 && f.reste > 0) { f.reste--; f.repos = 2; const k = rebonds(f.jauge); E.galets.push({ i, x: f.x, z: f.z - 0.6, y: 1, dir: f.dir, k: 0, bonds: k, t: 0, pas: 2.7, de: 1, pts: 0 }); evt(E, "lance", { i, bien: k >= 8 }); } });
+      if (e.a && f.repos <= 0 && f.reste > 0 && E.t < E.duree) { f.reste--; f.repos = 2; const k = rebonds(f.jauge); E.galets.push({ i, x: f.x, z: f.z - 0.6, y: 1, dir: f.dir, k: 0, bonds: k, t: 0, pas: 2.7, de: 1, pts: 0 }); evt(E, "lance", { i, bien: k >= 8 }); } });
     E.cibles.forEach((c) => { c.x += c.v * DT; if (abs(c.x) > E.X) c.v = -Math.sign(c.x) * abs(c.v); c.vu = min(1, c.vu + DT * 2); });
     E.galets = E.galets.filter((g) => { const T = 0.3; g.t += DT; g.x += (cos(g.dir) * g.pas * DT) / T; g.z += (sin(g.dir) * g.pas * DT) / T; const u = min(1, g.t / T); g.y = g.de * (1 - u) + sin(u * PI) * (g.k ? 0.75 - g.k * 0.05 : 0.2);
       const f = E.F[g.i]; for (const c of E.cibles) if (c.vu >= 1 && g.k > 0 && hypot(c.x - g.x, c.z - g.z) < 0.95) { f.score += 3; g.pts += 3; evt(E, "cible", { i: g.i, x: c.x, z: c.z }); placerCible(E, c); }
@@ -288,7 +290,7 @@ const serviettes = {
       const k = E.n === 1 ? 2 : max(1, min(E.n - 1, Math.round(E.n * 0.62))); E.phase = "stop"; E.reste = 5; E.serv = [];
       for (let q = 0; q < k; q++) { let x, z, t = 0; do { x = entre(E, -E.X + 1, E.X - 1); z = entre(E, -E.Z + 1.2, E.Z - 1.2); } while (++t < 60 && (E.serv.some((s) => abs(s.x - x) < 2 && abs(s.z - z) < 2.6) || (t < 40 && E.F.some((f) => hypot(f.x - x, f.z - z) < 1.6)))); E.serv.push({ x, z, or: q === 0, qui: -1, ry: entre(E, -0.35, 0.35) }); }
       evt(E, "stop", {});
-    } else if (E.phase === "stop" && (E.reste <= 0 || E.serv.every((s) => s.qui >= 0))) { E.phase = "pause"; E.reste = 1.4; evt(E, "assez", {}); }
+    } else if (E.phase === "stop" && (E.reste <= 0 || E.serv.every((s) => s.qui >= 0) || E.F.every((f) => f.pris >= 0))) { E.phase = "pause"; E.reste = 1.4; evt(E, "assez", {}); }
     else if (E.phase === "pause" && E.reste <= 0) { if (E.manche >= MANCHES) { E.fini = true; return; } E.manche++; E.phase = "danse"; E.reste = entre(E, 2.4, 5.6); E.serv = []; E.F.forEach((f) => { f.pris = -1; }); evt(E, "musique", {}); }
     E.F.forEach((f, i) => { const tient = f.pris >= 0; courir(f, tient || E.phase === "pause" ? NEUTRE : en[i], 5.4, 10); cadre(f, E.X, E.Z); if (tient) { const s = E.serv[f.pris]; f.x += (s.x - f.x) * 0.2; f.z += (s.z - f.z) * 0.2; f.m = 0; f.ko = 0; } });
     if (E.phase === "stop") E.serv.forEach((s, k) => { if (s.qui >= 0) return; let m = -1, dm = 0.85; E.F.forEach((f, i) => { if (f.pris >= 0 || f.ko > 0) return; const d = hypot(f.x - s.x, f.z - s.z); if (d < dm) { dm = d; m = i; } }); if (m >= 0) { const f = E.F[m], v = s.or ? 3 : 1; s.qui = m; f.pris = k; f.dash = 0; f.score += v; f.eues++; evt(E, "assis", { i: m, v, x: s.x, z: s.z }); } });

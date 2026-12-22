@@ -32,10 +32,10 @@ export function creerScene(canvas) {
     return { root, legs, arms, head, simple: true, piedY: 0, hauteur: 1.6 };
   }
   async function personnages(joueurs) {
-    const v = ++version, cle = joueurs.map((j) => j.cle + j.char).join(); if (P.cle === cle) return;
+    const cle = JSON.stringify(joueurs.map((j) => [j.cle, j.char, j.nom, j.numero])); if (P.cle === cle) return P.pret; const v = ++version; // mêmes joueurs relancés pendant le chargement : on attend le chargement en cours
     P.forEach((p) => { S.remove(p.g); libererModele(p.rig); p.label && (p.label.material.map.dispose(), p.label.material.dispose()); });
     P = joueurs.map((j) => { const g = new THREE.Group(), pli = new THREE.Group(); g.add(pli); S.add(g); return { j, g, pli, rig: null, label: null, x: 0, y: 0, z: 0, dir: 0, joie: 0, triste: 0, ev: null, tir: 0 }; }); P.cle = cle; const niveau = joueurs.length <= 8 ? 0 : 1, L = P;
-    await Promise.all(L.map(async (p, i) => { let rig = null; try { if (aUnModele(p.j.char)) rig = await creerModele(p.j.char, niveau); } catch (e) { console.warn("Modèle absent :", p.j.char); } const s = await etiquette(p.j, p.j.numero || i + 1);
+    return L.pret = Promise.all(L.map(async (p, i) => { let rig = null; try { if (aUnModele(p.j.char)) rig = await creerModele(p.j.char, niveau); } catch (e) { console.warn("Modèle absent :", p.j.char); } const s = await etiquette(p.j, p.j.numero || i + 1);
       if (v !== version || L !== P) { libererModele(rig); return; } p.rig = rig || baigneur(p.j); p.e = TAILLE / p.rig.hauteur; if (p.j.char === "cesar") p.e *= 0.85; p.rig.root.scale.setScalar(p.e); p.rig.root.position.y = p.rig.piedY * p.e; p.rig.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); p.pli.add(p.rig.root); p.label = s; s.scale.setScalar(0.92); s.position.y = TAILLE + 0.62; p.g.add(s); }));
   }
   const couleur = (i) => (vue && vue.equipes && E.F[i].camp != null ? vue.equipes[E.F[i].camp] : P[i] ? P[i].j.couleur : "#ffffff");

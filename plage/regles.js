@@ -25,6 +25,9 @@ export function tirer(k, n, graine = 1) {
   return R;
 }
 
+/* partie reprise après un rechargement de la télé : si des joueurs manquent, une épreuve devenue injouable laisse sa place */
+export const adapter = (liste, n) => { const L = liste.filter((id) => EPREUVE[id]); return L.map((id) => (n >= EPREUVE[id].min ? id : (EPREUVES.find((e) => n >= e.min && !L.includes(e.id)) || EPREUVES[0]).id)); };
+
 /* rang : 1, 2, 2, 4… à partir de valeurs où le plus grand gagne */
 export const rangs = (valeurs) => valeurs.map((v) => 1 + valeurs.filter((w) => w > v).length);
 export const BAREME = [10, 8, 6, 5, 4, 3, 2];   // puis 1 point pour tous les suivants : personne ne repart les mains vides
