@@ -2,23 +2,40 @@
 //   libre(x, z, r)                  un joueur de rayon r tient-il ici ?
 //   deplacer(p, dx, dz, r)          avance p = { x, z } en glissant le long des murs ; renvoie true s'il a bougé
 //   chemin(depart, arrivee)         plus court chemin à pied [{ x, z }…] ou null (guides, passants, tests)
+//   toit(x, y, z)                 un bâtiment occupe-t-il ce point de l'air ? (caméra : elle passe par-dessus les toits, pas dedans)
 //   ajouterObstacle / retirerObstacle   obstacles ajoutés par un jeu (calèche, coffre…)
 import { MONDE, BATIMENTS, OBJETS, DIGUE, RAMPES, FALAISES, MARES, VACHES, cote, bord, coins } from "./plan.js";
 import { sol, terrain } from "./terrain.js";
+import { EMPREINTES, PAS_EMPREINTE as PE } from "./empreintes.js";
 
 export const CASE = 0.5, MARCHE = 0.42;   // taille d'une case, hauteur de marche franchissable
 const W = Math.round((MONDE.x1 - MONDE.x0) / CASE), H = Math.round((MONDE.z1 - MONDE.z0) / CASE);
 const plein = new Uint8Array(W * H);
 const col = (x) => Math.floor((x - MONDE.x0) / CASE), lig = (z) => Math.floor((z - MONDE.z0) / CASE), cx = (i) => MONDE.x0 + (i + 0.5) * CASE, cz = (j) => MONDE.z0 + (j + 0.5) * CASE;
 const pour = (x0, z0, x1, z1, f) => { for (let j = Math.max(0, lig(z0)); j <= Math.min(H - 1, lig(z1)); j++) for (let i = Math.max(0, col(x0)); i <= Math.min(W - 1, col(x1)); i++) f(j * W + i, cx(i), cz(j)); };
-function boite(b, v = 1) { const c = Math.cos(b.ry), s = Math.sin(b.ry), p = coins(b), xs = p.map((q) => q[0]), zs = p.map((q) => q[1]); pour(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), (k, x, z) => { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * c - dz * s) <= b.l / 2 + 0.1 && Math.abs(dx * s + dz * c) <= b.p / 2 + 0.1) plein[k] = v; }); }
+function surBoite(b, f) { const c = Math.cos(b.ry), s = Math.sin(b.ry), p = coins(b), xs = p.map((q) => q[0]), zs = p.map((q) => q[1]); pour(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), (k, x, z) => { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * c - dz * s) <= b.l / 2 + 0.1 && Math.abs(dx * s + dz * c) <= b.p / 2 + 0.1) f(k); }); }
+const boite = (b, v = 1) => surBoite(b, (k) => { plein[k] = v; });
 function disque(x, z, r, v = 1) { pour(x - r, z - r, x + r, z + r, (k, a, b) => { if (Math.hypot(a - x, b - z) <= Math.max(r, 0.3)) plein[k] = v; }); }
+
+// Place exacte d'un modèle (empreintes.js) : ni mur invisible dans le creux d'une villa, ni terrasse que l'on traverse.
+function empreinte(o, v = 1) {
+  const [n, m, t] = EMPREINTES[o.id], L = t.split(","), W0 = 2 * n + 1, e = o.e || 1, c = Math.cos(o.ry), s = Math.sin(o.ry), R = Math.hypot(n, m) * PE * e, q = CASE * 0.25;
+  const la = (x, z) => { const dx = (x - o.x) / e, dz = (z - o.z) / e, i = Math.round((dx * c - dz * s) / PE) + n, j = Math.round((dx * s + dz * c) / PE) + m; return i >= 0 && j >= 0 && i < W0 && j < L.length && (parseInt(L[j][i >> 2] || "0", 16) >> (i & 3) & 1) === 1; };
+  pour(o.x - R, o.z - R, o.x + R, o.z + R, (k, x, z) => { if (la(x - q, z - q) || la(x + q, z - q) || la(x - q, z + q) || la(x + q, z + q)) plein[k] = v; });
+}
 
 // mer trop profonde, bords du monde
 { const pas = 4; for (let j = 0; j < H; j += pas) for (let i = 0; i < W; i += pas) { const x = MONDE.x0 + (i + pas / 2) * CASE, z = MONDE.z0 + (j + pas / 2) * CASE, dur = terrain(x, z) < -0.75 || i < 8 || j < 8 || i > W - 9 || j > H - 9; if (dur) for (let b = 0; b < pas; b++) for (let a = 0; a < pas; a++) if (i + a < W && j + b < H) plein[(j + b) * W + i + a] = 1; } }
 for (const m of MARES) disque(m.x, m.z, m.r * 0.92);
-for (const b of BATIMENTS) { if (b.formes) for (const f of b.formes) { const c = Math.cos(b.ry), s = Math.sin(b.ry); boite({ x: b.x + f.dx * c + f.dz * s, z: b.z - f.dx * s + f.dz * c, ry: b.ry, l: f.l, p: f.p }, 2); } else if (b.id === "belvedere_meridien") disque(b.x, b.z, 5.7); else boite(b, 2); }
-for (const o of OBJETS) { if (o.epi) boite({ x: o.x, z: o.z, ry: o.ry, l: 6, p: 0.5 }); else if (o.filet) boite({ x: o.x, z: o.z, ry: o.ry, l: 8.6, p: 0.3 }); else if (o.falaise) boite({ x: o.x, z: o.z, ry: o.ry, l: 25, p: 15 }); else if (o.voiture) boite({ x: o.x, z: o.z, ry: o.ry, l: 1.7, p: 4 }); else if (o.r > 0) disque(o.x, o.z, o.r); }
+// bâtiments : leur empreinte et leur soubassement arrêtent les marcheurs ; leur volume entier (toits et balcons compris) arrête la caméra
+const quel = new Uint16Array(W * H), HALLE = 2.9;   // numéro du bâtiment + 1
+const formes = (b) => (b.formes || [{ dx: 0, dz: 0, l: b.l, p: b.p }]).map((f) => { const c = Math.cos(b.ry), s = Math.sin(b.ry); return { x: b.x + f.dx * c + f.dz * s, z: b.z - f.dx * s + f.dz * c, ry: b.ry, l: f.l, p: f.p }; });
+BATIMENTS.forEach((b, n) => {
+  b.haut = b.y + (b.id === "garage" ? 5.1 : EMPREINTES[b.id][3]);
+  if (b.id === "garage") boite(b); else empreinte(b); if (b.formes) formes(b).forEach((f) => boite(f)); /* église : ses portes sont des pièces mobiles, absentes de l'empreinte */ if (b.y - b.bas > 0.45 && b.id !== "belvedere_meridien") for (const f of formes(b)) boite({ ...f, l: f.l * (b.formes ? 1 : b.ouvert ? 0.98 : 0.86), p: f.p * (b.formes ? 1 : b.ouvert ? 0.96 : 0.8) });
+  if (b.id !== "belvedere_meridien") for (const f of formes(b)) surBoite(f, (k) => { quel[k] = n + 1; });
+});
+for (const o of OBJETS) { if (o.epi) boite({ x: o.x, z: o.z, ry: o.ry, l: 6, p: 0.5 }); else if (o.filet) boite({ x: o.x, z: o.z, ry: o.ry, l: 8.6, p: 0.3 }); else if (o.falaise) { boite({ x: o.x, z: o.z, ry: o.ry, l: 25, p: 15 }); empreinte(o); } else if (EMPREINTES[o.id]) empreinte(o); else if (o.voiture) boite({ x: o.x, z: o.z, ry: o.ry, l: 1.7, p: 4 }); else if (o.r > 0) disque(o.x, o.z, o.r); }
 for (const v of VACHES) disque(v.x, v.z, v.r);
 // muret de la digue, ouvert aux descentes ; joues des descentes ; bout de la digue
 const trou = (s) => RAMPES.some((r) => Math.abs(s - r.s) < r.l);
@@ -28,8 +45,13 @@ for (const e of [DIGUE.s0, DIGUE.s1]) for (let d = 0; d < 9; d += 0.25) { const 
 for (let s = FALAISES.s0 - 20; s < FALAISES.s1 + 8; s += 0.4) { const p = bord(s, -17); disque(p.x, p.z, 0.5); }
 
 export const occupe = (x, z) => { const i = col(x), j = lig(z); return i < 0 || j < 0 || i >= W || j >= H || plein[j * W + i] > 0; };
-/** Mur de bâtiment (la caméra ne le traverse pas ; elle passe au-dessus du reste). */
-export const mur = (x, z) => { const i = col(x), j = lig(z); return i >= 0 && j >= 0 && i < W && j < H && plein[j * W + i] === 2; };
+/** Le point (x, y, z) est-il dans un bâtiment ? Renvoie le bâtiment, ou null. Sous la halle du marché, seuls les piliers et les étals comptent. */
+export function toit(x, y, z) { const i = col(x), j = lig(z); if (i < 0 || j < 0 || i >= W || j >= H) return null; const n = quel[j * W + i]; if (!n) return null; const b = BATIMENTS[n - 1]; return y < b.haut && (!b.ouvert || y > b.y + HALLE || plein[j * W + i]) ? b : null; }
+// ce qui cache un joueur sans être un bâtiment : [rayon, bas, haut] en mètres
+const ECRANS = { arbre_rond: [2, 1.7, 5.1], arbre_pin: [2.1, 1.9, 5.5], arbre_pommier: [1.7, 1.2, 3.5], saule: [1.9, 0.6, 4.7], tamaris: [1.4, 0.5, 3.1], kiosque: [3.9, 0, 8.4], manege: [3.6, 0, 6.3], phare: [2, 0, 8.8], marchand_glaces: [1.3, 0, 4.6], dinosaure: [4.5, 0, 6.8], camionnette: [1.6, 0, 2.5], cabine: [1.4, 0, 3.6], parasol: [1.4, 1.7, 2.5], falaise: [10, 0, 14.5] };
+const decor = new Uint16Array(W * H), ecrans = []; for (const o of OBJETS) { const g = ECRANS[o.id] || ECRANS[o.id.split("_")[0]]; if (!g) continue; const e = o.e || 1, y = sol(o.x, o.z), r = g[0] * e, n = ecrans.push([y + g[1] * e, y + g[2] * e]); pour(o.x - r, o.z - r, o.x + r, o.z + r, (k, a, b) => { if (Math.hypot(a - o.x, b - o.z) < r) decor[k] = n; }); }
+/** Quelque chose d'opaque en ce point : bâtiment, feuillage, cabine, manège… (le décor s'ouvre alors en rond devant le joueur). */
+export function opaque(x, y, z) { if (toit(x, y, z)) return true; const i = col(x), j = lig(z); if (i < 0 || j < 0 || i >= W || j >= H) return false; const n = decor[j * W + i]; return n > 0 && y > ecrans[n - 1][0] && y < ecrans[n - 1][1]; }
 export function libre(x, z, r = 0.4) {
   const i0 = col(x - r), i1 = col(x + r), j0 = lig(z - r), j1 = lig(z + r); if (i0 < 0 || j0 < 0 || i1 >= W || j1 >= H) return false;
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (plein[j * W + i]) { const qx = Math.max(Math.abs(cx(i) - x) - CASE / 2, 0), qz = Math.max(Math.abs(cz(j) - z) - CASE / 2, 0); if (qx * qx + qz * qz < r * r) return false; }

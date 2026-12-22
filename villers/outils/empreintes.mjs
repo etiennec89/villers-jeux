@@ -1,0 +1,22 @@
+// Fabrique villers/empreintes.js : la place que prend vraiment chaque modèle à hauteur de marcheur (de 35 cm à 1,60 m), pour que
+// collisions.js n'invente pas de mur dans le creux d'une villa et ne laisse pas traverser une terrasse. À relancer si un modèle change.
+//   node villers/outils/empreintes.mjs
+import { writeFileSync } from "node:fs"; import { page, wait, fermerTout } from "../../boum/outils/chrome.mjs"; import { creerServeur } from "../../serveur/serveur.mjs";
+setTimeout(() => { console.log("trop long : arrêt"); fermerTout(); process.exit(2); }, 90000).unref();
+const s = await creerServeur({ port: 0, hote: "127.0.0.1" }); let code = 0;
+try {
+  const p = await page(s.url + "commun/style.css"); await wait(500);
+  const r = await p.ev(`(async () => { const { geometrie } = await import("/villers/foule.js"), P = await import("/villers/plan.js"), pas = 0.25, r = {};
+    const ids = [...new Set(P.BATIMENTS.map((b) => b.id))].filter((i) => i !== "garage").concat("falaise_1", "falaise_2", "falaise_3", "barque", "dinosaure");
+    for (const id of ids) { const g = await geometrie(id), A = g.attributes.position, I = g.index, B = g.boundingBox, n = Math.ceil(Math.max(-B.min.x, B.max.x) / pas) + 4, m = Math.ceil(Math.max(-B.min.z, B.max.z) / pas) + 4, W = 2 * n + 1, H = 2 * m + 1, plein = new Uint8Array(W * H);
+      for (let t = 0; t < I.count; t += 3) { const q = [0, 1, 2].map((k) => { const i = I.getX(t + k); return [A.getX(i), A.getY(i), A.getZ(i)]; }), ys = q.map((a) => a[1]); if (Math.max(...ys) < 0.35 || Math.min(...ys) > 1.6) continue;
+        const L = Math.max(...[0, 1, 2].map((i) => Math.hypot(...[0, 1, 2].map((k) => q[i][k] - q[(i + 1) % 3][k])))), N = Math.min(400, Math.ceil(L / 0.08)); for (let a = 0; a <= N; a++) for (let b = 0; b <= N - a; b++) { const u = a / N, w = b / N, [x, y, z] = [0, 1, 2].map((k) => q[0][k] * (1 - u - w) + q[1][k] * u + q[2][k] * w); if (y >= 0.35 && y <= 1.6) plein[(Math.round(z / pas) + m) * W + Math.round(x / pas) + n] = 1; } }
+      // l'intérieur : tout ce qu'un marcheur venu du dehors ne peut pas atteindre
+      const tient = (i, j) => { for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) if (i + u >= 0 && i + u < W && j + v >= 0 && j + v < H && plein[(j + v) * W + i + u]) return false; return true; }, vu = new Uint8Array(W * H), pile = [0]; vu[0] = 1; while (pile.length) { const k = pile.pop(), i = k % W, j = (k / W) | 0; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + u, b = j + v; if (a < 0 || b < 0 || a >= W || b >= H || vu[b * W + a] || !tient(a, b)) continue; vu[b * W + a] = 1; pile.push(b * W + a); } }
+      const lignes = []; for (let j = 0; j < H; j++) { let l = ""; for (let i = 0; i < W; i += 4) { let c = 0; for (let k = 0; k < 4; k++) { if (i + k >= W) continue; let dehors = false; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const a = i + k + u, b = j + v; if (a >= 0 && b >= 0 && a < W && b < H && vu[b * W + a]) dehors = true; } if (plein[j * W + i + k] || !dehors) c |= 1 << k; } l += c.toString(16); } lignes.push(l); }
+      r[id] = [n, m, lignes.map((l) => l.replace(/0+$/, "")).join(","), +B.max.y.toFixed(1)]; }
+    { const g = await geometrie("marche_couvert"), A = g.attributes.position; let x = 0, z = 0; const h = {}; for (let i = 0; i < A.count; i++) if (A.getY(i) < 0.26) { x = Math.max(x, Math.abs(A.getX(i))); z = Math.max(z, Math.abs(A.getZ(i))); const y = A.getY(i).toFixed(2); h[y] = (h[y] || 0) + 1; } r._dalle = [x, z, JSON.stringify(h)]; let b = 99; for (let i = 0; i < A.count; i++) if (A.getY(i) > 2 && Math.abs(A.getX(i)) < 9) b = Math.min(b, A.getY(i)); r._dalle.push(b); }
+    return JSON.stringify(r); })().catch((e) => "ERREUR " + e.stack)`);
+  if (!r || r.startsWith("ERREUR")) throw new Error(r); const o = JSON.parse(r); console.log("dalle de la halle", o._dalle); delete o._dalle;
+  writeFileSync(new URL("../empreintes.js", import.meta.url), "// Fabriqué par outils/empreintes.mjs, ne pas retoucher à la main. Pour chaque modèle : [demi-colonnes, demi-lignes, lignes, hauteur], cases de 25 cm,\n// quatre cases par chiffre hexadécimal, x puis z croissants ; 1 = on ne passe pas.\nexport const PAS_EMPREINTE = 0.25;\nexport const EMPREINTES = {\n" + Object.entries(o).map(([k, v]) => `  ${k}: ${JSON.stringify(v)}`).join(",\n") + "\n};\n"); console.log(Object.keys(o).length + " empreintes");
+} catch (e) { console.log(e); code = 1; } finally { fermerTout(); await s.fermer?.(); } process.exit(code);

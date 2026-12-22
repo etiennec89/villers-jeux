@@ -35,14 +35,14 @@ export function alleger(g, part, couverture = 0.8, sansDessous = false) {
   const r = new THREE.BufferGeometry(); for (const k in g.attributes) r.setAttribute(k, g.attributes[k]); r.setIndex(idx); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; return r;
 }
 
-const F = new THREE.Frustum(), PV = new THREE.Matrix4(), DIR = new THREE.Vector3(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), E = new THREE.Vector3(), O = new THREE.Vector3();
+const F = new THREE.Frustum(), PV = new THREE.Matrix4(), DIR = new THREE.Vector3(), Q = new THREE.Quaternion(), QY = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), E = new THREE.Vector3(), O = new THREE.Vector3();
 export class Foule {
   constructor(scene) { this.scene = scene; this.types = []; this.vues = []; this.reglages = { detail: 62, loin: 1 }; }
-  /** liste = [{ x, y, z, ry, e }] ; portee = distance d'affichage ; parts = proportions de triangles gardées de plus en plus loin ([] = toujours complet) ; couverture = part de la surface toujours gardée. */
+  /** liste = [{ x, y, z, ry, e, incline }] ; incline = direction du sol [x, y, z] pour ce qui épouse la pente ; portee = distance d'affichage ; parts = proportions de triangles gardées de plus en plus loin ([] = toujours complet) ; couverture = part de la surface toujours gardée. */
   async ajouter(id, liste, { portee = 1e9, parts = [], ombre = true, detail = 1, couverture = 0.8 } = {}) {
     if (!liste.length) return; const g = await geometrie(id); if (!g) return; const r0 = g.boundingSphere.radius, c0 = g.boundingSphere.center;
     const t = { id, ombre, portee, detail, n: liste.length, mat: new Float32Array(liste.length * 16), cen: new Float32Array(liste.length * 4), niveaux: parts.reduce((l, p, i) => { const a = alleger(g, p, couverture, i > 0), av = l.at(-1); l.push(a.index.count < av.index.count ? a : av); return l; }, [g]) }, m = new THREE.Matrix4();
-    liste.forEach((o, i) => { const e = o.e || 1; m.compose(O.set(o.x, o.y, o.z), Q.setFromAxisAngle(Y, o.ry || 0), E.set(e, e, e)); m.toArray(t.mat, i * 16); O.copy(c0).applyMatrix4(m).toArray(t.cen, i * 4); t.cen[i * 4 + 3] = r0 * e; });
+    liste.forEach((o, i) => { const e = o.e || 1; m.compose(O.set(o.x, o.y, o.z), o.incline ? Q.setFromUnitVectors(Y, O.fromArray(o.incline)).multiply(QY.setFromAxisAngle(Y, o.ry || 0)) : Q.setFromAxisAngle(Y, o.ry || 0), E.set(e, e, e)); m.setPosition(o.x, o.y, o.z); m.toArray(t.mat, i * 16); O.copy(c0).applyMatrix4(m).toArray(t.cen, i * 4); t.cen[i * 4 + 3] = r0 * e; });
     this.types.push(t); for (const v of this.vues) v.pose = null; return t;
   }
   vue(n) { let v = this.vues[n]; if (!v) { v = this.vues[n] = { groupe: new THREE.Group(), jeux: new Map(), pose: null, dir: new THREE.Vector3(), pos: new THREE.Vector3() }; v.groupe.name = "foule " + n; v.groupe.matrixAutoUpdate = false; this.scene.add(v.groupe); } return v; }

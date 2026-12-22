@@ -23,9 +23,7 @@ import { creerCiel } from "./ciel.js";
 import { creerVie } from "./vie.js";
 import { survol } from "./camera.js";
 
-// hauteur des bâtiments : seuil au-dessus du terrain le plus haut sous la façade, soubassement dessous
-for (const b of BATIMENTS) { const h = coins(b).map(([x, z]) => terrain(x, z)); b.y = Math.max(...h) - 0.04; b.bas = Math.min(...h) - 0.4; }
-for (const o of OBJETS) { const plat = { manege: 3, kiosque: 3, petanque: 4 }[o.id]; if (o.falaise) o.y = 0.7; else if (plat) o.y = Math.max(...[0, 1, 2, 3, 4, 5].map((i) => sol(o.x + Math.cos(i) * plat, o.z + Math.sin(i) * plat))) - 0.02; else o.y = sol(o.x, o.z) - (/rochers/.test(o.id) ? 0.15 : o.id === "chateau_sable" ? 0.05 : 0); }
+for (const o of OBJETS) { const plat = { manege: 3, kiosque: 3, petanque: 4 }[o.id]; if (o.falaise) { const { s } = cote(o.x, o.z), derriere = Math.min(...[-12, 0, 12].map((u) => { const p = bord(s + u, -19); return sol(p.x, p.z); })); o.y = 0.7 - Math.max(0, 0.1 + 13.68 * o.e - derriere); } /* la falaise s'enfonce là où le plateau redescend : on ne voit jamais son dos nu */ else if (plat) o.y = Math.max(...[0, 1, 2, 3, 4, 5].map((i) => sol(o.x + Math.cos(i) * plat, o.z + Math.sin(i) * plat))) - 0.02; else o.y = sol(o.x, o.z) - (/rochers/.test(o.id) ? 0.15 : o.id === "chateau_sable" ? 0.05 : 0); if (o.voiture || o.id === "banc") { const g = (a, b) => (sol(o.x + a, o.z + b) - sol(o.x - a, o.z - b)) / 2, h = [-g(1, 0), 1, -g(0, 1)], l = Math.hypot(...h); o.incline = h.map((v) => v / l); } }
 
 // ---- petit atelier de maçonnerie : boîtes et rubans colorés par sommet, fusionnés en un seul dessin
 function Macon() {
@@ -103,7 +101,7 @@ export async function creerVille(canvas, options = {}) {
     await foule.ajouter(id, l, bat ? { parts: id === "eglise" ? [0.4, 0.2] : [0.32, 0.11], detail: id === "eglise" ? 1.3 : 1, couverture: 0.85 } : arbre ? { parts: [0.5, 0.2], detail: 0.6, portee: 480, couverture: 0.45 } : /falaise/.test(id) ? {} : { portee: PORTEES[id] || 320, parts: /manege|kiosque|dinosaure/.test(id) ? [0.3] : /haie|lampadaire|brise|roseaux/.test(id) ? [0.4] : [], detail: 0.6, couverture: 0.55, ombre: !/serviette|crabe/.test(id) }); o.avance(++faits, total); }));
   const vie = await creerVie(scene, o); o.avance(total, total);
 
-  let t = 0, niveau = o.qualite, sale = true, lent = 0, moyenne = 16, larg = 0, haut = 0, dernier = 0; let vues = 1; const foyers = [], F = new THREE.Vector3(), V4 = new THREE.Vector4();
+  let t = 0, niveau = o.qualite, sale = true, lent = 0, bon = 0, patience = 20, essai = -99, moyenne = 16, larg = 0, haut = 0, dernier = 0; let vues = 1; const foyers = [], F = new THREE.Vector3(), V4 = new THREE.Vector4();
   function taille() { if (!propre) return; const c = renderer.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight; larg = w; haut = h; renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, QUALITES[niveau].dpr)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); foule.invalider(); }
   const detailler = () => { const q = QUALITES[niveau], k = vues > 2 ? 0.4 : vues > 1 ? 0.65 : 1; foule.reglages = { detail: q.detail * k, loin: q.loin * k }; foule.invalider(); };
   function regler(n) { niveau = Math.max(0, Math.min(3, n)); const q = QUALITES[niveau]; detailler(); ciel.soleil.castShadow = q.ombre > 0; if (q.ombre) ciel.tailleOmbre(q.ombre); foyers.length = 0; taille(); }
@@ -117,8 +115,10 @@ export async function creerVille(canvas, options = {}) {
     maj(dt) {
       dt = Math.min(0.1, dt); t += dt; COMMUN.uTemps.value = t; COMMUN.uMer.value = o.maree ?? 0.12 + 0.55 * Math.sin(t / 95); vie.maj(t, dt);
       if (o.fond) survol(camera, t);
-      // baisse de qualité si l'image reste au-dessus de 24 ms pendant trois secondes
-      const n = performance.now(); if (dernier && o.auto && !document.hidden) { const d = n - dernier; if (d < 250) { moyenne += (Math.min(d, 50) - moyenne) * 0.03; lent = moyenne > 24 ? lent + d : 0; if (lent > 3000 && niveau < 3 && t > 3) { regler(niveau + 1); lent = 0; moyenne = 16; } } } dernier = n;
+      // baisse de qualité si l'image reste au-dessus de 24 ms pendant trois secondes ; remontée après 20 s de fluidité
+      const n = performance.now(); if (dernier && o.auto && !document.hidden) { const d = n - dernier; if (d < 250) { moyenne += (Math.min(d, 50) - moyenne) * 0.03; lent = moyenne > 24 ? lent + d : 0; if (lent > 3000 && niveau < 3 && t > 3) { if (t - essai < 25) patience = Math.min(600, patience * 3); regler(niveau + 1); lent = bon = 0; moyenne = 16; }
+        // un ralentissement passager ne doit pas laisser la ville floue toute la soirée : on retente au bout d'un moment, de moins en moins souvent si ça ne tient pas
+        bon = moyenne < 18.5 ? bon + d : 0; if (bon > patience * 1000 && niveau > o.qualite) { regler(niveau - 1); essai = t; lent = bon = 0; moyenne = 16; } } } dernier = n;
     },
     /** cadre facultatif { numero, x, y, l, h } en pixels CSS ; cible = point que les ombres doivent couvrir (sinon devant la caméra). */
     dessiner(cam = camera, { numero = 0, x = 0, y = 0, l = larg, h = haut, cible = null, trous = null } = {}) {

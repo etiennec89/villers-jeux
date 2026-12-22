@@ -1,6 +1,6 @@
 // Le relief de Villers : hauteur du sol, distances aux rues et aux places. Pur calcul, testable sous node.
 // sol(x, z) lit la même grille que le maillage affiché : personne ne flotte ni ne s'enfonce.
-import { MONDE, COTE, DIGUE, RAMPES, FALAISES, PLATEAU, RUES, PLACES, PLATS, MARES, NIVEAU_MARES, LAMPES, CHEMINS, cote, sDe, lisse, melange, tirage } from "./plan.js";
+import { BATIMENTS, coins, MONDE, COTE, DIGUE, RAMPES, FALAISES, PLATEAU, RUES, PLACES, PLATS, MARES, NIVEAU_MARES, LAMPES, CHEMINS, cote, sDe, lisse, melange, tirage } from "./plan.js";
 
 export const PAS = 4;
 export const MER_BASSE = -0.75, MER_HAUTE = 0.85;
@@ -39,9 +39,12 @@ export function terrain(x, z) {
   const u = (x - X0) / PAS, v = (z - Z0) / PAS, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = (j + BORD) * NX + i + BORD, h00 = GRILLE[k], h10 = GRILLE[k + 1], h01 = GRILLE[k + NX], h11 = GRILLE[k + NX + 1];
   return a + b <= 1 ? h00 + (h10 - h00) * a + (h01 - h00) * b : h11 + (h01 - h11) * (1 - a) + (h10 - h11) * (1 - b);
 }
-/** Hauteur où l'on pose les pieds : terrain, digue et descentes vers le sable. */
+// seuil des bâtiments : au-dessus du terrain le plus haut sous la façade ; soubassement dessous
+for (const b of BATIMENTS) { const h = coins(b).map(([x, z]) => terrain(x, z)); b.y = Math.max(...h) - 0.04; b.bas = Math.min(...h) - 0.4; }
+const HALLE = BATIMENTS.find((b) => b.id === "marche_couvert");   // la dalle du marché couvert, posée droite (ry = π)
+/** Hauteur où l'on pose les pieds : terrain, dalle du marché, digue et descentes vers le sable. */
 export function sol(x, z) {
-  const h = terrain(x, z); if (x < -190 || x > 345 || z > -60) return h;
+  const h = terrain(x, z); if (Math.abs(x - HALLE.x) < 8.7 && Math.abs(z - HALLE.z) < 5.9) return Math.max(h, HALLE.y + 0.21); if (x < -190 || x > 345 || z > -60) return h;
   const c = cote(x, z); if (c.d < -DIGUE.large || c.d > 10 || !dansDigue(c.s)) return h;
   if (c.d <= 0) return DIGUE.h;
   for (const r of RAMPES) if (Math.abs(c.s - r.s) < r.l && c.d < r.long) return Math.max(h, melange(DIGUE.h, 1.7 - 0.042 * r.long - 0.05, c.d / r.long));

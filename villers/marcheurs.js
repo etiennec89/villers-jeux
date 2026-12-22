@@ -4,7 +4,7 @@
 import * as THREE from "../kart/vendor/three.module.min.js";
 import { creerOmbres } from "./monde.js";
 import { sol } from "./terrain.js";
-import { deplacer, degager, mur } from "./collisions.js";
+import { deplacer, degager, opaque } from "./collisions.js";
 import { AMI, encre } from "../commun/amis.js";
 import { cloner } from "../commun/modeles/catalogue.js";
 import { creerModele, poserDebout, libererModele, aUnModele } from "../boum/persos.js";
@@ -84,12 +84,16 @@ export function creerMarcheurs(ville, max = 16) {
     }
     anneaux.instanceMatrix.needsUpdate = true;
   }
-  /** À appeler avant chaque vue : taille des étiquettes (en pixels constants) et personnages trop loin cachés. h = hauteur de la vue en px, u = 1/100 de la largeur de l'écran, siens = clés des joueurs de cette vue (les autres ne sont nommés que de près). */
-  function vue(cam, h, u, siens = null) {
+  /** À appeler avant chaque vue : taille des étiquettes (en pixels constants) et personnages trop loin cachés. h = hauteur de la vue en px, u = 1/100 de la largeur de l'écran, siens = clés des joueurs de cette vue (les autres ne sont nommés que de près), n = numéro de la vue. Les noms qui se chevauchent montent d'un cran. */
+  const V = new THREE.Vector3();
+  function vue(cam, h, u, siens = null, n = 0) {
     const f = 2 * Math.tan(cam.fov * Math.PI / 360) / h, px = Math.max(20, u * 2.1);
-    for (const m of liste) { const d = Math.hypot(m.x - cam.position.x, m.z - cam.position.z), vu = d < 130, e = px * f * (m.robot ? 0.85 : 1); if (m.rig) m.rig.root.visible = vu; if (m.engin) m.engin.visible = vu && m.velo; m.eti.visible = d < (m.robot ? 40 : siens && !siens.includes(m.cle) ? 34 : 120); if (!m.eti.visible) m.emo.visible = false; else if (m.bulle > 0) m.emo.visible = true; m.eti.scale.set(e * m.eti.userData.large, e, 1); m.emo.scale.set(e * 1.9, e * 1.9, 1); m.emo.center.set(0.5, -0.62 + 0.04 * Math.sin(t * 9)); }
+    for (const m of liste) { const d = Math.hypot(m.x - cam.position.x, m.z - cam.position.z), vu = d < 130, e = px * f * (m.robot ? 0.85 : 1); if (m.rig) m.rig.root.visible = vu; if (m.engin) m.engin.visible = vu && m.velo; m.eti.visible = d < (m.robot ? 40 : siens && !siens.includes(m.cle) ? 34 : 120); if (!m.eti.visible) m.emo.visible = false; else if (m.bulle > 0) m.emo.visible = true; m.eti.scale.set(e * m.eti.userData.large, e, 1); m.emo.scale.set(e * 1.9, e * 1.9, 1); m.dc = d; }
+    const poses = []; for (const m of liste.filter((q) => q.eti.visible).sort((a, b) => a.dc - b.dc)) { // du plus près au plus loin
+      V.copy(m.eti.position).project(cam); const H = px * (m.robot ? 0.85 : 1), B = m.bulle > 0 ? H * 3.1 : H, l = H * m.eti.userData.large / 2, x = V.x * h * cam.aspect / 2, y0 = V.y * h / 2; let y = y0; if (Math.abs(V.z) < 1) { for (let k = 0; k < 5; k++) { const g = poses.find((q) => Math.abs(q.x - x) < q.l + l - 2 && y < q.y + q.H && q.y < y + B); if (!g) break; y = g.y + g.H + 2; } poses.push({ x, y, l, H: B }); } // B : le nom et sa bulle
+      const o = (m.cran ||= {}), v = (y - y0) / H; o[n] = o[n] === undefined ? v : o[n] + (v - o[n]) * 0.2; m.eti.center.set(0.5, -o[n]); m.emo.center.set(0.5, -0.62 - o[n] / 1.9 + 0.04 * Math.sin(t * 9)); }
   }
-  /** Le décor cache-t-il ce joueur ? (un mur entre lui et la caméra) */
-  function cache(m, p) { const x = m.x, y = m.y + 1.1, z = m.z, dx = p.x - x, dy = p.y - y, dz = p.z - z, l = Math.hypot(dx, dz), n = Math.min(60, Math.ceil(l / 0.7)); for (let i = 1; i < n; i++) { const k = i / n; if (y + dy * k > sol(x + dx * k, z + dz * k) + 13) return false; if (mur(x + dx * k, z + dz * k)) return true; } return false; }
+  /** Le décor cache-t-il ce joueur ? (mur, toit, feuillage ou cabine entre sa poitrine ou ses jambes et la caméra) */
+  function cache(m, p) { const x = m.x, y = m.y + 1.1, z = m.z, dx = p.x - x, dy = p.y - y, dz = p.z - z, l = Math.hypot(dx, dz), n = Math.min(90, Math.ceil(l / 0.4)); for (let i = 1; i < n; i++) { const k = i / n; if (opaque(x + dx * k, y + dy * k, z + dz * k) || (i & 1 && opaque(x + dx * k, y - 0.7 + dy * k, z + dz * k))) return true; } return false; }
   return { liste, ajouter, retirer, de: (cle) => liste.find((m) => m.cle === cle), maj, vue, cache, bulle, ...G };
 }

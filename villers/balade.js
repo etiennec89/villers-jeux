@@ -20,7 +20,8 @@ import * as CH from "./chasse.js";
 import * as AM from "./ammonites.js";
 import { LIEUX, OBJETS, CREDIT, lieuDe, cote, rueProche, lisse, DIGUE } from "./plan.js";
 import { sol } from "./terrain.js";
-import { mur, atteignable } from "./collisions.js";
+import { atteignable, placeProche } from "./collisions.js";
+import { suivre } from "./suivi.js";
 
 const Q = new URLSearchParams(location.search), nombre = (k) => (Q.has(k) && !isNaN(+Q.get(k)) ? +Q.get(k) : null), $ = (s) => document.querySelector(s), borne = (v, a, b) => Math.min(b, Math.max(a, v));
 const CHIEN = OBJETS.find((o) => o.id === "chien");
@@ -65,7 +66,7 @@ function entrer(j, ou, i = 0, n = 1) {
 function retour() { bruits.silence(); if (M) [...M.liste].forEach((m) => M.retirer(m.cle)); if (tresors) tresors.viderChasse(); $("#hud").hidden = true; $("#hud").replaceChildren(); $("#charge").hidden = true; G = null; }
 const humains = () => M.liste.filter((m) => m.type !== "bot" && m.present);
 function arrivee(j) { if (!G) return; const m = M.de(j.cle); if (m) { m.present = true; m.dort = false; } else { entrer(j); const p = G.chasses.filter(Boolean).sort((a, b) => a.cles.length - b.cles.length)[0]; if (p) p.cles.push(j.cle); dire(j.nom + " arrive en ville !"); } delete G.dernier[j.cle]; regrouper(); toutDire(); }
-function depart(j) { if (!G) return; const m = M.de(j.cle); if (m) { m.present = false; m.dort = true; m.ix = m.iy = 0; } G.plans.delete(j.cle); }
+function depart(j) { if (!G) return; const m = M.de(j.cle); if (m) { m.present = false; m.dort = true; m.ix = m.iy = 0; } G.plans.delete(j.cle); const e = m && equipeDe(m); if (e && e.cles.some((c) => { const q = M.de(c); return q && q.present; }) && sansTelephone(e)) { poserTresors(); toutDire(); } }
 
 /* ================= ce que font les téléphones ================= */
 function entree(j, e) { const m = G && M.de(j.cle); if (!m) return; m.ix = e.x; m.iy = e.y; if (e.a && M.sauter(m)) bruits.saut(m.n % 5); if (e.b) { if (G.vote && !(m.cle in G.vote.voix)) repondre(m, true); else if (!agir(m)) geste(m, "sonnette"); } }
@@ -79,7 +80,7 @@ function message(j, d) {
 }
 function geste(m, g) { if (g === "velo") { M.velo(m); G.dernier[m.cle] = null; } else if (g === "salut") M.saluer(m); else if (g === "danse") M.danser(m); else { M.sonner(m); m.velo ? bruits.sonnette(m.n % 6) : bruits.trompe(m.n % 6); } }
 addEventListener("keydown", (e) => { const m = G && M && M.de("clavier0"); if (!m || e.repeat) return; if (e.code === "KeyV") geste(m, "velo"); else if (e.code === "KeyC") geste(m, "salut"); else if (e.code === "KeyX") geste(m, "danse"); else if (e.code === "KeyN" && G.vote) repondre(m, false); });
-function rejoindre(m) { const g = G.vues.groupes.find((x) => !x.cles.includes(m.cle)); if (!g) return; const a = M.de(g.cles[0]); if (!a) return; m.x = a.x + 1; m.z = a.z + 0.6; m.vx = m.vz = 0; M.de(m.cle).y = sol(m.x, m.z) + 2.4; M.bulle(m, "✨"); regrouper(); }
+function rejoindre(m) { const g = G.vues.groupes.find((x) => !x.cles.includes(m.cle)); if (!g) return; const a = M.de(g.cles[0]); if (!a) return; Object.assign(m, placeProche(a.x + 1, a.z + 0.6, 6) || { x: a.x, z: a.z }); m.vx = m.vz = 0; M.de(m.cle).y = sol(m.x, m.z) + 2.4; M.bulle(m, "✨"); regrouper(); }
 
 /* ---------- le bouton du moment ---------- */
 const lieuIci = (m) => LIEUX.find((l) => Math.hypot(l.x - m.x, l.z - m.z) < l.r + 0.9) || null;
@@ -89,22 +90,24 @@ function contexte(m) {
   if (G.vote || G.depart) return null; const l = lieuIci(m); if (l && l.jeu === "chasse" && G.chasses.length) return null; if (l && l.jeu) return { a: "lieu", txt: (l.jeu === "chasse" ? "" : "Ouvrir ") + JEUX[l.jeu][0], ic: icone(l), l };
   if (l) return { a: "regarder", txt: "Regarder", ic: icone(l), l }; if (Math.hypot(CHIEN.x - m.x, CHIEN.z - m.z) < 2.2) return { a: "chien", txt: "Caresser le chien", ic: "🐶" }; return null;
 }
+/** Les lettres se remettent en ordre sur un téléphone ; s'il n'y en a plus dans l'équipe, le mot se trouve tout seul. */
+const sansTelephone = (e) => e.c.phase === "mot" && !e.cles.some((c) => { const q = M.de(c); return q && q.type === "tel" && q.present; }) && CH.essayerMot(e.c, e.c.p.mot);
 function agir(m) {
   const x = contexte(m); if (!x) return false; const e = equipeDe(m);
   if (x.a === "rejoindre") rejoindre(m); else if (x.a === "chien") { M.bulle(m, "❤️", 2); salle.son("point"); }
   else if (x.a === "regarder") { M.bulle(m, "👀", 2); dire(ANECDOTES[x.l.id] || x.l.nom, 6); if (x.l.id === "eglise") sonnerCloches(4); }
   else if (x.a === "lieu") proposer(m, x.l);
-  else if (x.a === "cachette") { const r = CH.chercher(e.c, m, m.cle, G.t); if (r) { m.joie = 2; bruits.fossile(e.c.i); e.cles.forEach((c) => salle.vibrer(c, [30, 40, 60])); dire(`${m.nom} trouve ${r.lettre ? "la lettre " + r.lettre + " : " : ""}${r.nom}`, 6, e.couleur); if (e.c.phase === "mot" && !e.cles.some((c) => { const q = M.de(c); return q && q.type === "tel" && q.present; })) CH.essayerMot(e.c, e.c.p.mot); poserTresors(); toutDire(); } }
+  else if (x.a === "cachette") { const r = CH.chercher(e.c, m, m.cle, G.t); if (r) { m.joie = 2; bruits.fossile(e.c.i); e.cles.forEach((c) => salle.vibrer(c, [30, 40, 60])); dire(`${m.nom} trouve ${r.lettre ? "la lettre " + r.lettre + " : " : ""}${r.nom}`, 6, e.couleur); sansTelephone(e); poserTresors(); toutDire(); } }
   else if (x.a === "coffre" && CH.ouvrir(e.c, m, m.cle, G.t)) gagner(e, m);
   return true;
 }
 
 /* ================= votes : les lieux ouvrent les jeux ================= */
 const existe = new Map(); // un jeu pas encore livré ne doit pas mener à une page vide
-const disponible = (jeu) => { if (jeu === "chasse") return Promise.resolve(true); if (!existe.has(jeu)) existe.set(jeu, fetch("../" + jeu + "/index.html", { cache: "no-store" }).then((r) => r.ok).catch(() => false)); return existe.get(jeu); };
+const disponible = (jeu) => { if (jeu === "chasse") return Promise.resolve(true); if (!existe.has(jeu)) existe.set(jeu, fetch("../" + jeu + "/index.html", { cache: "no-store" }).then((r) => r.ok).catch(() => false).then((ok) => { if (!ok) existe.delete(jeu); return ok; })); return existe.get(jeu); }; // un raté du réseau ne ferme pas le lieu pour la soirée
 async function proposer(m, l) {
   if (G.vote || G.depart || G.t < (G.repos[l.id] || 0)) { if (G.t < (G.repos[l.id] || 0)) salle.envoyer(m.cle, { t: "avis", txt: "On vient de dire non. Réessaie dans un instant." }); return; }
-  if (!(await disponible(l.jeu))) { dire(l.nom + " : c'est encore fermé, ça ouvre bientôt.", 5); return; } if (!G || G.vote) return;
+  if (!(await disponible(l.jeu))) { dire(l.nom + " : c'est encore fermé, ça ouvre bientôt.", 5); return; } if (!G || G.vote || G.depart || !M.de(m.cle)) return;
   G.vote = creerVote({ lieu: l.id, jeu: l.jeu, nom: JEUX[l.jeu][0], par: m.cle, t: G.t }); M.bulle(m, icone(l), 3); salle.son("arrivee"); humains().forEach((h) => { if (h !== m) salle.vibrer(h.cle, [60, 50, 60]); }); majVote(); toutDire();
 }
 function repondre(m, oui) { if (!G.vote) return; voter(G.vote, m.cle, oui); M.bulle(m, oui ? "👍" : "👎", 2); salle.son("clic", oui ? 5 : 0); majVote(); toutDire(); }
@@ -121,8 +124,10 @@ function dessinerVote(presents) {
 
 /* ================= chasse au trésor ================= */
 const equipeDe = (m) => G.chasses.find((e) => e.cles.includes(m.cle) && e.c.phase !== "fini") || null;
+/** Chasse maison : une cachette posée dans un mur ou dans la mer glisse vers l'endroit le plus proche où l'on peut marcher. */
+function aPortee(p) { for (const e of [...p.etapes, p.coffre]) Object.assign(e, placeProche(e.x, e.z, 90) || DEPART); }
 function lancerChasse(mode, genre, unique) {
-  let p = null; if (genre === "perso") { p = CH.maChasse(); if (!p) { dire("Aucune chasse à toi dans ce navigateur : on prend un parcours tout prêt. Tu peux en écrire une dans l'atelier de chasse.", 9); genre = "moyen"; } }
+  let p = null; if (genre === "perso") { p = CH.maChasse(); if (p) aPortee(p); if (!p) { dire("Aucune chasse à toi dans ce navigateur : on prend un parcours tout prêt. Tu peux en écrire une dans l'atelier de chasse.", 9); genre = "moyen"; } }
   const n = nombre("parcours"); if (!p && n >= 1 && n <= 12) p = CH.PARCOURS[n - 1]; if (!p) { const l = CH.PARCOURS.filter((x) => x.genre === genre); let vu = -1; try { vu = +localStorage.getItem("villers_chasse_" + genre) || 0; localStorage.setItem("villers_chasse_" + genre, vu + 1); } catch (e) { vu = Math.floor(Math.random() * l.length); } p = l[vu % l.length]; }
   const cles = humains().map((m) => m.cle), eq = mode === "equipes" ? CH.repartir(cles) : [cles]; G.unique = unique; tresors.viderChasse();
   G.chasses = eq.map((c, i) => ({ id: "eq" + i, cles: c, nom: eq.length > 1 ? CH.EQUIPES[i].nom : "La bande", couleur: eq.length > 1 ? CH.EQUIPES[i].couleur : "#cf2f3b", c: CH.demarrer(p, G.t, Math.round(i * p.etapes.length / eq.length)) }));
@@ -152,17 +157,15 @@ function lacetDe(m) { if (m.type === "bot") return 0; const g = G.vues.groupes.f
 function filmer(g, dt, aspect) {
   const c = G.cams.get(g.id), l = g.cles.map((k) => M.de(k)).filter(Boolean); if (!l.length) return c; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y = 0, u = 0, v = 0; for (const m of l) { x0 = Math.min(x0, m.x); x1 = Math.max(x1, m.x); z0 = Math.min(z0, m.z); z1 = Math.max(z1, m.z); y += m.y / l.length; u += m.ix / l.length; v = Math.max(v, m.vit || 0); }
   const seul = l.length === 1, r = Math.hypot(x1 - x0, z1 - z0) / 2, k = 1 - Math.exp(-dt * (seul ? 8 : 5)), t2 = Math.tan(c.cam.fov * Math.PI / 360) * Math.min(1.2, aspect), d = Math.max(seul ? 7.6 + v * 0.18 : 10.5, (r + 2.4) / t2), ta = seul ? 0.26 : 0.34 + 0.4 * borne(r / 17, 0, 1);
-  if (Math.hypot((x0 + x1) / 2 - c.x, (z0 + z1) / 2 - c.z) > 30) { c.x = (x0 + x1) / 2; c.z = (z0 + z1) / 2; c.y = y; c.d = c.libre = d; c.tangage = ta; } // téléporté : on coupe au lieu de traverser la ville
-  c.x += ((x0 + x1) / 2 - c.x) * k; c.z += ((z0 + z1) / 2 - c.z) * k; c.y += (y - c.y) * (1 - Math.exp(-dt * 5)); c.d += (d - c.d) * (1 - Math.exp(-dt * 2.2)); c.tangage += (ta - c.tangage) * (1 - Math.exp(-dt * 2)); c.lacet -= u * dt * (seul ? 0.95 : 0.4);
-  const ct = Math.cos(c.tangage), dx = Math.sin(c.lacet) * ct, dz = Math.cos(c.lacet) * ct, dy = Math.sin(c.tangage), by = c.y + 1.25; let lib = c.d;
-  if (r < 3) for (let q = 0.9; q <= c.d + 0.5; q += 0.35) if (by + dy * q < sol(c.x + dx * q, c.z + dz * q) + 9 && mur(c.x + dx * q, c.z + dz * q)) { lib = Math.max(3.2, q - 0.7); break; }
-  c.libre += (lib - c.libre) * (1 - Math.exp(-dt * (lib < c.libre ? 12 : 2.2))); const x = c.x + dx * c.libre, z = c.z + dz * c.libre; c.cam.position.set(x, Math.max(by + dy * c.libre + (c.d - c.libre) * 0.28, sol(x, z) + 0.6), z); c.cam.lookAt(c.x, by + 0.15, c.z); if (Math.abs(c.cam.aspect - aspect) > 0.001) { c.cam.aspect = aspect; c.cam.updateProjectionMatrix(); } c.cam.updateMatrixWorld(); return c;
+  const X = (x0 + x1) / 2, Z = (z0 + z1) / 2; if (Math.hypot(X - c.x, Z - c.z) > 30) { c.x = X; c.z = Z; c.y = y; c.d = c.libre = d; c.tangage = ta; } // téléporté : on coupe au lieu de traverser la ville
+  c.x += (X - c.x) * k; c.z += (Z - c.z) * k; c.y += (y - c.y) * (1 - Math.exp(-dt * 5)); c.d += (d - c.d) * (1 - Math.exp(-dt * 2.2)); c.lacet -= u * dt * (seul ? 0.95 : 0.4);
+  const by = c.y + 1.25, v3 = { x: c.x, y: by, z: c.z, lacet: c.lacet, tangage: c.tangage, libre: c.libre, sens: c.sens }, p = suivre(v3, dt, { d: c.d, ta, petit: r < 3 }); c.lacet = v3.lacet; c.tangage = v3.tangage; c.libre = v3.libre; c.sens = v3.sens; c.cam.position.set(p.x, p.y, p.z); c.cam.lookAt(c.x, by + 0.15, c.z); if (Math.abs(c.cam.aspect - aspect) > 0.001) { c.cam.aspect = aspect; c.cam.updateProjectionMatrix(); } c.cam.updateMatrixWorld(); return c;
 }
 function peindre(dt) {
   const W = innerWidth, H = innerHeight, C = cadres(G.vues.groupes); ville.partage = G.vues.groupes.length; ville.renderer.info.reset();
   for (const g of G.vues.groupes) { const f = C[g.id], l = Math.round(f.l * W), h = Math.round(f.h * H), c = filmer(g, dt, l / h), trous = [];
     for (const m of M.liste) { if (m.type === "bot" || !g.cles.includes(m.cle)) continue; const o = (m.trous ||= {}), vise = M.cache(m, c.cam.position) ? 1 : 0; o[g.id] = (o[g.id] || 0) + (vise - (o[g.id] || 0)) * Math.min(1, dt * 7); if (o[g.id] > 0.04) trous.push({ x: m.x, y: m.y + 0.95, z: m.z, k: o[g.id] }); }
-    M.vue(c.cam, h, W / 100, g.cles); ville.dessiner(c.cam, { numero: g.id, x: Math.round(f.x * W), y: Math.round((1 - f.y - f.h) * H), l, h, cible: { x: c.x, z: c.z }, trous }); }
+    M.vue(c.cam, h, W / 100, g.cles, g.id); ville.dessiner(c.cam, { numero: g.id, x: Math.round(f.x * W), y: Math.round((1 - f.y - f.h) * H), l, h, cible: { x: c.x, z: c.z }, trous }); }
 }
 
 /* ================= boucle ================= */
@@ -172,7 +175,7 @@ function pas(dt) {
   G.t += dt; const h = humains(); let libre = true;
   for (const [cle, pense] of G.robots) { const m = M.de(cle); if (!m) continue; const r = pense(m, dt, h, libre && G.t > 1); if (r.calcul) libre = false; m.ix = r.dx; m.iy = r.dz; if (r.geste) geste(m, r.geste); }
   M.maj(dt, lacetDe);
-  for (const m of h) { const id = AM.ramasser(collection, fossiles, m, m.char); if (id >= 0) { AM.ecrire(collection); tresors.prendre(id); bruits.fossile(collection.vues.length); M.bulle(m, "🐚", 2.4); salle.vibrer(m.cle, [30, 30, 80]); const n = collection.vues.length; dire(n >= AM.NOMBRE ? "Les 30 ammonites ! Vous êtes les paléontologues officiels de Villers." : `${m.nom} trouve une ammonite : ${n} sur ${AM.NOMBRE}`, n >= AM.NOMBRE ? 12 : 4); if (n >= AM.NOMBRE) { fete.artifice(m.x, m.z, 14); bruits.coffre(); collection = AM.tourSuivant(collection); AM.ecrire(collection); setTimeout(chargerCollection, 4000); } } }
+  for (const m of h) { const id = AM.ramasser(collection, fossiles, m, m.char); if (id >= 0) { AM.ecrire(collection); tresors.prendre(id); bruits.fossile(collection.vues.length); M.bulle(m, "🐚", 2.4); salle.vibrer(m.cle, [30, 30, 80]); const n = collection.vues.length; dire(n >= AM.NOMBRE ? "Les 30 ammonites ! Vous êtes les paléontologues officiels de Villers." : `${m.nom} trouve une ammonite : ${n} sur ${AM.NOMBRE}`, n >= AM.NOMBRE ? 12 : 4); if (n >= AM.NOMBRE) { fete.artifice(m.x, m.z, 14); bruits.coffre(); collection = AM.tourSuivant(collection); fossiles = []; AM.ecrire(collection); setTimeout(chargerCollection, 4000); } } }
   clinsDoeil(h, dt); if (G.vote && Math.floor(G.t * 4) !== Math.floor((G.t - dt) * 4)) majVote(); if (G.fin && G.t > G.fin) return finirChasse();
   tresors.maj(dt, visible, (a) => h.some((m) => Math.abs(m.x - a.x) < 80 && Math.abs(m.z - a.z) < 80)); { const c = G.cams.values().next().value; fete.maj(dt, c && { x: c.x, z: c.z, l: c.lacet }); } ville.maj(dt);
   if ((tGroupe += dt) > 0.25) { tGroupe = 0; regrouper(); toutDire(); } if ((tHud += dt) > 0.12) { tHud = 0; majHud(h); } if ((tPlan += dt) > 0.7) { tPlan = 0; G.plans.forEach((c) => { const m = M.de(c); if (m) direPosition(m); }); bruits.ressac(h.reduce((s, m) => Math.max(s, lisse(-95, 18, cote(m.x, m.z).d)), 0)); if (G.t - G.saufA > 3) sauver(); }
@@ -226,4 +229,5 @@ function dessinerChasse() {
 }
 
 // crochets de test : VB.G, VB.M, VB.salle, VB.sim(secondes) avance sans attendre, VB.aller(cle, x, z) déplace, VB.voir() repeint une image
-window.VB = { get G() { return G; }, get M() { return M; }, get ville() { return ville; }, get fete() { return fete; }, get collection() { return collection; }, get fossiles() { return fossiles; }, salle, CH, prete, regrouper: () => regrouper(), toutDire, poser: () => poserTresors(), agir: (cle) => agir(M.de(cle)), dire, proposer: (cle, id) => proposer(M.de(cle), lieuDe(id)), sim(s, p = 1 / 30) { for (let t = 0; t < s && G && salle.phase === "jeu"; t += p) pas(p); }, aller(cle, x, z) { const m = M.de(cle); m.x = x; m.z = z; m.y = sol(x, z); m.vx = m.vz = 0; }, voir() { peindre(1 / 60); return ville.infos(); } };
+window.VB = { get G() { return G; }, get M() { return M; }, get ville() { return ville; }, get fete() { return fete; }, get collection() { return collection; }, get fossiles() { return fossiles; }, salle, CH, prete, regrouper: () => regrouper(), toutDire, poser: () => poserTresors(), agir: (cle) => agir(M.de(cle)), dire, proposer: (cle, id) => proposer(M.de(cle), lieuDe(id)), sim(s, p = 1 / 30) { for (let t = 0; t < s && G && salle.phase === "jeu"; t += p) pas(p); }, aller(cle, x, z) { const m = M.de(cle); m.x = x; m.z = z; m.y = sol(x, z); m.vx = m.vz = 0; }, voir() { peindre(1 / 60); return ville.infos(); },
+  /** avance les caméras seules, sans dessiner */ filmer(s = 1 / 30, p = 1 / 30) { const C = cadres(G.vues.groupes); for (let t = 0; t < s; t += p) for (const g of G.vues.groupes) { const f = C[g.id]; filmer(g, p, f.l * innerWidth / (f.h * innerHeight)); } return [...G.cams.values()].map((c) => ({ x: c.cam.position.x, y: c.cam.position.y, z: c.cam.position.z, lacet: c.lacet, libre: c.libre, d: c.d })); } };

@@ -2,7 +2,7 @@
 import * as THREE from "../kart/vendor/three.module.min.js";
 import { MONDE, bord, sDe } from "./plan.js";
 import { sol } from "./terrain.js";
-import { mur } from "./collisions.js";
+import { toit } from "./collisions.js";
 
 /** Caméra à la troisième personne. maj(dt, { x, y, z }) ; lacet et tangage se règlent librement. */
 export function creerSuivi(camera, { distance = 7.5, hauteur = 1.5 } = {}) {
@@ -10,7 +10,7 @@ export function creerSuivi(camera, { distance = 7.5, hauteur = 1.5 } = {}) {
     maj(dt, p) {
       const k = c.pret ? 1 - Math.exp(-dt * 9) : 1; c.but.x += (p.x - c.but.x) * k; c.but.z += (p.z - c.but.z) * k; c.but.y += (p.y + hauteur - c.but.y) * (c.pret ? 1 - Math.exp(-dt * 6) : 1); c.pret = true;
       const ct = Math.cos(c.tangage), dx = Math.sin(c.lacet) * ct, dz = Math.cos(c.lacet) * ct, dy = Math.sin(c.tangage); let d = c.distance;
-      for (let q = 0.8; q <= c.distance + 0.6; q += 0.3) if (c.but.y + dy * q < sol(c.but.x + dx * q, c.but.z + dz * q) + 9 && mur(c.but.x + dx * q, c.but.z + dz * q)) { d = Math.max(1.1, q - 0.7); break; }
+      for (let q = 0.8; q <= c.distance + 0.6; q += 0.3) if (toit(c.but.x + dx * q, c.but.y + dy * q, c.but.z + dz * q)) { d = Math.max(1.1, q - 0.7); break; }
       c.libre += (d - c.libre) * (d < c.libre ? 1 - Math.exp(-dt * 20) : 1 - Math.exp(-dt * 2.5)); const l = c.libre, x = c.but.x + dx * l, z = c.but.z + dz * l;
       camera.position.set(x, Math.max(c.but.y + dy * l + (c.distance - l) * 0.12, sol(x, z) + 0.45), z); camera.lookAt(c.but.x, c.but.y + 0.35, c.but.z);
     } };
