@@ -3,6 +3,7 @@
    sinon on la traverse par en dessous et on en descend avec « bas ». dx, dy = déplacement pendant ce tic.
    V = état de l'élément vivant : { t, phase: "calme"|"annonce"|"action", cote, … } ; tout est annoncé au moins 1,3 s avant.
    vivre(E, sim) est appelé à chaque tic ; sim = { pousser(f, vx, vy, eau), evt(o), alea(), lancer(p) } */
+import { table } from "./regles.js";
 const pf = (x, y, l, dur, e) => ({ x, y, l, e: e || (dur ? 2.4 : 0.3), dur: !!dur, dx: 0, dy: 0 });
 const bouger = (p, x, y) => { p.dx = x - p.x; p.dy = y - p.y; p.x = x; p.y = y; };
 const sorti = (f) => f.etat === "mer" || f.etat === "mouette" || f.etat === "bouee";
@@ -76,4 +77,4 @@ export const SCENES = [
       else if (V.phase === "annonce" && V.t > 95) { V.phase = "calme"; V.t = 0; sim.lancer({ type: "ammonite", par: -1, x: -13.5, y: 5, vx: 7.4, vy: 0, r: 1, g: 26, reb: 99, vie: 420, eau: 14, base: 11, gain: 0.07, ang: 48 }); sim.evt({ t: "ammonite" }); }
     } }
 ];
-export const SCENE = Object.fromEntries(SCENES.map((s) => [s.id, s]));
+export const SCENE = table(SCENES);

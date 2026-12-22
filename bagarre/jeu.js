@@ -26,8 +26,8 @@ const salle = creerSalle({
   sur: {
     lancer(joueurs, options) { ouvrir(joueurs, options); preparer(); },
     reprendre(joueurs, options, m) { ouvrir(joueurs, options); if (!m.E || m.E.F.some((f, i) => !joueurs[i] || f.cle !== joueurs[i].cle)) return preparer(); G.tenu = m.tenu || []; combattre(m.E); },
-    message(j, m) { if (G && G.prep) choisir(j, m); },
-    entree, arrivee(j) { if (!G) return; salle.annonce(j.nom + " est de retour"); G.etats.delete(j.cle); }, depart(j) { if (G) salle.annonce(j.nom + " a perdu le réseau : un robot tient sa frite"); },
+    message(j, m) { if (!G) return; if (G.prep) choisir(j, m); else if (m.t === "jauge") G.etats.delete(j.cle); }, // manette redessinée : elle redemande sa jauge
+    entree, arrivee(j) { if (!G) return; salle.annonce(j.nom + " est de retour"); G.etats.delete(j.cle); }, depart(j) { if (!G) return; salle.annonce(j.nom + (G.prep ? " a perdu le réseau" : " a perdu le réseau : un robot tient sa frite")); if (G.prep) tousPrets(); }, // on n'attend pas un absent
     retour() { fermer(); }
   }
 });
@@ -60,7 +60,8 @@ function preparer() {
   montrerScene(); dessinerPrep(); vuesPrep(); sons.musique("menu");
 }
 const votes = (id) => G.joueurs.filter((j) => j.d.scene === id);
-function meilleure() { let b = G.secours, n = 0; for (const s of SCENES) { const v = votes(s.id).length; if (v > n) { n = v; b = s.id; } } return b; }
+/* à égalité de votes, la scène déjà en tête le reste : l'ordre de la liste ne donne pas d'avantage */
+function meilleure() { const tete = G.prep && G.prep.scene; let b = G.secours, n = 0; for (const s of SCENES) { const v = votes(s.id).length; if (v > n || (v && v === n && s.id === tete)) { n = v; b = s.id; } } return b; }
 function montrerScene() { // la scène en tête du vote s'affiche derrière, avec tout le monde dessus
   const id = meilleure(); if (G.prep.scene === id) return; G.prep.scene = id;
   G.vitrine = creerPartie({ joueurs: G.joueurs.map((j, i) => ({ cle: j.cle, style: j.d.style, equipe: G.equipes ? G.equipes[i] : 0 })), scene: id, equipes: !!G.equipes, objets: false, compte: 1e9 }); G.vitrine.vitrine = true; // la caméra laisse la place à la liste des scènes, à gauche
@@ -84,7 +85,7 @@ function choisir(j, m) {
   dessinerPrep(); vuesPrep(); tousPrets();
 }
 function tousPrets() {
-  const P = G.prep, h = G.joueurs.filter((j) => j.type !== "bot" && j.connecte), manque = h.filter((j) => !j.d.pret).length; if (P.fini) return;
+  const P = G.prep, h = G.joueurs.filter((j) => j.type !== "bot" && j.connecte), manque = h.filter((j) => !j.d.pret).length; if (P.fini || !h.length) return;
   if (!manque) { P.minuteur.arreter(); setTimeout(finirPrep, 500); }
   else if (manque === 1 && h.length > 2 && P.minuteur.reste() > DERNIERE) { P.minuteur.arreter(); P.minuteur = salle.minuteur(DERNIERE, { fin: () => finirPrep() }); vuesPrep(); }
 }
@@ -96,14 +97,16 @@ function combattre(E, scene) {
   G.E = E || creerPartie({ joueurs: G.joueurs.map((j, i) => ({ cle: j.cle, style: j.d.style, equipe: G.equipes ? G.equipes[i] : 0 })), scene, mode: genre === "v" ? "vies" : "temps", vies: nb, duree: genre === "v" ? 300 : nb, equipes: !!G.equipes, graine: (Math.random() * 1e9) | 0 });
   E = G.E; if (repris) { G.joueurs.forEach((j, i) => { j.d.style = E.F[i].style; styles.set(j.cle, E.F[i].style); }); if (E.equipes) { G.equipes = E.F.map((f) => f.eq); G.infos.forEach((n, i) => { n.couleur = EQUIPES[G.equipes[i]].couleur; }); poserNoms(); } if (E.phase === "combat") { E.phase = "compte"; E.compte = 180; } }
   derniereScene = E.scene; G.vitrine = null; G.acc = 0; G.finT = 0; G.bots = G.joueurs.map((j, i) => creerBot(j.type === "bot" ? G.options.robots : "malin", E.graine + i * 977)); G.prec = E.F.map((f) => [f.x, f.y]);
-  G.joueurs.forEach((j) => { Object.assign(j.d.e, { x: 0, y: 0, s: 0, t: 0, a: 0, sh: false, ah: false }); });
+  G.joueurs.forEach((j) => { j.d.vu = performance.now(); Object.assign(j.d.e, { x: 0, y: 0, s: 0, t: 0, a: 0, sh: false, ah: false }); });
   rendu.preparer(E, G.infos); dessinerAth(); mesurerLatence(); sons.musique(THEME[E.scene] || "plage"); sons.presse(false);
   salle.vueTous((j) => { const i = G.joueurs.indexOf(j); return { type: "bagarre", cle: "m" + numero, couleur: G.infos[i].couleur, style: E.F[i].style, scene: SCENE[E.scene].nom, vivant: SCENE[E.scene].vivant, mode: E.mode, vies: E.mode === "vies" ? nb : 0, equipe: E.equipes ? E.F[i].eq : null }; });
 }
+const enPause = () => !!document.querySelector(".v-voile");
 /* les compteurs d'appuis s'accumulent jusqu'au tic suivant : rien n'est perdu entre deux images */
 function entree(j, e) {
   if (!G) return; const d = j.d; if (!d.e) return;
-  if (G.prep) return clavierPrep(j, e);
+  if (G.prep) return clavierPrep(j, e); d.vu = performance.now();
+  if (enPause()) { d.e.x = d.e.y = 0; d.e.sh = d.e.ah = false; return; } // les appuis faits pendant la pause ne partent pas tous d'un coup à la reprise
   const p = d.e, b = j.type === "tel" ? separer(e.b) : { t: e.b, a: 0 }; Object.assign(p, formerStick(e.x, e.y)); p.s += e.a; p.t += b.t; p.a += b.a; d.recus = (d.recus || 0) + e.a + b.t + b.a; p.sh = !!e.ta; if (j.type === "tel") p.ah = !!e.tb;
 }
 function clavierPrep(j, e) { // au clavier : gauche / droite = style, haut / bas = scène, bouton = prêt
@@ -112,19 +115,21 @@ function clavierPrep(j, e) { // au clavier : gauche / droite = style, haut / bas
 }
 /* troisième touche du clavier (parasol, roulade, objet) : Entrée côté flèches, F côté ZQSD */
 const TOUCHES = { Enter: "clavier0", NumpadEnter: "clavier0", KeyF: "clavier1" };
-addEventListener("keydown", (e) => { const j = G && G.E && !e.repeat && TOUCHES[e.code] && G.joueurs.find((x) => x.cle === TOUCHES[e.code]); if (j && !document.querySelector(".v-voile")) { e.preventDefault(); j.d.e.a++; j.d.e.ah = true; } });
+addEventListener("keydown", (e) => { const j = G && G.E && salle.phase === "jeu" && !e.repeat && !e.defaultPrevented && TOUCHES[e.code] && G.joueurs.find((x) => x.cle === TOUCHES[e.code]); if (j && !enPause()) { e.preventDefault(); j.d.e.a++; j.d.e.ah = true; } });
 addEventListener("keyup", (e) => { const j = G && G.E && TOUCHES[e.code] && G.joueurs.find((x) => x.cle === TOUCHES[e.code]); if (j) j.d.e.ah = false; });
 
 function mesurerLatence() {
   const E = G.E, hub = window.VILLERS_SALLE.hub, l = [];
-  G.joueurs.forEach((j, i) => { if (j.type !== "tel" || !j.connecte) return; const n = hub.info(j.cle), ms = G.simule != null ? G.simule : n && n.med != null ? n.med / 2 : null; if (ms == null) return; l.push(ms); regleLatence(E, i, ms); G.lat.set(j.cle, ms); if (ms > 70) j.d.lent = (j.d.lent || 0) + 1; });
+  G.joueurs.forEach((j, i) => { if (j.type !== "tel" || !j.connecte) return; const n = hub.info(j.cle), ms = G.simule != null ? G.simule : n && n.med != null ? n.med / 2 : null; if (ms == null) return; l.push(ms); regleLatence(E, i, ms); G.lat.set(j.cle, ms); j.d.lent = ms > 70 ? (j.d.lent || 0) + 1 : 0; });
   E.marge = allongement(l);
   const g = !G.conseil && G.joueurs.find((j) => (j.d.lent || 0) >= 4); if (g) { G.conseil = true; salle.annonce("La liaison de " + g.nom + " est lente : mets le téléphone sur le même Wi-Fi que la télé", 6000); }
 }
 function tic() {
   const E = G.E; E.F.forEach((f, i) => { G.prec[i][0] = f.x; G.prec[i][1] = f.y; });
   avancer(E, G.joueurs.map((j, i) => {
-    if (j.type === "bot" || !j.connecte) return G.bots[i].penser(E, i);
+    /* un téléphone parle au moins 4 fois par seconde : muet depuis 0,8 s, on lâche son stick (il ne court pas à l'eau tout seul) ; depuis 3 s, un robot tient sa place */
+    const muet = j.type === "tel" ? avant - (j.d.vu || avant) : 0, qui = j.type === "bot" || !j.connecte || muet > 3000 ? "robot" : muet > 800 ? "personne" : "joueur"; j.d.pilote = qui;
+    if (qui === "robot") return G.bots[i].penser(E, i); if (qui === "personne") { Object.assign(j.d.e, { x: 0, y: 0, sh: false, ah: false }); }
     const p = j.d.e, e = { x: p.x, y: p.y, s: p.s > 0 ? 1 : 0, t: p.t > 0 ? 1 : 0, a: p.a > 0 ? 1 : 0, sh: p.sh, ah: p.ah }; if (p.s) p.s--; if (p.t) p.t--; if (p.a) p.a--; return e;
   }));
   if (E.evts.length) { rendu.evenements(E); sons.evenements(E.evts); E.evts.forEach(raconter); }
@@ -133,7 +138,7 @@ function image(t) {
   if (!G) { boucle = 0; return; } boucle = requestAnimationFrame(image);
   const dt = Math.min(0.1, Math.max(0, (t - avant) / 1000)); avant = t; const E = G.E;
   if (!E) { if (G.vitrine) { rendu.dessiner(G.vitrine, null, 1, dt); placerNoms(G.vitrine); } return; }
-  if (!document.querySelector(".v-voile")) { G.acc += dt; let n = 0; while (G.acc >= DT && n++ < 7) { G.acc -= DT; tic(); if (!G || !G.E) return; } if (G.acc > DT) G.acc = 0; } // en pause derrière « Arrêter la partie ? »
+  if (!enPause()) { G.acc += dt; let n = 0; while (G.acc >= DT && n++ < 7) { G.acc -= DT; tic(); if (!G || !G.E) return; } if (G.acc > DT) G.acc = 0; } // en pause derrière « Arrêter la partie ? »
   rendu.dessiner(E, G.prec, G.acc / DT, dt); placerNoms(E); majAth(E);
   if (t - G.seconde > 1000) { G.seconde = t; mesurerLatence(); if (E.phase !== "fini" && E.phase !== "compte") salle.memoriser({ E, tenu: G.tenu }); }
   if (E.phase === "fini" && E.finT > 170 && !G.fini) { G.fini = true; conclure(); }
@@ -146,14 +151,14 @@ function conclure() {
 
 /* ================= affichage ================= */
 let noms = [], A = null;
-function poserNoms() { noms = G.infos.map((n, i) => { const e = el("div", { class: "b-nom", style: { "--c": n.couleur, "--ec": encre(n.couleur) } }, el("span", null, n.nom), el("div", { class: "bulle" }, portrait({ ...G.joueurs[i], couleur: n.couleur }))); return { e, x: -1, y: -1, loin: null, cache: null }; }); zNoms.replaceChildren(...noms.map((n) => n.e)); }
+function poserNoms() { noms = G.infos.map((n, i) => { const e = el("div", { class: "b-nom", style: { "--c": n.couleur, "--ec": encre(n.couleur) } }, el("span", null, n.nom.length > 11 ? n.nom.slice(0, 10) + "…" : n.nom), el("div", { class: "bulle" }, portrait({ ...G.joueurs[i], couleur: n.couleur }))); return { e, x: -1, y: -1, loin: null, cache: null }; }); zNoms.replaceChildren(...noms.map((n) => n.e)); }
 function placerNoms(E) {
   const L = racine.clientWidth, H = racine.clientHeight, haut = G.E ? 0.13 : 0.02;
   const poses = [];
   E.F.forEach((f, i) => {
     const n = noms[i], cache = f.etat === "mer" || !!E.F[i].elimine && f.etat === "mer"; if (n.cache !== cache) n.e.hidden = n.cache = cache; if (cache) return;
     const p = rendu.ecran(i, f.etat === "mouette" ? 1.1 : 2.36); if (!p) return; const loin = p.x < 0.01 || p.x > 0.99 || p.y < -0.02 || p.y > 1.02; if (n.loin !== loin) { n.e.classList.toggle("loin", loin); n.loin = loin; }
-    let x = p.x, y = p.y; if (loin) { x = Math.max(0.04, Math.min(0.96, x)); y = Math.max(haut, Math.min(0.8, y)); n.e.style.setProperty("--a", Math.atan2((p.y - y) * H, (p.x - x) * L) * 180 / Math.PI + 45 + "deg"); } else { y = Math.max(0.035, y); for (let k = 0; k < 3; k++) for (const [a, b] of poses) if (Math.abs(a - x) < 0.055 && Math.abs(b - y) < 0.034) y = b - 0.035; poses.push([x, y]); } // étiquettes empilées plutôt que superposées
+    let x = p.x, y = p.y; if (loin) { x = Math.max(0.04, Math.min(0.96, x)); y = Math.max(haut, Math.min(0.8, y)); n.e.style.setProperty("--a", Math.atan2((p.y - y) * H, (p.x - x) * L) * 180 / Math.PI + 45 + "deg"); } else { if (n.L !== L) { n.l = n.e.firstChild.offsetWidth / L; if (n.l) n.L = L; } const l = n.l || 0.06; y = Math.max(Math.abs(x - 0.5) < 0.2 + l / 2 ? haut + 0.02 : 0.035, y); for (let k = 0; k < 4; k++) for (const [a, b, m] of poses) if (Math.abs(a - x) < (l + m) / 2 + 0.004 && Math.abs(b - y) < 0.034) y = b + (b < haut + 0.06 ? 0.035 : -0.035); poses.push([x, y, l]); } // étiquettes empilées plutôt que superposées, jamais cachées derrière le chronomètre
     n.e.style.transform = `translate(${(x * L).toFixed(1)}px,${(y * H).toFixed(1)}px)`;
   });
 }
@@ -172,7 +177,7 @@ function majAth(E) {
   if (A.vu.t !== txt) { A.vu.t = txt; A.temps.textContent = txt; } const pr = s <= 10 && E.phase !== "compte"; if (A.vu.pr !== pr) { A.vu.pr = pr; A.temps.classList.toggle("presse", pr); if (pr) sons.presse(true); }
   if (A.eq) [0, 1].forEach((q) => { const v = E.F.reduce((t, f) => t + (f.eq === q ? (E.mode === "vies" ? f.vies : points(f)) : 0), 0); if (A.vu["q" + q] !== v) { A.vu["q" + q] = v; A.eq[q].lastChild.textContent = E.mode === "vies" ? v : signe(v); } });
   E.F.forEach((f, i) => {
-    const c = A.cartes[i], v = c.vu, g = gouttes(f.trempe), mou = f.etat === "mouette", mot = mou ? "mouette !" : f.etat === "mer" ? "à l'eau !" : f.objet ? OBJETS[f.objet].nom : etatTrempe(f.trempe), sc = E.mode === "vies" ? f.vies : points(f);
+    const c = A.cartes[i], v = c.vu, g = gouttes(f.trempe), mou = f.etat === "mouette", mot = mou ? "mouette" : f.etat === "mer" ? "à l'eau !" : f.objet ? OBJETS[f.objet].nom.split(" ")[0] : etatTrempe(f.trempe), sc = E.mode === "vies" ? f.vies : points(f);
     if (v.g !== g) { v.g = g; c.jauge.dataset.n = g; c.g.forEach((x, k) => x.classList.toggle("on", k < g)); c.e.classList.toggle("eponge", g >= 9); }
     if (v.mot !== mot) { v.mot = mot; c.etat.textContent = mot; } if (v.mou !== mou) { v.mou = mou; c.e.classList.toggle("sorti", mou); }
     if (v.sc !== sc) { v.sc = sc; if (E.mode === "vies" && c.score.firstChild.tagName === "B") c.score.firstChild.textContent = sc; else if (E.mode === "vies") [...c.score.children].forEach((x, k) => x.classList.toggle("perdue", k >= sc)); else c.score.textContent = signe(sc); }
@@ -194,9 +199,9 @@ function raconter(e) {
     case "annonce": alerte({ vague: e.cote > 0 ? "🌊 Grande vague par la gauche !" : "Grande vague par la droite ! 🌊", cabine: "Une cabine va descendre !", houle: "🌊 Grosse houle !", cloche: "🔔 La cloche va sonner !", ammonite: "Une ammonite géante arrive !" }[e.quoi]); break;
     case "touche": if (e.a >= 0 && e.force > 9 && duo(J[e.a], J[e.v])) rendu.mot("SMACK !", e.x, e.y + 2.1, "#ff7ac0", 3); secouer(e.v); salle.vibrer(J[e.v], Math.round(20 + Math.min(70, e.force * 2.4))); if (e.a >= 0 && e.force > 14) salle.vibrer(J[e.a], 14); break;
     case "garde": if (e.i != null && e.parfaite) salle.vibrer(J[e.i], [15, 25, 15]); break;
-    case "ploufGeant": salle.vibrer(J[e.i], [70, 40, 130]); e.par >= 0 ? fait(p(e.par), "met à l'eau", p(e.i)) : fait(p(e.i), J[e.i].nom + " plonge tout seul"); break;
+    case "ploufGeant": salle.vibrer(J[e.i], [70, 40, 130]); e.par >= 0 ? fait(p(e.par), "met à l'eau", p(e.i)) : fait(p(e.i), J[e.i].nom + " plonge en solo"); break;
     case "elimine": G.tenu[e.i] = E.tic; alerte(J[e.i].nom + " devient mouette : ses gouttes tombent encore !", 2600); break;
-    case "prolongation": gros(["Prolongation !", el("small", null, "La première baignade départage")], "petit", 2200); sons.presse(true); break;
+    case "prolongation": gros(["Prolongation !", el("small", null, E.equipes ? "La première baignade fait perdre l'équipe" : "Le dernier au sec gagne")], "petit", 2200); sons.presse(true); break;
     case "fin": { const g = tableau(E, G.tenu).filter((r) => r.rang === 1); gros("Terminé !", "petit", 2700); rendu.celebrer(g.map((r) => r.i)); sons.presse(false); break; }
   }
 }

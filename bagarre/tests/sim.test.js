@@ -78,3 +78,19 @@ test("8 bots, 5 scènes, 3 niveaux : aucun nombre invalide, tout le monde agit, 
 test("les bots forts battent les bots faibles", () => { let g = 0; for (let m = 0; m < 14; m++) { const E = creerPartie({ joueurs: [{ cle: "a", style: STYLES[m % 6].id }, { cle: "b", style: STYLES[m % 6].id }], scene: SCENES[m % 5].id, mode: "vies", vies: 2, duree: 200, graine: m + 1, compte: 0 }), B = [creerBot("redoutable", m + 1), creerBot("tranquille", m + 50)]; while (E.phase !== "fini") avancer(E, B.map((b, i) => b.penser(E, i))); const r = classer(E); if (r[0].i === 0 && r[1].rang === 2) g++; } assert.ok(g >= 11, g + "/14"); });
 test("latence : agréable à 60 ms, jouable à 150 ms", () => { assert.ok(bord(60, true, 120) >= 0.95); assert.ok(garde(60, true, 120) >= 0.85); assert.ok(bord(150, true, 120) >= 0.9); assert.ok(garde(150, true, 120) >= 0.7); });
 test("équilibre : 200 matchs par style (600 duels), chacun gagne entre 40 et 60 %", () => { const r = tournoi(600, 1); for (const s of STYLES) assert.ok(r.taux[s.id] >= 0.4 && r.taux[s.id] <= 0.6, s.nom + " : " + (r.taux[s.id] * 100).toFixed(1) + " %"); });
+test("coups échangés dans le même tic : les deux volent pareil, quel que soit leur numéro", () => {
+  const E = partie(), [a, b] = E.F; for (const f of [a, b]) f.style = "farceur"; a.x = -0.7; b.x = 0.7; a.dir = 1; b.dir = -1; avancer(E, [e({ x: 1, t: 1 }), e({ x: -1, t: 1 })]); let da = 0, db = 0;
+  tics(E, 60, () => { da = Math.max(da, -0.7 - a.x); db = Math.max(db, b.x - 0.7); return []; }); assert.ok(a.trempe > 0 && a.trempe === b.trempe); assert.ok(da > 1.5 && Math.abs(da - db) < 0.05, da + " / " + db);
+});
+test("la bouée se pose toujours au-dessus d'un sol sec : sans rien toucher, on ne retombe pas à l'eau", () => {
+  for (const S of SCENES) for (let i = 0; i < 8; i++) { const E = partie(8, { scene: S.id }), f = E.F[i]; f.x = 16; f.y = 0; f.sol = -1; let n = 0; for (let t = 0; t < 480; t++) { avancer(E, []); n += E.evts.filter((v) => v.t === "ploufGeant" && v.i === i).length; } assert.equal(n, 1, S.id + ", joueur " + i); }
+});
+test("un appui fait pendant l'arrêt sur impact n'est pas oublié", () => {
+  const E = partie(), f = E.F[0]; E.F[1].x = 9; f.gel = 14; avancer(E, [e({ s: 1, sh: true })]); assert.ok(f.gel > 0); assert.ok(tics(E, 18, () => [e({ sh: true })]).some((v) => v.t === "saut" && v.i === 0));
+});
+test("deux baignades dans le même tic valent le même rang ; personne à l'eau en prolongation : le plus sec gagne", () => {
+  const V = partie(2, { mode: "vies", vies: 1 }); for (const f of V.F) { f.x = 15; f.y = 0; f.vy = 0; f.sol = -1; } tics(V, 60); assert.equal(V.phase, "fini"); assert.deepEqual(classer(V).map((r) => r.rang), [1, 1]);
+  const Q = partie(4, { duree: 1, equipes: true }); tics(Q, 62); assert.equal(Q.phase, "prolongation"); for (const i of [0, 1]) Object.assign(Q.F[i], { x: 15, y: 0, vy: 0, sol: -1, etat: "libre" }); tics(Q, 60); assert.equal(Q.phase, "fini"); assert.deepEqual(classer(Q).map((r) => r.rang), [1, 1, 1, 1]);
+  const P = partie(2, { duree: 1 }); tics(P, 62); P.F[0].trempe = 170; tics(P, 20 * 60 + 5); assert.equal(P.phase, "fini"); assert.deepEqual(classer(P).map((r) => [r.i, r.rang]), [[1, 1], [0, 2]]);
+});
+test("mettre à l'eau un coéquipier (crabe, cloche) ne rapporte rien", () => { const E = partie(4, { equipes: true }), g = E.F[2]; g.x = 15; g.y = 0; g.sol = -1; g.par = 0; g.parT = 300; tics(E, 60); assert.equal(g.chutes, 1); assert.equal(E.F[0].pousses, 0); });

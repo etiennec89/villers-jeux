@@ -1,6 +1,6 @@
 // Entrées, couleurs, tableau final, fin de match. node --test bagarre/tests/
 import test from "node:test"; import assert from "node:assert/strict";
-import { creerPartie, avancer } from "../sim.js"; import { STYLES, PAR_ACTION, separer, formerStick, couleursDistinctes, ecartCouleur, tableau, points } from "../regles.js";
+import { creerPartie, avancer } from "../sim.js"; import { SCENE } from "../scenes.js"; import { STYLES, STYLE, PAR_ACTION, separer, formerStick, couleursDistinctes, ecartCouleur, tableau, points } from "../regles.js";
 const J = (n, o = {}) => creerPartie({ joueurs: Array.from({ length: n }, (_, i) => ({ cle: "j" + i, style: STYLES[i % 6].id, equipe: i % 2 })), scene: "digue", compte: 0, objets: false, ...o });
 /* le podium du kit donne le même rang à deux voisins qui ont les mêmes points */
 const rangsKit = (l) => l.reduce((r, x, i) => [...r, i && x.points === l[i - 1].points ? r[i - 1] : i + 1], []);
@@ -32,4 +32,10 @@ test("marteler un seul coup n'enferme personne : contrôle repris en 1,6 s au pl
     while (E.phase !== "fini") { const [f, v] = E.F, dx = v.x - f.x, s = Math.sign(dx) || 1, pres = Math.abs(dx) < 1.7 && Math.abs(v.y - f.y) < 2.2, t = E.tic % 4 === 0;
       avancer(E, [{ x: pres ? D[k][0] * s : s, y: pres ? D[k][1] : 0, s: !pres && v.y - f.y > 1.5 && t ? 1 : 0, t: pres && t ? 1 : 0, a: 0, sh: true }, { x: -s, y: 0, s: E.tic % 6 ? 0 : 1, t: 0, a: 0, sh: true }]); c = v.etat === "etourdi" || v.gel > 0 ? c + 1 : 0; pire = Math.max(pire, c); }
     assert.ok(pire <= 96, style + " " + k + " : " + (pire / 60).toFixed(2) + " s"); }
+});
+test("un style ou une scène bricolés par un téléphone sont refusés", () => { for (const m of ["constructor", "__proto__", "toString", "", undefined]) { assert.ok(!STYLE[m], String(m)); assert.ok(!SCENE[m], String(m)); } assert.equal(STYLE.rapide.id, "rapide"); assert.equal(SCENE.digue.id, "digue"); });
+test("vies, temps limite atteint : à égalité de vies le plus sec gagne, et le podium le dit", () => {
+  const E = J(3, { mode: "vies", vies: 3, duree: 1 }); E.F[0].trempe = 80; E.F[1].trempe = 20; E.F[2].vies = 1; while (E.phase !== "fini") avancer(E, []); const l = tableau(E);
+  assert.deepEqual(l.map((r) => r.i), [1, 0, 2]); assert.deepEqual(l.map((r) => r.points), ["3 vies", "3 vies, plus trempé", "1 vie"]); assert.deepEqual(rangsKit(l), [1, 2, 3]);
+  const N = J(2, { mode: "vies", vies: 1 }); N.F.forEach((f) => { f.vies = 0; f.sorti = 500; }); assert.deepEqual(rangsKit(tableau(N, [500, 500])), [1, 1]);
 });

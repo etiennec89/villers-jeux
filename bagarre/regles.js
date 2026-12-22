@@ -58,7 +58,9 @@ export const STYLES = [
   { id: "farceur", nom: "Farceur", icone: "🧼", phrase: "Sème des savons partout", plus: "Bas + Taper pose un savon",
     poids: 1, course: 1.06, saut: 1.02, sauts: 1, force: 1, eau: 1.02, av: 0.97, garde: 1, suite: 3, savon: true }
 ];
-export const STYLE = Object.fromEntries(STYLES.map((s) => [s.id, s]));
+/* table sans prototype : un message bricolé (« constructor », « __proto__ »…) ne correspond jamais à une entrée */
+export const table = (l) => Object.assign(Object.create(null), Object.fromEntries(l.map((s) => [s.id, s])));
+export const STYLE = table(STYLES);
 
 export const OBJETS = {
   serviette: { nom: "Serviette", auto: true, effet: "te sèche" },
@@ -97,12 +99,12 @@ export const etatTrempe = (trempe) => { const g = gouttes(trempe); return g === 
 export const points = (f) => f.pousses - f.chutes;
 
 /* Classement final. Renvoie [{ i, rang, points }] ; les ex æquo partagent leur rang.
-   Vies : le dernier debout d'abord, puis l'ordre d'élimination. Temps : points. Équipes : l'équipe d'abord. */
+   Vies : le plus de vies, puis le plus sec (temps limite), puis l'ordre d'élimination. Temps : points, puis prolongation. Équipes : l'équipe d'abord. */
 export function classer(E) {
-  const cleF = (f) => (E.mode === "vies" ? [f.vies > 0 ? 1e6 + f.vies * 1000 : f.sorti, 0] : [points(f), f.bonus || 0]);
+  const cleF = (f) => (E.mode === "vies" ? [f.vies > 0 ? 1e6 + f.vies * 1000 : f.sorti, f.vies > 0 ? -f.trempe : 0] : [points(f), f.bonus || 0]);
   const cmp = (a, b) => b[0] - a[0] || b[1] - a[1];
   if (E.equipes) {
-    const tot = [0, 1].map((e) => { const l = E.F.filter((f) => f.eq === e); return E.mode === "vies" ? [l.reduce((s, f) => s + Math.max(0, f.vies), 0) * 1e6 + Math.max(0, ...l.map((f) => (f.vies > 0 ? 0 : f.sorti))), 0] : [l.reduce((s, f) => s + points(f), 0), l.some((f) => f.bonus) ? 1 : 0]; });
+    const tot = [0, 1].map((e) => { const l = E.F.filter((f) => f.eq === e), v = l.filter((f) => f.vies > 0); return E.mode === "vies" ? [l.reduce((s, f) => s + Math.max(0, f.vies), 0) * 1e6 + Math.max(0, ...l.map((f) => (f.vies > 0 ? 0 : f.sorti))), v.length ? -v.reduce((s, f) => s + f.trempe, 0) / v.length : 0] : [l.reduce((s, f) => s + points(f), 0), Math.max(0, ...l.map((f) => f.bonus || 0))]; });
     const c = cmp(tot[0], tot[1]);
     return E.F.map((f, i) => ({ i, rang: c === 0 ? 1 : (c < 0) === (f.eq === 0) ? 1 : 2, points: E.mode === "vies" ? f.vies : points(f) }))
       .sort((a, b) => a.rang - b.rang || cmp(cleF(E.F[a.i]), cleF(E.F[b.i])) || a.i - b.i);
@@ -146,10 +148,10 @@ export function tableau(E, tenu = []) {
     return l.map(({ i, rang }) => ({ i, rang, points: tot[E.F[i].eq], note: notes[i] }));
   }
   const or = E.mode === "temps" && l.length > 1 && premiers.length < E.F.length && l.some((r) => r.rang > 1 && r.points === l[0].points) ? 1 : 0;
-  let avant = null; return l.map(({ i, rang, points: p }) => {
+  let avant = null, rangAvant = 0, viesAvant = 0; return l.map(({ i, rang, points: p }) => {
     let v = p + (rang === 1 ? or : 0);
-    if (E.mode === "vies") { if (E.F[i].vies > 0) v = p + (p > 1 ? " vies" : " vie"); else { let s = Math.round((tenu[i] || 0) / TICS); if (avant != null && s >= avant) s = Math.max(0, avant - 1); avant = s; v = "tenu " + s + " s"; } }
-    return { i, rang, points: v, note: notes[i] };
+    if (E.mode === "vies") { if (E.F[i].vies > 0) { v = p + (p > 1 ? " vies" : " vie") + (p === viesAvant && rang > 1 ? ", plus trempé" : ""); viesAvant = p; } else { let s = Math.round((tenu[i] || 0) / TICS); if (avant != null && rang === rangAvant) s = avant; else if (avant != null && s >= avant) s = Math.max(0, avant - 1); avant = s; v = "tenu " + s + " s"; } }
+    rangAvant = rang; return { i, rang, points: v, note: notes[i] };
   });
 }
 

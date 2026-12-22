@@ -18,7 +18,7 @@ export function creerPartie(o) {
   const S = SCENE[o.scene] || SCENE.digue, n = o.joueurs.length, vies = o.mode === "vies";
   const E = {
     tic: 0, graine: (o.graine || 1) | 0, scene: S.id, mode: vies ? "vies" : "temps", equipes: !!o.equipes, objets: o.objets !== false,
-    phase: "compte", compte: o.compte == null ? 180 : o.compte, reste: Math.round((o.duree || 150) * TICS), marge: 0, evts: [], ids: 0, ordre: 0, finT: 0,
+    phase: "compte", compte: o.compte == null ? 180 : o.compte, reste: Math.round((o.duree || 150) * TICS), marge: 0, evts: [], ids: 0, finT: 0, // chutes du même tic : même rang
     plats: S.plats(), V: S.V(), F: [], P: [], O: [], prochainObjet: 300
   };
   const larg = Math.min(8, 2.4 * (n - 1));
@@ -35,6 +35,10 @@ export function creerPartie(o) {
 }
 export const regleLatence = (E, i, ms) => { if (E.F[i]) E.F[i].lat = compensation(ms); };
 
+/* la bouée se pose toujours au-dessus d'un sol sec : sans rien toucher, on ne retombe pas à l'eau */
+function auSec(E, x) {
+  let m = x, dn = 1e9; for (const p of E.plats) { if (!p.dur || p.y < SCENE[E.scene].mer + 1.5) continue; const l = p.l - 1, d = Math.max(0, Math.abs(x - p.x) - l); if (d <= dn) { dn = d; m = borne(x, p.x - l, p.x + l); } } return m;
+}
 const etat = (f, e) => { f.etat = e; f.t = 0; };
 const annonce = (E, f, C) => Math.max(3, Math.round(C.av * STYLE[f.style].av)) + (C.av >= 10 ? f.marge : 0);
 export const phaseCoup = (E, f) => { const C = coupDe(f); if (!C || f.etat !== "attaque") return null; const av = annonce(E, f, C); return { C, av, p: f.t < av ? "av" : f.t < av + C.act ? "act" : "ap", k: f.t < av ? f.t / av : f.t < av + C.act ? (f.t - av) / C.act : (f.t - av - C.act) / C.ap }; };
@@ -80,15 +84,15 @@ const mouiller = (f, eau) => { f.trempe = borne(f.trempe + eau, 0, TREMPE_MAX); 
 function joueur(E, f, i, e) {
   const st = STYLE[f.style];
   // appuis mémorisés, avec la direction du stick au moment de l'appui
-  const tampon = TOL.tampon + (f.lat >> 1);
-  if (e.s) f.ts = tampon; else if (f.ts > 0) f.ts--;
-  if (e.t) { f.tt = tampon; f.tx = e.x; f.ty = e.y; } else if (f.tt > 0) f.tt--;
-  if (e.a) { f.ta = tampon; f.ax = e.x; f.ay = e.y; } else if (f.ta > 0) f.ta--;
+  const tampon = TOL.tampon + (f.lat >> 1), fige = f.gel > 0; // pendant l'arrêt sur impact, la mémoire des appuis se fige aussi
+  if (e.s) f.ts = tampon; else if (f.ts > 0 && !fige) f.ts--;
+  if (e.t) { f.tt = tampon; f.tx = e.x; f.ty = e.y; } else if (f.tt > 0 && !fige) f.tt--;
+  if (e.a) { f.ta = tampon; f.ax = e.x; f.ay = e.y; } else if (f.ta > 0 && !fige) f.ta--;
   if (f.parT > 0 && --f.parT === 0) f.par = -1;
   if (f.invul > 0) f.invul--; if (f.glace > 0) f.glace--; if (f.repos > 0) f.repos--; if (f.rouleRepos > 0) f.rouleRepos--; if (f.passe > 0) f.passe--;
   if (f.depuis < 999) f.depuis++;
 
-  if (f.etat === "mer") { if (++f.t >= RETOUR) { etat(f, "bouee"); f.x = [0, -3.2, 3.2, -6, 6, -1.6, 1.6, 4.6][i % 8]; f.y = SCENE[E.scene].mer; f.dir = f.x > 0 ? -1 : 1; } return; }
+  if (f.etat === "mer") { if (++f.t >= RETOUR) { etat(f, "bouee"); f.x = auSec(E, [0, -3.2, 3.2, -6, 6, -1.6, 1.6, 4.6][i % 8]); f.y = SCENE[E.scene].mer; f.dir = f.x > 0 ? -1 : 1; } return; }
   if (f.etat === "bouee") {
     f.t++; const m = SCENE[E.scene].mer, k = Math.min(1, f.t / 48); f.y = m + (7.4 - m) * k * (2 - k); f.x = borne(f.x + e.x * 0.05, -9, 9);
     if (f.t > 48 && (e.s || e.t || e.a || Math.abs(e.x) > 0.5 || e.y < -0.5 || f.t > BOUEE)) { etat(f, "libre"); f.sol = -1; f.air = 99; f.vx = e.x * 4; f.vy = e.s ? 9 : 0; f.ts = f.tt = f.ta = 0; f.sauts = st.sauts; f.jet = f.esq = true; f.invul = INVUL_RETOUR; }
@@ -268,6 +272,9 @@ function coups(E) {
 }
 function renvoyer(E, p, i, d) { p.par = i; p.touches = []; p.age = 0; p.vx = d * Math.max(Math.abs(p.vx) * 1.1, 11); p.vy = Math.max(p.vy, 5); if (p.marche) p.marche = d * Math.abs(p.marche); p.vie = Math.max(p.vie, 90); evt(E, { t: "renvoi", x: p.x, y: p.y, i }); }
 
+/* arrêt sur impact de celui qui tape ; s'il vient lui-même d'être touché dans le même tic (échange), il garde son envol */
+function figer(f, n) { if (f.choc) f.gel = Math.max(f.gel, n); else f.gel = n; }
+
 /* c = { par, eau, base, gain, force, ang, sens, arme, coup, direct } → "touche" | "garde" | "rien" */
 export function toucher(E, v, c) {
   const g = E.F[v], f = c.par >= 0 ? E.F[c.par] : null, st = STYLE[g.style];
@@ -275,7 +282,7 @@ export function toucher(E, v, c) {
   const x = g.x, y = g.y + 0.9;
   if (g.etat === "garde") {
     const parfaite = g.t <= GARDE.parfaite + (g.lat >> 1); g.garde -= parfaite ? 0 : c.eau * GARDE.parEau / st.garde; g.vx = c.sens * (parfaite ? 1 : 4.5); g.stats.gardes++;
-    if (c.direct) { g.gel = 3; g.choc = null; f.gel = parfaite ? 10 : 4; f.choc = null; }
+    if (c.direct) { g.gel = 3; g.choc = null; figer(f, parfaite ? 10 : 4); }
     evt(E, { t: "garde", x, y, parfaite, i: v });
     if (parfaite && c.direct && f.etat === "attaque") { f.coup = null; etat(f, "raide"); f.etourdi = 24; if (st.riposte) toucher(E, c.par, { par: v, eau: 7, base: 8, gain: 0.06, force: 1, ang: 50, sens: -c.sens, arme: "parasol", coup: "riposte" }); }
     return "garde";
@@ -284,12 +291,12 @@ export function toucher(E, v, c) {
   if (f) { f.stats.touches++; f.stats.eau += g.trempe - avant; if (c.arme === "seau") f.stats.haut++; else if (c.arme === "frite") f.stats.frite++; else if (c.arme === "ballon") f.stats.ballon++; if (f.etat === "mouette") f.stats.mouette++; g.par = c.par; g.parT = 360; }
   const gel = Math.min(12, Math.round(3 + c.eau * 0.28 + el * 0.13));
   // costaud : ses gros coups ne sont pas interrompus par une petite tape
-  if (st.tetu && g.etat === "attaque" && coupDe(g).gros && g.t > 3 && el < 15) { g.gel = 3; g.choc = null; if (c.direct) f.gel = 4; evt(E, { t: "touche", x, y, v, a: c.par, force: el * 0.4, coup: c.coup, arme: c.arme, tetu: true }); return "touche"; }
+  if (st.tetu && g.etat === "attaque" && coupDe(g).gros && g.t > 3 && el < 15) { g.gel = 3; g.choc = null; if (c.direct) figer(f, 4); evt(E, { t: "touche", x, y, v, a: c.par, force: el * 0.4, coup: c.coup, arme: c.arme, tetu: true }); return "touche"; }
   let ang = c.ang; if (ang < 0 && g.sol >= 0) ang = 62; const r = ang * Math.PI / 180;
   g.choc = { trempe: avant, sol: g.sol >= 0 && (g.etat === "libre" || g.etat === "raide") ? g.sol : -1, eau: c.eau, sens: c.sens };
   if (el > 15 && g.objet) { E.O.push({ id: ++E.ids, type: g.objet, x: g.x, y: g.y + 1, vy: 6, sol: -1, t: 60 }); g.objet = null; }
   g.lx = Math.cos(r) * el * c.sens; g.ly = Math.sin(r) * el; g.coup = null; etat(g, "etourdi"); g.etourdi = Math.round(5 + el * 1.05); g.gel = gel; g.depuis = 0; g.jet = true; g.dir = -c.sens || 1; g.monte = false;
-  if (c.direct) { f.gel = gel; f.choc = null; }
+  if (c.direct) figer(f, gel);
   evt(E, { t: "touche", x, y, v, a: c.par, force: el, coup: c.coup, arme: c.arme, sens: c.sens });
   return "touche";
 }
@@ -355,21 +362,22 @@ function objets(E) {
 function noyade(E, f, i, S) {
   if (horsJeu(f)) return; const large = Math.abs(f.x) > S.bord || f.y > S.haut + 4;
   if (f.y > S.mer && !large) return;
-  const p = f.parT > 0 && f.par !== i ? f.par : -1, prol = E.phase === "prolongation";
+  const p = f.parT > 0 && !allie(E, f.par, i) ? f.par : -1, prol = E.phase === "prolongation";
   evt(E, { t: "ploufGeant", x: borne(f.x, -S.bord, S.bord), y: large ? borne(f.y, S.mer, S.haut) : S.mer, i, par: p, large });
   if (!prol) { f.chutes++; if (p >= 0) E.F[p].pousses++; }
   f.vx = f.vy = f.lx = f.ly = 0; f.sol = -1; f.air = 99; f.trempe = 0; f.garde = GARDE.max; f.objet = null; f.glace = 0; f.coup = null; f.par = -1; f.parT = 0; f.gel = 0; f.choc = null; f.ts = f.tt = f.ta = 0; f.x = borne(f.x, -14, 14); etat(f, "mer");
-  if (prol) { f.bonus = ++E.ordre; etat(f, "mouette"); f.elimine = true; }
-  else if (E.mode === "vies" && --f.vies <= 0) { f.vies = 0; f.sorti = ++E.ordre; etat(f, "mouette"); evt(E, { t: "elimine", i }); }
+  if (prol) { f.bonus = E.tic; etat(f, "mouette"); f.elimine = true; }
+  else if (E.mode === "vies" && --f.vies <= 0) { f.vies = 0; f.sorti = E.tic; etat(f, "mouette"); evt(E, { t: "elimine", i }); }
 }
+const AU_BOUT = 1e6; // plus que n'importe quel numéro de tic
 const finir = (E) => { E.phase = "fini"; E.finT = 0; evt(E, { t: "fin" }); };
 
 function finDuTemps(E) {
   if (E.phase === "fini") return; E.reste--;
   if (E.reste > 0) { if (E.reste % TICS === 0 && E.reste <= 10 * TICS) evt(E, { t: "tic", n: E.reste / TICS }); return; }
-  if (E.phase === "prolongation") { const survit = E.F.filter((f) => !f.elimine); survit.forEach((f) => { f.bonus = 99; }); return finir(E); }
+  if (E.phase === "prolongation") { const survit = E.F.filter((f) => !f.elimine); const mouille = (f) => { const l = E.equipes ? survit.filter((h) => h.eq === f.eq) : [f]; return l.reduce((s, h) => s + h.trempe, 0) / l.length; }; survit.forEach((f) => { f.bonus = AU_BOUT - mouille(f); }); return finir(E); } // personne n'est tombé : le plus sec gagne
   if (E.mode === "vies") return finir(E); // temps limite : le plus de vies, puis le plus sec
-  // temps écoulé : égalité en tête → prolongation de 20 s, tout le monde déjà trempé, la première chute départage
+  // temps écoulé : égalité en tête → prolongation de 20 s, tout le monde déjà trempé, le dernier au sec gagne (équipes : la première baignade perd) ; au bout, le plus sec
   let lies;
   if (E.equipes) { const t = [0, 1].map((e) => E.F.filter((f) => f.eq === e).reduce((s, f) => s + points(f), 0)); lies = t[0] === t[1] ? E.F.slice() : []; }
   else { const m = Math.max(...E.F.map(points)); lies = E.F.filter((f) => points(f) === m); }
@@ -381,6 +389,6 @@ function victoire(E) {
   if (E.phase === "compte" || E.phase === "fini") return; if (E.mode !== "vies" && E.phase !== "prolongation") return;
   const vivants = E.F.filter((f) => (E.phase === "prolongation" ? !f.elimine : f.vies > 0));
   const camps = E.equipes ? new Set(vivants.map((f) => f.eq)).size : vivants.length;
-  if (E.equipes && E.phase === "prolongation") { const tombe = E.F.find((f) => f.bonus > 0); if (tombe) { E.F.forEach((f) => { f.bonus = f.eq === tombe.eq ? 0 : 99; }); finir(E); } return; }
-  if (camps <= 1) { if (E.phase === "prolongation") vivants.forEach((f) => { f.bonus = 99; }); finir(E); }
+  if (E.equipes && E.phase === "prolongation") { const tombes = new Set(E.F.filter((f) => f.bonus > 0).map((f) => f.eq)); if (tombes.size) { E.F.forEach((f) => { f.bonus = tombes.has(f.eq) ? 0 : AU_BOUT; }); finir(E); } return; }
+  if (camps <= 1) { if (E.phase === "prolongation") vivants.forEach((f) => { f.bonus = AU_BOUT; }); finir(E); }
 }

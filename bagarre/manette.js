@@ -68,6 +68,6 @@ function bagarre(zone, v, envoyer, o) {
     if (m.e !== avant.e) { if (m.e === "mouette") dire("Tu es une mouette : vole et tape pour lâcher des gouttes", 0); else if (m.e === "bouee") dire("Bouge ou saute pour quitter la bouée", 3500); else if (avant.e) dire(""); }
     if (m.g >= 9 && !(avant.g >= 9)) dire("Tu es une éponge : garde tes distances !", 3000); avant = m;
   };
-  ath(dernierAth || { g: 0, sc: v.vies || 0, o: null, e: "" }); dire("Taper + une direction : 4 coups différents. " + st.nom + " : " + st.plus + ".", 9000); envoi();
+  ath(dernierAth || { g: 0, sc: v.vies || 0, o: null, e: "" }); dire("Taper + une direction : 4 coups différents. " + st.nom + " : " + st.plus + ".", 9000); envoi(); envoyer({ t: "jauge" });
   return () => { ath = null; toutLacher(); clearInterval(boucle); clearTimeout(infoT); renvois.forEach(clearTimeout); envoi(); removeEventListener("blur", toutLacher); removeEventListener("orientationchange", toutLacher); document.removeEventListener("visibilitychange", cache); app.classList.remove("stick"); };
 }
