@@ -1,5 +1,5 @@
 /* Clins d'œil privés (mariage) : prénoms, date et lieu ne sont PAS ici, le dépôt est public.
-   Ils viennent du fichier .env (modèle : .env.exemple), par l'un de ces deux chemins :
+   Ils viennent du fichier .env (modèle : .env.example), par l'un de ces deux chemins :
      - le serveur local les donne sur /api/env (serveur/env.mjs) ;
      - sur le site en ligne, on charge le .env une fois dans le navigateur de la télé (prive.html) : il reste dans ce navigateur.
    Sans eux : actif = false, phrase() = "", et les jeux affichent leur version neutre.

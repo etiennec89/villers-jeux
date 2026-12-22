@@ -38,7 +38,7 @@ Un ordinateur peut tout servir lui-même : double-clic sur `serveur/Lancer Ville
 
 - **Changer les visages** : le bouton « Personnages » du menu passe des nouveaux aux anciens, pour tous ou ami par ami. Détails dans [AGENTS.md](AGENTS.md#changer-les-visages).
 - **Écrire sa chasse au trésor** : `villers/editeur.html` place les étapes sur le plan et garde les énigmes, `villers/feuille.html` imprime le plan de l'organisateur et les billets à cacher.
-- **Clins d'œil privés** : ils viennent d'un fichier `.env` qui n'est **jamais** dans ce dépôt public (modèle : [.env.exemple](.env.exemple)). Avec le serveur local, le poser à la racine. Sur le site en ligne, le charger par « Fichier privé », en bas du menu : il reste dans ce navigateur.
+- **Clins d'œil privés** : ils viennent d'un fichier `.env` qui n'est **jamais** dans ce dépôt public (modèle : [.env.example](.env.example)). Avec le serveur local, le poser à la racine. Sur le site en ligne, le charger par « Fichier privé », en bas du menu : il reste dans ce navigateur.
 
 ## Modifier le projet
 

@@ -6,7 +6,7 @@ Ce document sert à tous ceux qui ajoutent un jeu ou retouchent l'existant (huma
 
 Une soirée entre amis à Villers-sur-Mer. La **télé** (ou l'ordi) affiche le jeu, chaque **téléphone** est une manette. On scanne **une seule fois** ; les téléphones suivent la télé d'un jeu à l'autre. Le fil rouge est la ville : on se promène dans un Villers en 3D (`villers/`) et les lieux ouvrent les jeux.
 
-Des clins d'œil privés (fête, mariage) sont cachés dans les jeux. **Prénoms, date et lieu ne sont jamais dans le dépôt, qui est public** : ils viennent du fichier `.env` (modèle `.env.exemple`), lus par le serveur local et exposés par `commun/mariage.js`. Sans eux, les clins d'œil restent neutres. Ne jamais les écrire dans le code, les textes, les tests, les noms de fichiers ou les messages de commit ; les tests utilisent une date et des prénoms inventés.
+Des clins d'œil privés (fête, mariage) sont cachés dans les jeux. **Prénoms, date et lieu ne sont jamais dans le dépôt, qui est public** : ils viennent du fichier `.env` (modèle `.env.example`), lus par le serveur local et exposés par `commun/mariage.js`. Sans eux, les clins d'œil restent neutres. Ne jamais les écrire dans le code, les textes, les tests, les noms de fichiers ou les messages de commit ; les tests utilisent une date et des prénoms inventés.
 
 ## Contraintes
 

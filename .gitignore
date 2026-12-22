@@ -1,7 +1,7 @@
 .claude/
 
-# Informations privées : jamais dans le dépôt (modèle : .env.exemple)
+# Informations privées : jamais dans le dépôt (modèle : .env.example)
 .env
 .env.*
-!.env.exemple
+!.env.example
 __pycache__/
