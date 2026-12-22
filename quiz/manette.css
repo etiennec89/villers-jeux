@@ -1,0 +1,31 @@
+/* Téléphone du quiz : gros boutons, une seule action par écran. */
+.v-app .zone .question { font-family:var(--police); font-weight:900; font-size:22px; line-height:1.25; letter-spacing:0; padding:0 2px; }
+.pret { margin:auto; font:400 34px/1 var(--police-titre); color:#14304f88; }
+.etiquette { background:var(--encre); color:#fff; font-weight:900; font-size:17px; border-radius:99px; padding:6px 18px; text-align:center; }
+.v-reponse:disabled { cursor:default; } .v-reponses:not(.fait) .v-reponse:disabled { opacity:.32; text-decoration:line-through; box-shadow:none; }
+.duo { display:grid; grid-template-columns:1fr 1fr; gap:14px; width:100%; max-width:560px; flex:1 0 auto; max-height:320px; min-height:150px; }
+.vf { border:0; border-radius:26px; font:400 32px/1.05 var(--police-titre); padding:14px 8px 8px; color:#fff; box-shadow:0 8px 0 #0004; touch-action:manipulation; } .vf.v { background:var(--vert); } .vf.f { background:var(--rouge); }
+.vf:active { transform:translateY(5px); box-shadow:0 3px 0 #0004; } .fait .vf:not(.oui), .fait .mise:not(.oui) { opacity:.35; } .vf.oui, .mise.oui { box-shadow:0 0 0 5px var(--blanc), 0 0 0 10px var(--encre); }
+.v-app .zone.buzz { justify-content:space-between; padding-bottom:calc(26px + var(--sb)); } .question.defile { min-height:4.9em; }
+.buzzer { width:min(74vw, 46vh, 330px); aspect-ratio:1; margin:auto; border:0; border-radius:50%; background:radial-gradient(circle at 36% 28%, #ff8f7d 0, #e23b45 34%, #b81f2c 78%); color:#fff; font:400 52px/1 var(--police-titre); padding-top:10px; box-shadow:0 16px 0 #7c121b, 0 16px 0 12px #14304f, 0 30px 40px #14304f66; touch-action:none; transition:transform .06s, box-shadow .06s; }
+.buzzer:active, .buzzer.parti { transform:translateY(13px); box-shadow:0 3px 0 #7c121b, 0 3px 0 12px #14304f; } .buzzer:disabled:not(.parti) { filter:grayscale(1) brightness(.92); }
+.nombre { display:flex; align-items:center; justify-content:center; gap:12px; width:100%; max-width:520px; } .nombre label { flex:1; min-width:0; display:grid; justify-items:center; font-weight:900; font-size:18px; }
+.v-app .nombre input { text-align:center; font:400 40px/1 var(--police-titre) !important; padding:16px 4px 8px !important; }
+.pas-a-pas { flex:none; width:68px; height:68px; border:0; border-radius:20px; background:var(--manche); color:#fff; font:900 40px/1 var(--police); box-shadow:0 6px 0 var(--manche-fonce); touch-action:none; } .pas-a-pas:active { transform:translateY(4px); box-shadow:0 2px 0 var(--manche-fonce); }
+.regle input { width:100%; height:56px; margin:0; accent-color:var(--rouge); touch-action:pan-x; } .regle div { display:flex; justify-content:space-between; font-weight:800; font-size:16px; }
+.regle input { -webkit-appearance:none; appearance:none; background:none; } .regle input::-webkit-slider-runnable-track { height:18px; border-radius:9px; background:repeating-linear-gradient(90deg, var(--rouge) 0 16px, var(--blanc) 16px 32px); box-shadow:0 0 0 3px var(--encre); } .regle input::-webkit-slider-thumb { -webkit-appearance:none; width:48px; height:48px; margin-top:-15px; border-radius:50%; background:var(--jaune); border:5px solid var(--encre); }
+.regle input::-moz-range-track { height:18px; border-radius:9px; background:var(--rouge); box-shadow:0 0 0 3px var(--encre); } .regle input::-moz-range-thumb { width:40px; height:40px; border-radius:50%; background:var(--jaune); border:5px solid var(--encre); }
+.grand-nombre { font:400 60px/1 var(--police-titre); color:var(--rouge); } .grand-nombre.petit { font-size:40px; } .gagne .grand-nombre { color:var(--vert); }
+.wagons { display:grid; gap:14px; width:100%; max-width:560px; flex:1 0 auto; align-content:center; }
+.wagon { font:inherit; font-weight:900; font-size:21px; line-height:1.15; text-align:left; display:flex; align-items:center; gap:14px; min-height:70px; padding:10px 14px; border:0; border-radius:14px; background:var(--f); color:#fff; box-shadow:0 6px 0 #0004; touch-action:manipulation; }
+.wagon b { flex:none; width:48px; height:48px; border-radius:50%; border:4px dashed #ffffffb0; display:grid; place-items:center; font:400 28px/1 var(--police-titre); padding-top:4px; } .wagon.pris b { background:var(--jaune); color:var(--encre); border:4px solid #fff; } .wagon.pris { box-shadow:0 0 0 4px var(--encre); }
+.mises { display:grid; grid-template-columns:1fr 1fr; gap:14px; width:100%; max-width:460px; } .mise { border:0; border-radius:22px; min-height:104px; background:var(--jaune); color:var(--encre); font:900 18px/1.2 var(--police); box-shadow:0 7px 0 var(--jaune-fonce); touch-action:manipulation; } .mise b { display:block; font:400 40px/1 var(--police-titre); padding-top:6px; } .mise:active { transform:translateY(4px); box-shadow:0 3px 0 var(--jaune-fonce); }
+.explication { display:grid; gap:8px; } .explication strong { font-size:21px; text-align:center; } .explication ol { margin:0 auto; padding-left:1.4em; font-weight:900; font-size:18px; line-height:1.4; }
+/* boutons au milieu de l'écran, sous le pouce (plus précis que « .zone > * » du kit) */
+.v-app .zone:not(.milieu) > .duo { flex:1 0 auto; margin:auto 0; } .v-app .zone > .wagons { flex:1 0 auto; } .v-app .zone:not(.milieu) > .nombre { margin-top:auto; } .v-app .zone:not(.milieu) > .regle + #valider { margin-bottom:auto; }
+@media (orientation:landscape) and (max-height:480px) {
+  .v-app .zone .question { font-size:19px; } .v-reponse { min-height:58px; font-size:18px; } .duo { min-height:110px; max-height:180px; } .mises { grid-template-columns:repeat(4, 1fr); max-width:none; } .mise { min-height:90px; }
+  .v-app .zone.buzz { flex-direction:row; align-items:center; gap:24px; } .question.defile { flex:1 1 0 !important; min-height:0; } .buzzer { width:min(58vh, 230px); margin:0 24px 0 0; font-size:40px; }
+  .wagons { grid-template-columns:1fr 1fr; } .wagon { min-height:58px; font-size:18px; } .nombre { max-width:none; } .grand-nombre { font-size:44px; }
+  .duo, .wagons { max-width:none; } .nombre label { display:flex; align-items:center; gap:10px; } .nombre input { flex:1; min-width:0; } .regle input { height:48px; }
+}
