@@ -17,6 +17,12 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Blind test** : une petite coupure de YouTube ne fait plus sauter le morceau, titres en japonais ou en russe trouvables, lecteur toujours visible, textes longs jamais coupés. *(Aurel, 22/12)*
 - **Grand Quiz** : les réponses de la dernière seconde comptent, ex æquo justes au podium, touches affichées pour miser et parier au clavier, 9 s pour les vrai ou faux. *(Aurel, 22/12)*
 - **L'Imposteur** : double appui sans effet, indice et vote envoyés à la fin du minuteur, orateur sans réseau vite passé, mots jamais répétés dans la soirée. *(Aurel, 22/12)*
+- **Crêperie** : les robots et les flèches d'aide ne restent plus bloqués dans une cuisine en désordre, début de service plus vif, prénom affiché quand on se perd. *(Aurel, 22/12)*
+- **Pétanque** : le cochonnet ne s'envole plus, les robots jouent plus juste, le ruban ne sort que si le point est disputé, partie courte en 5 points. *(Aurel, 22/12)*
+- **Les Mariés** : les vedettes apparaissent toujours, une réponse écrite mais pas validée compte, le livre d'or attend ceux qui écrivent encore. *(Aurel, 22/12)*
+- **Les Jeux de la plage** : mêmes chances pour tous à 20 joueurs, reprise à l'épreuve suivante si la télé est rechargée. *(Aurel, 22/12)*
+- **Le Dico des menteurs** : faits corrigés, réponses vraies plus jamais comptées comme mensonges, dernières lettres gardées à la fin du temps, thèmes Oubliés et Proverbes. *(Aurel, 22/12)*
+- **Le Plus probable** : doubles appuis ignorés, égalités et prénoms longs lisibles, idées gardées d'une partie à l'autre. *(Aurel, 22/12)*
 - **Podium** : au-delà de 21 joueurs, les derniers n'étaient pas affichés. *(Aurel, 22/12)*
 
 ### Technique
