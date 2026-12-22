@@ -4,6 +4,8 @@ import { champs, GRILLE, XS, ZS, BORD, PAS } from "./terrain.js";
 import { tirage } from "./plan.js";
 
 export const COMMUN = { uTemps: { value: 0 }, uNuit: { value: 0 }, uMer: { value: 0 }, uSoleil: { value: new THREE.Vector3(0, 1, 0) }, uSoleilC: { value: new THREE.Color(1, 1, 1) }, uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uBrume: { value: 0.0016 } };
+/** Trouées : ce qui passe entre la caméra et un joueur s'efface autour de lui. xy = centre en pixels, z = rayon en pixels, w = distance à la caméra. */
+export const TROUS = { max: 6, uTrous: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uNbTrous: { value: 0 } };
 const lin = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
 
 // bruit doux répétable, 4 canaux indépendants
@@ -106,8 +108,9 @@ export function matiereEau({ calme = false, niveau = null } = {}) {
 /** Tous les bâtiments et objets : couleurs par sommet, attribut lum = 1 sur les vitres et les lampes. */
 export function matiereVille(plus = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...plus });
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uNuit: COMMUN.uNuit });
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uNuit: COMMUN.uNuit, uTrous: TROUS.uTrous, uNbTrous: TROUS.uNbTrous });
     s.vertexShader = "attribute float lum; varying float vLum;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vLum = lum;");
-    s.fragmentShader = "varying float vLum; uniform float uNuit;\n" + s.fragmentShader.replace("#include <emissivemap_fragment>", `{ float haut = max(max(vColor.r, vColor.g), vColor.b), bas = min(min(vColor.r, vColor.g), vColor.b); totalEmissiveRadiance += vLum * uNuit * mix(vColor.rgb * 1.5, vec3(1.0, 0.66, 0.27), smoothstep(0.16, 0.32, bas / max(haut, 0.001))); }`); };
+    s.fragmentShader = "varying float vLum; uniform float uNuit; uniform vec4 uTrous[6]; uniform int uNbTrous;\n" + s.fragmentShader.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+      for (int i = 0; i < 6; i++) { if (i >= uNbTrous) break; vec4 q = uTrous[i]; if (vViewPosition.z > q.w) continue; float d = distance(gl_FragCoord.xy, q.xy) / q.z; if (d < 1.0 && (d < 0.72 || fract(dot(floor(gl_FragCoord.xy), vec2(0.5, 0.25))) > (d - 0.72) / 0.28)) discard; }`).replace("#include <emissivemap_fragment>", `{ float haut = max(max(vColor.r, vColor.g), vColor.b), bas = min(min(vColor.r, vColor.g), vColor.b); totalEmissiveRadiance += vLum * uNuit * mix(vColor.rgb * 1.5, vec3(1.0, 0.66, 0.27), smoothstep(0.16, 0.32, bas / max(haut, 0.001))); }`); };
   m.customProgramCacheKey = () => "villers-ville"; return m;
 }

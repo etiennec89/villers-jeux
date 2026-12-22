@@ -132,7 +132,7 @@ export const BATIMENTS = [];
 const poser = (id, x, z, ry, plus = {}) => { const [l, p] = D[id], b = { id, x: +x.toFixed(2), z: +z.toFixed(2), ry: +ry.toFixed(4), l, p, ...plus }; BATIMENTS.push(b); return b; };
 const regarde = (x, z, vx, vz) => Math.atan2(vx - x, vz - z);
 // --- repères de la ville (positions réelles, décalées de quelques mètres pour laisser passer la rue)
-poser("eglise", 0, 0, -PI / 2, { fixe: true, formes: [{ dx: 0, dz: 14.6, l: 9.6, p: 10.6 }, { dx: 0, dz: -2, l: 14.6, p: 27 }, { dx: 0, dz: -6.2, l: 25.6, p: 10.4 }, { dx: 0, dz: -16, l: 10, p: 7 }] });
+poser("eglise", 0, 0, -PI / 2, { fixe: true, formes: [{ dx: 0, dz: 15.3, l: 22.4, p: 8.2 }, { dx: 0, dz: 19.6, l: 7.9, p: 0.9 }, { dx: 0, dz: 4.9, l: 21.4, p: 13.2 }, { dx: 0, dz: -6.2, l: 26, p: 11 }, { dx: 0, dz: -12, l: 22.6, p: 3.8 }, { dx: 0, dz: -14.6, l: 16.6, p: 5.4 }, { dx: 0, dz: -18.4, l: 10.4, p: 3.2 }] });
 poser("mairie", 55.6, -36, -PI / 2, { fixe: true });
 poser("office_tourisme", 53, -128, 0, { fixe: true });
 { const p = bord(sC, -34); poser("casino", p.x, p.z, p.ry + PI, { fixe: true }); }
@@ -173,21 +173,22 @@ aligner([[-4, 50.8], [-30, 47.5]].reverse(), 1, 0, "commerce", 9);
 RUES.forEach((r, i) => { if (r.style !== "place" || true) for (const c of [-1, 1]) aligner(r.points, c, r.t, r.style === "place" ? "commerce" : r.style, 100 + i * 7 + c, { debut: 3, fin: 3 }); });
 
 // ---------------------------------------------------------------- lieux
-// (x, z) = le point où l'on se tient ; jeu = ce que le lieu ouvre ; bat = bâtiment associé
+// (x, z) = le point où l'on se tient ; jeu = ce que le lieu ouvre (« chasse » : la chasse au trésor, sans changer de page) ; bat = bâtiment associé
 const devant = (b, d = 2.6) => ({ x: +(b.x + Math.sin(b.ry) * (b.p / 2 + d)).toFixed(1), z: +(b.z + Math.cos(b.ry) * (b.p / 2 + d)).toFixed(1) });
 const bat = (id) => BATIMENTS.find((b) => b.id === id && b.fixe);
 const pt = (p, dx = 0) => ({ x: +(p.x + dx).toFixed(1), z: +p.z.toFixed(1) });
 const lieu = (id, nom, p, plus = {}) => ({ id, nom, x: p.x, z: p.z, r: 2.6, ...plus, entree: { x: p.x, z: p.z } });
 export const SCENE_PLAGE = { boum: sDe(84), volley: sDe(136), ring: sDe(22), boules: sDe(296) };
 export const LIEUX = [
-  lieu("eglise", "Église Saint-Martin", devant(bat("eglise"), 3.4), { jeu: "maries", bat: "eglise" }),
+  lieu("eglise", "Église Saint-Martin", devant(bat("eglise"), 3.4), { jeu: "ceremonie", bat: "eglise" }),
+  lieu("fleuriste", "Le fleuriste de la place", devant(bat("fleuriste"), 1.6), { jeu: "maries", bat: "fleuriste" }),
   lieu("cafe", "Le café de la place", devant(bat("cafe"), 1.6), { jeu: "probable", bat: "cafe" }),
   lieu("creperie", "La crêperie", devant(bat("creperie"), 1.6), { jeu: "creperie", bat: "creperie" }),
   lieu("atelier", "L'atelier de l'artiste", devant(bat("villa_loggia"), 2.4), { jeu: "atelier", bat: "villa_loggia" }),
-  lieu("marche", "Le marché couvert", { x: -14, z: 21 }, { jeu: "menteurs", bat: "marche_couvert" }),
-  lieu("mairie", "La mairie", { x: 46.6, z: -36 }, { bat: "mairie" }),
+  lieu("marche", "Le marché couvert", { x: -14, z: 21 }, { bat: "marche_couvert" }),
+  lieu("mairie", "La mairie", { x: 46.6, z: -36 }, { jeu: "quiz", bat: "mairie" }),
   lieu("garage", "Le garage", devant(bat("garage"), 1.2), { jeu: "kart", bat: "garage" }),
-  lieu("office", "L'office de tourisme", devant(bat("office_tourisme"), 2.4), { jeu: "quiz", bat: "office_tourisme" }),
+  lieu("office", "L'office de tourisme", devant(bat("office_tourisme"), 2.4), { jeu: "chasse", bat: "office_tourisme" }),
   lieu("kiosque", "Le kiosque à musique", { x: 40.5, z: -109.6 }, { jeu: "musique" }),
   lieu("casino", "Le casino", devant(bat("casino"), 3), { jeu: "imposteur", bat: "casino" }),
   lieu("manege", "Le manège", pt(bord(sC + 25, -46))),
@@ -195,7 +196,7 @@ export const LIEUX = [
   lieu("durenne", "La villa Durenne", pt(bord(sDe(228), -13.6)), { bat: "villa_durenne" }),
   lieu("chateaux", "Les châteaux de sable", pt(bord(SCENE_PLAGE.boum, 13)), { jeu: "boum" }),
   lieu("volley", "Les jeux de la plage", pt(bord(SCENE_PLAGE.volley, 15)), { jeu: "plage" }),
-  lieu("ponton", "L'estrade de la plage", pt(bord(SCENE_PLAGE.ring, 12)), { jeu: "bagarre" }),
+  lieu("ponton", "L'estrade des cabines", pt(bord(SCENE_PLAGE.ring, 12)), { jeu: "bagarre" }),
   lieu("boulodrome", "Le boulodrome", { x: 0, z: 0 }, { jeu: "petanque" }),
   lieu("paleospace", "Le Paléospace", devant(bat("paleospace"), 3), { bat: "paleospace" }),
   lieu("gare", "La gare", devant(bat("gare"), 3), { bat: "gare" }),
@@ -313,3 +314,5 @@ export const VACHES = []; for (let i = 0; i < 400 && VACHES.length < 16; i++) { 
 for (let i = 0; i < 60; i++) { const x = melange(-320, 330, al()), z = melange(-60, 170, al()), a = al() < 0.5 ? 0.25 : 1.82, n = 6 + Math.floor(al() * 9); for (let k = 0; k < n; k++) { const u = x + Math.cos(a) * k * 1.95, v = z - Math.sin(a) * k * 1.95; if (rueProche(u, v).d > 12 && !batPres(u, v, 7) && !PLACES.some((p) => distPolygone(u, v, p.points) < 8) && !objPres(u, v, 0.7) && !VACHES.some((q) => Math.hypot(q.x - u, q.z - v) < 3) && !MARES.some((m) => Math.hypot(u - m.x, v - m.z) < m.r + 4) && cote(u, v).d < -45 && u < MONDE.x1 && v < MONDE.z1) objet("haie", u, v, a, 0.75, { e: 1.15 }); } }
 
 export const CREDIT = "Plan des rues : © les contributeurs d'OpenStreetMap (ODbL)";
+// ajoutée après le tirage du mobilier, pour ne pas déplacer les arbres de toute la ville
+{ const b = BATIMENTS.filter((q) => q.id === "librairie").sort((a, c) => Math.hypot(a.x, a.z) - Math.hypot(c.x, c.z))[0]; if (b) LIEUX.push(lieu("librairie", "La librairie", devant(b, 1.8), { jeu: "menteurs", bat: "librairie" })); }

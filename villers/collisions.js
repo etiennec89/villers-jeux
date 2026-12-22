@@ -56,7 +56,17 @@ export function retirerObstacle(x, z, r) { disque(x, z, r, 0); }
 const P = 1, PW = Math.floor((MONDE.x1 - MONDE.x0) / P), PH = Math.floor((MONDE.z1 - MONDE.z0) / P);
 let ouvert = null, haut = null;
 function preparer() { ouvert = new Uint8Array(PW * PH); haut = new Float32Array(PW * PH); for (let j = 0; j < PH; j++) for (let i = 0; i < PW; i++) { const x = MONDE.x0 + (i + 0.5) * P, z = MONDE.z0 + (j + 0.5) * P; if (libre(x, z, 0.45)) { ouvert[j * PW + i] = 1; haut[j * PW + i] = sol(x, z); } } }
+let atteint = null;
+/** Peut-on venir ici à pied depuis l'église ? (remplissage fait une seule fois) */
+export function atteignable(x, z) {
+  if (!ouvert) preparer();
+  if (!atteint) { atteint = new Uint8Array(PW * PH); const p = [Math.floor(-MONDE.z0 / P) * PW + Math.floor(-24 - MONDE.x0)]; atteint[p[0]] = 1; while (p.length) { const k = p.pop(), i = k % PW; for (const m of [i ? k - 1 : -1, i < PW - 1 ? k + 1 : -1, k - PW, k + PW]) if (m >= 0 && m < PW * PH && ouvert[m] && !atteint[m] && Math.abs(haut[m] - haut[k]) <= MARCHE) { atteint[m] = 1; p.push(m); } } }
+  return atteint[Math.floor((z - MONDE.z0) / P) * PW + Math.floor((x - MONDE.x0) / P)] === 1;
+}
 const VOISINS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+/** Le point où l'on peut marcher le plus proche de (x, z), à d mètres au plus ; null s'il n'y en a pas. */
+export function placeProche(x, z, d = 14) { const p = (a, b) => ({ x: +a.toFixed(1), z: +b.toFixed(1) }); for (let r = 0; r <= d; r += 0.5) for (let i = 0, n = r ? 16 : 1; i < n; i++) { const q = p(x + Math.cos(i * 0.3927) * r, z + Math.sin(i * 0.3927) * r); if (libre(q.x, q.z, 0.45) && atteignable(q.x, q.z)) return q; } return null; }
+/** Chemin à pied. */
 export function chemin(a, b) {
   if (!ouvert) preparer();
   const ca = (p) => { const q = degager({ x: p.x, z: p.z }, 0.6), i = Math.floor((q.x - MONDE.x0) / P), j = Math.floor((q.z - MONDE.z0) / P); for (let d = 0; d < 4; d++) for (let v = -d; v <= d; v++) for (let u = -d; u <= d; u++) if (ouvert[(j + v) * PW + i + u]) return (j + v) * PW + i + u; return -1; };

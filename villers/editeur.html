@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atelier de chasse · Villers</title>
+<link rel="stylesheet" href="../commun/style.css">
+<link rel="stylesheet" href="atelier-chasse.css">
+</head>
+<body class="editeur">
+<header>
+  <a class="retour" href="index.html">← La balade</a>
+  <h1 class="v-titre">Atelier de chasse</h1>
+  <label class="choix"><select id="liste" aria-label="Ma chasse"></select></label>
+  <button id="nouvelle" class="v-bouton petit" type="button">Nouvelle</button>
+  <label class="choix">Modèle <select id="modele"></select></label>
+  <span class="pousse"></span>
+  <button id="exporter" class="v-bouton petit blanc" type="button" title="Garder cette chasse dans un fichier">Enregistrer</button>
+  <button id="importer" class="v-bouton petit blanc" type="button" title="Ouvrir une chasse gardée dans un fichier">Ouvrir</button><input id="fichier" type="file" accept=".json,application/json" hidden>
+  <a id="imprimer" class="v-bouton petit blanc" href="feuille.html">Imprimer</a>
+  <a id="jouer" class="v-bouton petit rouge" href="index.html?chasse=perso">Jouer</a>
+</header>
+<main>
+  <section class="plan" aria-label="Plan de Villers">
+    <canvas id="plan" tabindex="0" aria-label="Plan : clique pour placer l'étape choisie"></canvas>
+    <p id="consigne"></p>
+    <div class="zoom"><button id="plus" type="button" aria-label="Agrandir">+</button><button id="moins" type="button" aria-label="Réduire">−</button><button id="tout" type="button">Tout voir</button></div>
+  </section>
+  <section class="fiche" aria-label="Contenu de la chasse">
+    <div id="etat" role="status"></div>
+    <label>Titre <input id="titre" maxlength="60"></label>
+    <div class="deux"><label>Mot du coffre <input id="mot" maxlength="12" autocomplete="off" spellcheck="false"></label><p id="aide-mot"></p></div>
+    <ol id="etapes"></ol>
+    <button id="ajouter" class="v-bouton petit" type="button">+ Ajouter une étape</button>
+    <label>Message quand le coffre s'ouvre <input id="final" maxlength="200"></label>
+    <p class="note">Tout reste dans ce navigateur : rien n'est envoyé. Pour changer d'ordinateur ou garder une copie, enregistre un fichier. <button id="supprimer" type="button">Supprimer cette chasse</button></p>
+  </section>
+</main>
+<script type="module" src="editeur.js"></script>
+</body>
+</html>

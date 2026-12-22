@@ -1,4 +1,4 @@
-// Visite en solo : un ami se promène au clavier et à la souris. (La balade à plusieurs téléphones s'appuiera sur les mêmes modules.)
+// Visite en solo (visite.html) : un ami se promène au clavier et à la souris. La balade à plusieurs est dans balade.js (index.html).
 // Adresse : ?perso=astrid  ?lieu=casino  ?heure=20.3  ?meteo=brume  ?fond=1 (survol)  ?qualite=0..3  ?nu=1 (sans interface)
 import { creerVille, creerOmbres } from "./monde.js";
 import { creerSuivi } from "./camera.js";

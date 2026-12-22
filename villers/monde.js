@@ -10,12 +10,14 @@
 // Objet rendu : scene, renderer, camera, maj(dt), dessiner(camera, { numero, x, y, l, h, cible }), sol(x, z), libre(x, z, r), deplacer(p, dx, dz, r),
 //   lieux, heure(h, meteo), qualite (lecture / écriture), nuit, sonner(), portail(bool), reperes(bool), redimensionner(), detruire(), infos().
 // Écran partagé : appeler dessiner() une fois par vue avec un « numero » de 0 à 3 et son cadre en pixels CSS (origine en bas à gauche).
+//   « trous » = [{ x, y, z, k }] : points à garder visibles, le décor placé devant s'efface en rond (k = 0 à 1, ouverture).
+//   ville.partage = nombre de vues : le détail lointain baisse, la définition de l'image ne change pas.
 // Les ombres sont calculées pour le décor seulement (rien à refaire à chaque image) ; pour un personnage : creerOmbres(n) de ce module.
 import * as THREE from "../kart/vendor/three.module.min.js";
 import { BATIMENTS, OBJETS, RUES, MARES, NIVEAU_MARES, DIGUE, RAMPES, LIEUX, CREDIT, bord, cote, coins, dims, rueProche } from "./plan.js";
 import { XS, ZS, GRILLE, sol, terrain } from "./terrain.js";
 import { libre, deplacer, chemin } from "./collisions.js";
-import { COMMUN, matiereSol, matiereEau } from "./matieres.js";
+import { COMMUN, TROUS, matiereSol, matiereEau } from "./matieres.js";
 import { Foule, matiere } from "./foule.js";
 import { creerCiel } from "./ciel.js";
 import { creerVie } from "./vie.js";
@@ -101,14 +103,15 @@ export async function creerVille(canvas, options = {}) {
     await foule.ajouter(id, l, bat ? { parts: id === "eglise" ? [0.4, 0.2] : [0.32, 0.11], detail: id === "eglise" ? 1.3 : 1, couverture: 0.85 } : arbre ? { parts: [0.5, 0.2], detail: 0.6, portee: 480, couverture: 0.45 } : /falaise/.test(id) ? {} : { portee: PORTEES[id] || 320, parts: /manege|kiosque|dinosaure/.test(id) ? [0.3] : /haie|lampadaire|brise|roseaux/.test(id) ? [0.4] : [], detail: 0.6, couverture: 0.55, ombre: !/serviette|crabe/.test(id) }); o.avance(++faits, total); }));
   const vie = await creerVie(scene, o); o.avance(total, total);
 
-  let t = 0, niveau = o.qualite, sale = true, lent = 0, moyenne = 16, larg = 0, haut = 0, dernier = 0; const foyers = [], F = new THREE.Vector3();
+  let t = 0, niveau = o.qualite, sale = true, lent = 0, moyenne = 16, larg = 0, haut = 0, dernier = 0; let vues = 1; const foyers = [], F = new THREE.Vector3(), V4 = new THREE.Vector4();
   function taille() { if (!propre) return; const c = renderer.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight; larg = w; haut = h; renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, QUALITES[niveau].dpr)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); foule.invalider(); }
-  function regler(n) { niveau = Math.max(0, Math.min(3, n)); const q = QUALITES[niveau]; foule.reglages = { detail: q.detail, loin: q.loin }; ciel.soleil.castShadow = q.ombre > 0; if (q.ombre) ciel.tailleOmbre(q.ombre); foyers.length = 0; taille(); }
+  const detailler = () => { const q = QUALITES[niveau], k = vues > 2 ? 0.4 : vues > 1 ? 0.65 : 1; foule.reglages = { detail: q.detail * k, loin: q.loin * k }; foule.invalider(); };
+  function regler(n) { niveau = Math.max(0, Math.min(3, n)); const q = QUALITES[niveau]; detailler(); ciel.soleil.castShadow = q.ombre > 0; if (q.ombre) ciel.tailleOmbre(q.ombre); foyers.length = 0; taille(); }
   regler(niveau); if (propre) addEventListener("resize", taille);
 
   const ville = {
     THREE, scene, renderer, camera, ciel, vie, foule, lieux: LIEUX, credit: CREDIT, sol, libre, deplacer, chemin,
-    get qualite() { return niveau; }, set qualite(n) { regler(n); }, get nuit() { return ciel.nuit; }, get temps() { return t; },
+    get qualite() { return niveau; }, set qualite(n) { regler(n); }, get partage() { return vues; }, set partage(n) { if (n !== vues) { vues = n; detailler(); } }, get nuit() { return ciel.nuit; }, get temps() { return t; },
     heure(h, meteo) { if (h === undefined) return ciel.heure; ciel.regler(h, meteo); sale = true; return h; },
     sonner: vie.sonner, portail: vie.portail, reperes(b) { vie.reperes.visible = !!b; }, redimensionner: taille,
     maj(dt) {
@@ -118,9 +121,10 @@ export async function creerVille(canvas, options = {}) {
       const n = performance.now(); if (dernier && o.auto && !document.hidden) { const d = n - dernier; if (d < 250) { moyenne += (Math.min(d, 50) - moyenne) * 0.03; lent = moyenne > 24 ? lent + d : 0; if (lent > 3000 && niveau < 3 && t > 3) { regler(niveau + 1); lent = 0; moyenne = 16; } } } dernier = n;
     },
     /** cadre facultatif { numero, x, y, l, h } en pixels CSS ; cible = point que les ombres doivent couvrir (sinon devant la caméra). */
-    dessiner(cam = camera, { numero = 0, x = 0, y = 0, l = larg, h = haut, cible = null } = {}) {
+    dessiner(cam = camera, { numero = 0, x = 0, y = 0, l = larg, h = haut, cible = null, trous = null } = {}) {
       if (propre) { const partage = numero > 0 || l !== larg || h !== haut; renderer.setScissorTest(partage); renderer.setViewport(x, y, l, h); renderer.setScissor(x, y, l, h); if (numero === 0) renderer.info.reset(); }
-      cam.updateMatrixWorld(); foule.preparer(cam, numero);
+      cam.updateMatrixWorld(); foule.preparer(cam, numero); let nt = 0;
+      if (trous) { const r = renderer.getPixelRatio(), f = h / 2 / Math.tan(cam.fov * Math.PI / 360); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); for (const p of trous) { if (nt >= TROUS.max) break; V4.set(p.x, p.y, p.z, 1).applyMatrix4(cam.matrixWorldInverse); const d = -V4.z; if (d < 1) continue; V4.applyMatrix4(cam.projectionMatrix); TROUS.uTrous.value[nt++].set((x + (V4.x / V4.w + 1) / 2 * l) * r, (y + (V4.y / V4.w + 1) / 2 * h) * r, 2.5 * (p.k ?? 1) * f / d * r, d - 1.1); } } TROUS.uNbTrous.value = nt;
       if (cible) F.set(cible.x, cible.y ?? sol(cible.x, cible.z), cible.z); else { cam.getWorldDirection(F); const k = 30 / Math.max(0.35, Math.hypot(F.x, F.z)); F.set(cam.position.x + F.x * k, 0, cam.position.z + F.z * k); F.y = terrain(F.x, F.z); }
       if (sale) { foyers.length = 0; sale = false; }
       const f = foyers[numero]; if (ciel.soleil.castShadow) { if (!f || f.distanceToSquared(F) > 49) { (foyers[numero] ||= new THREE.Vector3()).copy(F); ciel.placer(numero, F.x, F.y, F.z); renderer.shadowMap.needsUpdate = true; } else if (ciel.soleil.shadow !== ciel.ombre(numero)) ciel.placer(numero, f.x, f.y, f.z); }
