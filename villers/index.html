@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr" class="v-tele">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Balade à Villers</title>
+<link rel="stylesheet" href="../commun/style.css">
+<style>
+  canvas#ville { position:fixed; inset:0; width:100vw; height:100vh; display:block; touch-action:none; cursor:grab; }
+  canvas#ville:active { cursor:grabbing; }
+  #charge { position:fixed; inset:0; z-index:5; display:grid; place-content:center; justify-items:center; gap:calc(var(--u)*2); background:linear-gradient(#8fcbe6, #d8eef2 55%, var(--sable) 55.2%, #e6cd97); transition:opacity .6s; }
+  #charge.fini { opacity:0; pointer-events:none; }
+  #charge h1 { font-size:calc(var(--u)*7); color:var(--encre); text-align:center; }
+  #jauge { width:calc(var(--u)*42); height:calc(var(--u)*1.6); border-radius:99px; background:rgba(20,48,79,.2); overflow:hidden; }
+  #jauge i { display:block; height:100%; width:0; background:var(--rouge); border-radius:99px; transition:width .2s; }
+  #lieu { position:fixed; left:50%; bottom:calc(var(--u)*3.4); transform:translate(-50%, 320%); z-index:2; background:var(--blanc); color:var(--encre); border-radius:calc(var(--u)*1.4); padding:calc(var(--u)*.9) calc(var(--u)*2.6); font-family:var(--police-titre); font-size:calc(var(--u)*2.6); box-shadow:0 calc(var(--u)*.5) 0 rgba(20,48,79,.35); transition:transform .3s cubic-bezier(.2,1.3,.4,1); white-space:nowrap; }
+  #lieu.vu { transform:translate(-50%, 0); }
+  #aide { position:fixed; right:calc(var(--u)*1.6); top:calc(var(--u)*1.4); z-index:2; display:flex; gap:calc(var(--u)*.6); flex-wrap:wrap; justify-content:flex-end; max-width:62vw; }
+  #aide button { font:800 calc(var(--u)*1.3)/1 var(--police); color:#fff; background:rgba(10,20,40,.62); border:0; border-radius:99px; padding:.75em 1.15em; min-height:44px; cursor:pointer; }
+  #aide button:focus-visible, #aide button:hover { outline:3px solid var(--jaune); }
+  #aide button[aria-pressed=true] { background:var(--jaune); color:var(--encre); }
+  #touches { position:fixed; left:calc(var(--u)*1.6); bottom:calc(var(--u)*3); z-index:2; color:#fff; background:rgba(10,20,40,.62); border-radius:calc(var(--u)*1); padding:.7em 1.1em; font-weight:800; font-size:calc(var(--u)*1.3); transition:opacity .8s; }
+  #touches.vu { opacity:0; }
+  #credit { position:fixed; right:calc(var(--u)*.8); bottom:calc(var(--u)*.6); z-index:2; font-size:max(11px, calc(var(--u)*.85)); color:#fff; text-shadow:0 1px 3px #000, 0 0 2px #000; }
+  #credit a { color:inherit; }
+  body.nu > :not(canvas) { display:none !important; }
+</style>
+</head>
+<body>
+<canvas id="ville" aria-label="La ville de Villers en 3D"></canvas>
+<div id="charge"><h1 class="v-titre">Balade à Villers</h1><div id="jauge" role="progressbar" aria-label="Chargement de la ville"><i></i></div></div>
+<div id="lieu" role="status">Villers</div>
+<div id="aide">
+  <button data-h="8.2">Matin</button><button data-h="13" aria-pressed="true">Midi</button><button data-h="20.3">Coucher de soleil</button><button data-h="23">Nuit</button><button id="perso">Changer d'ami</button>
+</div>
+<div id="touches">Flèches ou ZQSD : marcher · Maj : courir · souris : regarder autour</div>
+<div id="credit">Plan des rues : © les contributeurs d'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
+<script src="../kart/config.js"></script>
+<script src="../kart/vendor/supabase.js"></script>
+<script src="../commun/net2.js"></script>
+<script src="../commun/salon.js"></script>
+<script src="../commun/menu.js" data-jeu="villers"></script>
+<script src="../commun/mariage.js"></script>
+<script type="module" src="visite.js"></script>
+</body>
+</html>

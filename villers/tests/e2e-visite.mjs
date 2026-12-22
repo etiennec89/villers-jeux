@@ -1,0 +1,24 @@
+// Bout en bout dans un vrai Chrome : GPU=1 node villers/tests/e2e-visite.mjs [dossier des captures]
+// marche au clavier, repère du lieu, changement d'heure, quatre vues partagées, survol d'accueil, fluidité réelle.
+import { spawn } from "node:child_process"; import { mkdirSync } from "node:fs"; import { fileURLToPath } from "node:url"; import { page, wait, fermerTout } from "../../boum/outils/chrome.mjs";
+const dir = process.argv[2] || fileURLToPath(new URL("../../outils/captures/", import.meta.url)), port = 8934, racine = fileURLToPath(new URL("../../", import.meta.url)); mkdirSync(dir, { recursive: true });
+let ko = 0; const ok = (c, m) => { console.log(c ? "ok  " : "KO  ", m); if (!c) ko++; };
+const srv = spawn(process.execPath, [racine + "serveur/serveur.mjs", String(port), "--silencieux"], { stdio: "ignore", cwd: racine }); await wait(900);
+const pret = async (p) => { for (let i = 0; i < 160 && !(await p.ev("!!(window.VV && VV.pret)")); i++) await wait(250); return p.ev("!!(window.VV && VV.pret)"); };
+const taille = (p, w, h) => p.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+const touche = (p, type, code) => p.send("Input.dispatchKeyEvent", { type, code, key: code });
+const cadence = (p, s = 4) => p.ev(`new Promise((r) => { const l = []; let a = performance.now(); const f = (n) => { l.push(n - a); a = n; if (n - d < ${s * 1000}) requestAnimationFrame(f); else { l.sort((x, y) => x - y); r({ images: l.length, mediane: +l[l.length >> 1].toFixed(1), p95: +l[Math.floor(l.length * 0.95)].toFixed(1), qualite: VV.ville.qualite }); } }; const d = performance.now(); requestAnimationFrame(f); })`);
+setTimeout(() => { console.log("trop long : arrêt"); fermerTout(); srv.kill(); process.exit(2); }, 100000).unref(); // un Chrome qui ne répond plus ne doit pas rester ouvert
+try {
+  const p = await page(`http://127.0.0.1:${port}/villers/index.html?perso=lucie&maree=0.2`, { dir, argsChrome: ["--hide-scrollbars"] }); await taille(p, 1366, 768); ok(await pret(p), "la ville s'ouvre"); await wait(900); await p.shot("visite-1366.png");
+  const a = await p.ev("[VV.moi.x, VV.moi.z]"); await touche(p, "keyDown", "ArrowUp"); await wait(2600); await touche(p, "keyUp", "ArrowUp"); const b = await p.ev("[VV.moi.x, VV.moi.z]");
+  ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 3, `le marcheur avance (${Math.hypot(a[0] - b[0], a[1] - b[1]).toFixed(1)} m)`); ok(await p.ev("document.querySelector('#lieu').classList.contains('vu')"), "le nom du lieu s'affiche : " + await p.ev("document.querySelector('#lieu').textContent")); await wait(500);
+  await taille(p, 1920, 1080); await p.ev("VV.ville.redimensionner()"); await wait(600); await p.shot("visite-1920.png");
+  ok(await p.ev("!!VV.moi.rig"), "le personnage 3D est là"); ok(await p.ev("Math.abs(VV.moi.y - VV.ville.sol(VV.moi.x, VV.moi.z)) < 0.05"), "les pieds sont au sol"); console.log("     cadence sur la place :", JSON.stringify(await cadence(p)));
+  await p.ev("document.querySelector('[data-h=\"23\"]').click()"); await wait(500); ok(await p.ev("VV.ville.nuit === 1"), "la nuit tombe"); await p.shot("visite-nuit.png");
+  // quatre écrans partagés : ombres et détails propres à chaque vue
+  const q = await p.ev(`(async () => { const v = VV.ville, T = v.THREE, L = ["eglise", "casino", "falaises", "gare"], W = innerWidth, H = innerHeight; VV.vue([0, 60, 90], [0, 0, 0]); v.heure(17); const cams = L.map((id) => { const l = v.lieux.find((x) => x.id === id), c = new T.PerspectiveCamera(55, W / H, 0.3, 4000); const y = v.sol(l.x, l.z); c.position.set(l.x - 13, y + 5, l.z + 9); c.lookAt(l.x, y + 2, l.z); return c; });
+    const tour = () => cams.forEach((c, i) => v.dessiner(c, { numero: i, x: (i % 2) * W / 2, y: (i < 2 ? 1 : 0) * H / 2, l: W / 2, h: H / 2 })); for (let i = 0; i < 6; i++) { v.maj(0.016); tour(); } const g = v.renderer.getContext(), px = new Uint8Array(4), fin = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); fin(); const t = performance.now(); for (let i = 0; i < 20; i++) { v.maj(0.016); tour(); } fin(); return { ms: +((performance.now() - t) / 20).toFixed(1), appels: v.renderer.info.render.calls, triangles: v.renderer.info.render.triangles }; })()`);
+  await p.shot("quatre-vues.png"); ok(q && q.appels > 50, "quatre vues : " + JSON.stringify(q)); ok(p.erreurs.length === 0, "aucune erreur dans la page"); p.fermer(); await wait(400);
+  const f = await page(`http://127.0.0.1:${port}/villers/index.html?fond=1&nu=1`, { dir, argsChrome: ["--hide-scrollbars"] }); await taille(f, 1920, 1080); ok(await pret(f), "le survol s'ouvre"); await wait(1500); await f.shot("survol.png"); console.log("     cadence du survol :", JSON.stringify(await cadence(f, 3))); ok(f.erreurs.length === 0, "aucune erreur en survol"); f.fermer();
+} finally { fermerTout(); srv.kill(); } console.log(ko ? ko + " échec(s)" : "tout est bon"); process.exit(ko ? 1 : 0);
