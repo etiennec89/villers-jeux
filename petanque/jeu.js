@@ -9,11 +9,11 @@ import { propre, angleBorne, borner, NOMS, CRIS } from './visee.js';
 const Q = new URLSearchParams(location.search), VITE = Q.get('vite') === '1', rythme = VITE ? 1 / 8 : 1;
 const $ = (id) => document.getElementById(id), zone = $('jeu');
 const IDENTITES = [{ nom: 'Les Mouettes', a: 'aux Mouettes', couleur: '#e4572e', encre: '#b83c17', symbole: '●' }, { nom: 'Les Crabes', a: 'aux Crabes', couleur: '#1b6a97', encre: '#1b6a97', symbole: '◆' }, { nom: 'Les Goélettes', a: 'aux Goélettes', couleur: '#f2b632', encre: '#8a5a00', symbole: '▲' }];
-let E = null, scene = null, audio = null, partie = 0, tour = Date.now(), options, internes = [], equipes = [], stats = {}, minuteur, courant = null, vueCourante = null;
+let E = null, scene = null, audio = null, partie = 0, tour = Date.now(), options, internes = [], equipes = [], stats = {}, mesuree = '', minuteur, courant = null, vueCourante = null;
 let calculateur, calculs = new Map(), calculId = 0, attente = null, dernierArc = 0, arcCle = '', points = null, dernierVise = 0, suivi = null;
-const delais = new Map(), cris = new Map(), bulles = [];
+const delais = new Map(), cris = new Map(), bulles = [], relais = new Set();
 const J = (cle) => salle.joueur(cle) || internes.find((j) => j.cle === cle);
-const cm = (d) => d < 1 ? Math.round(d * 100) + ' cm' : d.toFixed(2).replace('.', ',') + ' m';
+const cm = R.cm;
 const pause = (ms) => new Promise((resolve) => { const t = setTimeout(() => { delais.delete(t); resolve(); }, ms * rythme); delais.set(t, resolve); });
 const actif = (p) => p === partie && E && salle.phase === 'jeu';
 const erreur = (e) => { if (e.message === 'Annulé') return; console.error(e); salle.annonce('La partie a rencontré un souci. Retour au salon.'); salle.finir(); };
@@ -22,7 +22,7 @@ const salle = creerSalle({
   jeu: 'petanque', titre: 'Pétanque sur la digue', accroche: 'Pointer, tirer, chambrer gentiment.', min: 1, max: 12, bots: true,
   options: [
     { id: 'equipes', nom: 'Équipes', valeurs: [{ v: 2, nom: '2 équipes' }, { v: 3, nom: '3 équipes' }, { v: 1, nom: 'Tous contre les robots' }], defaut: 2 },
-    { id: 'cible', nom: 'Partie en', valeurs: [7, 13], defaut: 7 },
+    { id: 'cible', nom: 'Partie en', valeurs: [{ v: 5, nom: '5 (courte)' }, 7, 13], defaut: 7 },
     { id: 'terrain', nom: 'Terrain', valeurs: [{ v: 'digue', nom: 'La digue' }, { v: 'place', nom: "La place de l’église" }, { v: 'plage', nom: 'Marée basse' }, { v: 'surprise', nom: 'Surprise' }], defaut: 'digue' },
     { id: 'aide', nom: 'Visée', valeurs: [{ v: 'arc', nom: 'Arc complet' }, { v: 'ligne', nom: 'Ligne seule' }], defaut: 'arc' },
     { id: 'robots', nom: 'Robots', valeurs: [{ v: 'tranquille', nom: 'Tranquilles' }, { v: 'malin', nom: 'Malins' }, { v: 'redoutable', nom: 'Redoutables' }], defaut: 'malin' }
@@ -39,8 +39,7 @@ const salle = creerSalle({
     },
     arrivee(j) {
       if (vueCourante) salle.vue(j, vueCourante(j));
-      if (courant && j.cle === E?.joueur) courant.absent = null;
-      if (courant?.ferme) salle.envoyer(j, { t: 'ferme', tour });
+      relais.delete(j.cle); if (courant && j.cle === E?.joueur) courant.absent = null;
     },
     depart(j) { if (courant && j.cle === E?.joueur) courant.absent = Date.now(); },
     retour: arreter
@@ -68,15 +67,17 @@ function arreter() {
   for (const [t, r] of delais) { clearTimeout(t); r(); } delais.clear();
   calculateur?.terminate(); calculateur = null; for (const c of calculs.values()) c.non(new Error('Annulé')); calculs.clear();
   audio?.fermer(); audio = null; scene?.detruire(); scene = null; E = null;
-  bulles.splice(0).forEach((b) => b.el.remove()); cris.clear(); zone.hidden = true; zone.className = '';
+  bulles.splice(0).forEach((b) => b.el.remove()); cris.clear(); relais.clear(); mesuree = ''; zone.hidden = true; zone.className = '';
 }
-function robot() {
+function robot(cle) {
   const pris = new Set([...salle.joueurs, ...internes].map((j) => j.char)), a = AMIS.find((a) => !pris.has(a.id));
-  const n = internes.length + 1, j = { cle: 'robot-' + n, type: 'bot', char: a?.id || null, nom: a?.nom || 'Robot ' + n, couleur: a?.couleur || '#1b6a97', connecte: true }; internes.push(j); return j;
+  const n = internes.length + 1, j = { cle: cle || 'robot-' + n, type: 'bot', char: a?.id || null, nom: a?.nom || 'Robot ' + n, couleur: a?.couleur || '#1b6a97', numero: salle.joueurs.length + n, connecte: true }; internes.push(j); return j;
 }
 async function demarrer(joueurs, o, reprise) {
   arreter(); const p = partie; options = { ...o }; internes = []; stats = {}; equipes = [];
-  if (reprise) { E = JSON.parse(JSON.stringify(reprise.etat)); internes = reprise.internes || []; stats = reprise.stats || {}; equipes = reprise.equipes; tour = Math.max(tour, reprise.tour || 0); }
+  if (reprise) { E = JSON.parse(JSON.stringify(reprise.etat)); internes = reprise.internes || []; stats = reprise.stats || {}; equipes = reprise.equipes; tour = Math.max(tour, reprise.tour || 0);
+    // Quelqu'un a quitté la salle avant la reprise : un robot garde sa place dans l'équipe.
+    for (const cle of equipes.flatMap((eq) => eq.joueurs)) if (!J(cle)) robot(cle); }
   else {
     let groupes;
     if (+o.equipes === 1 && joueurs.filter((j) => j.type !== 'bot').length <= 6) {
@@ -125,7 +126,7 @@ function ath() {
   $('repere').textContent = 'Mène ' + E.mene + ' · ' + ({ digue: 'La digue', place: 'La place de l’église', plage: 'Marée basse' }[E.terrain] || TERRAINS[E.terrain]?.nom);
   if (E.joueur && J(E.joueur)) { const j = J(E.joueur); $('joueur').classList.remove('parti'); $('joueur').style.setProperty('--e', equipes[E.equipe].couleur);
     $('joueur').replaceChildren(portrait(j), el('div', { class: 'tour' }, el('h2', { id: 'qui' }, 'À toi, ' + j.nom + ' !'), el('p', { id: 'type-lancer' }, E.phase === 'placer' ? 'Pose le cochonnet' : NOMS[courant?.lancer.type || (E.phase === 'but' ? 'but' : 'demi')]),
-      el('div', { class: 'force', hidden: E.phase === 'placer' }, el('span', null, 'Force'), el('div', { id: 'force', style: { '--f': 1 - (courant?.lancer.force || 0) } })), j.type === 'clavier' ? el('p', null, '← → viser · ↑ ↓ force · Espace lancer · Maj type') : null)); }
+      el('div', { class: 'force', hidden: E.phase === 'placer' }, el('span', null, 'Force'), el('div', { id: 'force', style: { '--f': 1 - (courant?.lancer.force || 0) } })), j.type === 'clavier' ? el('p', null, E.phase === 'placer' ? 'Espace pour le poser au milieu' : '← → viser · ↑ ↓ force · Espace lancer' + (E.phase === 'boule' ? ' · ' + (j.cle === 'clavier1' ? 'R' : 'Maj droite') + ' type' : '')) : null)); }
 }
 const cibleBut = () => ({ x: 0, z: E.cercle.z - E.sens * 8 });
 const objet = () => ({ id: E.phase === 'but' ? 'but' : 'lancer-' + tour, but: E.phase === 'but' });
@@ -142,8 +143,8 @@ function viser() {
 }
 function vuesTour() {
   const s = R.situation(E), eq = equipes[E.equipe], j = J(E.joueur);
-  const commun = { cle: String(tour), tour, nom: j.nom, char: j.char, couleurJoueur: j.couleur, equipe: eq.nom, symbole: eq.symbole, couleur: eq.couleur, fin: minuteur?.fin, score: E.equipes.map((e) => e.nom + ' ' + e.score).join(' · '), jetons: 0, but: E.phase === 'but' };
-  const lancer = { ...commun, type: E.phase === 'placer' ? 'placer' : 'lancer', etat: JSON.parse(JSON.stringify(E)), equipes, aide: options.aide, distance: s.distances[0]?.d ?? null, lancer: { ...courant.lancer } };
+  const commun = { cle: String(tour), tour, nom: j.nom, char: j.char, couleurJoueur: j.couleur, equipe: eq.nom, symbole: eq.symbole, couleur: eq.couleur, fin: minuteur?.fin, score: E.equipes.map((e) => e.nom + ' ' + e.score).join(' · '), jetons: 0, but: E.phase === 'but', pose: E.phase === 'placer' };
+  const lancer = { ...commun, type: E.phase === 'placer' ? 'placer' : 'lancer', etat: JSON.parse(JSON.stringify(E)), equipes, aide: options.aide, distance: s.distances[0]?.d ?? null, tient: s.equipe === E.equipe, lancer: { ...courant.lancer } };
   vueCourante = (x) => x.cle === E.joueur ? lancer : { ...commun, type: 'tribune', jetons: stats[x.cle]?.paris || 0, choisi: courant.paris[x.cle] ?? null };
   salle.vueTous(vueCourante);
 }
@@ -153,8 +154,9 @@ function recevoir(j, brut) {
     const now = Date.now(); if (now - (cris.get(j.cle) || 0) < 1500) return; cris.set(j.cle, now); scene.encourager(j.cle);
     if (bulles.length >= 5) bulles.shift().el.remove(); const b = { el: el('div', { class: 'bulle' }, CRIS[m.cri]), cle: j.cle, fin: now + 2400 }; bulles.push(b); $('bulles').append(b.el); return;
   }
+  if (m.t === 'pret') { if (courant.ferme) salle.envoyer(j, { t: 'ferme', tour }); return; } // page rechargée pendant que la boule roule
   if (courant.ferme) return;
-  if (m.t === 'pari') { if (j.cle !== E.joueur && courant.paris[j.cle] === undefined) { courant.paris[j.cle] = m.oui; salle.envoyer(j, { t: 'pari', tour, texte: 'Pari noté !' }); } return; }
+  if (m.t === 'pari') { if (E.phase !== 'placer' && j.cle !== E.joueur && courant.paris[j.cle] === undefined) { courant.paris[j.cle] = m.oui; salle.envoyer(j, { t: 'pari', tour, texte: 'Pari noté !' }); } return; }
   if (j.cle !== E.joueur) return;
   if (m.t === 'poser' && E.phase === 'placer') return conclure(m);
   if (!['but', 'boule'].includes(E.phase) || !['vise', 'tir'].includes(m.t) || (E.phase === 'but') !== (m.type === 'but')) return;
@@ -171,23 +173,23 @@ async function coupRobot(niveau, p) {
   return { t: 'tir', tour, ...r.lancer, angle: angleBorne(r.lancer.angle + (c.bruitAngle || 0)), force: borner(r.lancer.force + (c.bruitForce || 0), .01, 1) };
 }
 async function jouerTour(p) {
-  tour++; courant = { lancer: { type: E.phase === 'but' ? 'but' : 'demi', angle: 0, force: .5, effet: 0 }, ferme: false, paris: {}, absent: J(E.joueur).connecte === false ? Date.now() : null };
+  tour++; courant = { lancer: { type: E.phase === 'but' ? 'but' : 'demi', angle: 0, force: .5, effet: 0 }, ferme: false, paris: {}, absent: J(E.joueur).connecte === false ? Date.now() - (relais.has(E.joueur) ? 7000 : 0) : null };
   dernierArc = -Infinity; arcCle = ''; points = null; dernierVise = -Infinity;
   scene.camera('visee', VITE); $('loupe').hidden = !E.but; if (E.but) { const r = $('loupe').getBoundingClientRect(); scene.loupe({ x: r.x, y: r.y, l: r.width, h: r.height }); } else scene.loupe(null);
   ath(); viser(); const j = J(E.joueur), automatique = j.type === 'bot';
   const c = courant; let secoursLance = false;
-  const secours = () => { if (secoursLance || courant !== c || c.ferme) return; secoursLance = true; coupRobot(.4, p).then((m) => { if (actif(p) && courant === c && m) conclure(m); }).catch(erreur); };
+  const secours = () => { if (secoursLance || courant !== c || c.ferme) return; secoursLance = true; salle.annonce(j.connecte === false ? j.nom + ' n’est plus connecté : un robot joue à sa place.' : 'Temps écoulé : un robot joue pour ' + j.nom + ' !'); coupRobot(.4, p).then((m) => { if (actif(p) && courant === c && m) conclure(m); }).catch(erreur); };
   const promesse = new Promise((resolve) => { attente = resolve; });
   if (!automatique) minuteur = salle.minuteur(40, { fin: secours });
   vuesTour();
   if (automatique) {
     const m = await coupRobot({ tranquille: .35, malin: .6, redoutable: .85 }[options.robots] || .6, p); if (!actif(p)) return;
-    const departAngle = -.06, duree = 1500 + Math.random() * 1000, pas = Math.ceil(duree / 100);
+    const departAngle = -.06, duree = 2000 + Math.random() * 900, pas = Math.ceil(duree / 100);
     for (let i = 0; i < pas; i++) { if (m.t === 'tir') { courant.lancer = { ...m, angle: angleBorne(m.angle + departAngle * (1 - i / pas)) }; viser(); } await pause(duree / pas); if (!actif(p)) return; }
     conclure(m);
   } else {
     const c = courant;
-    (async () => { while (actif(p) && courant === c && !c.ferme) { await pause(250); if (!actif(p) || courant !== c || c.ferme) return; if (c.absent && Date.now() - c.absent >= 10000) { secours(); return; } } })().catch(erreur);
+    (async () => { while (actif(p) && courant === c && !c.ferme) { await pause(250); if (!actif(p) || courant !== c || c.ferme) return; if (c.absent && Date.now() - c.absent >= 10000) { relais.add(j.cle); secours(); return; } } })().catch(erreur);
   }
   const m = await promesse; if (!actif(p) || !m) return;
   scene.viser(null); scene.loupe(null); $('loupe').hidden = true;
@@ -216,15 +218,15 @@ async function jouerTour(p) {
   for (const d of situation.distances) if (stats[d.joueur]) stats[d.joueur].proche = Math.min(stats[d.joueur].proche ?? Infinity, d.d);
   disposer(); garder();
   const sortie = resultat?.boules.at(-1)?.dehors;
-  salle.annonce(E.butMort ? 'Le cochonnet a pris le large !' : carreau ? 'Carreau !' : sortie ? 'La boule est noyée' : phase === 'but' ? (reussi ? 'Le cochonnet est en place !' : 'À vous de poser le cochonnet.') : situation.equipe == null ? 'Le point attend son équipe…' : 'Le point ' + equipes[situation.equipe].a + ' : ' + cm(situation.distances[0].d));
+  salle.annonce(E.butMort ? 'Le cochonnet a pris le large !' : carreau ? 'Carreau !' : phase === 'but' ? (reussi ? 'Le cochonnet est en place !' : 'Raté ! Aux adversaires de poser le cochonnet.') : phase === 'placer' ? 'Le cochonnet est posé !' : sortie ? 'Boule perdue, elle est sortie !' : situation.equipe == null ? 'Le point attend son équipe…' : reussi && situation.distances[0].d < .005 && E.boules.at(-1)?.id === situation.distances[0].id ? 'Biberon ! La boule touche le cochonnet' : 'Le point ' + equipes[situation.equipe].a + ' : ' + cm(situation.distances[0].d));
   if (sortie) scene.triste(cle);
-  const d = situation.distances, proche = d.some((a, i) => d.slice(i + 1).some((b) => a.equipe !== b.equipe && Math.abs(a.d - b.d) < .06));
-  if (proche && !['finMene', 'fin'].includes(E.phase)) { await mesurer(p); if (!actif(p)) return; }
+  const dispute = ['finMene', 'fin'].includes(E.phase) ? null : R.litige(E);
+  if (dispute && dispute.cle !== mesuree) { mesuree = dispute.cle; await mesurer(p, dispute.boules); if (!actif(p)) return; }
   await pause(900); if (!actif(p)) return;
 }
-async function mesurer(p) {
+async function mesurer(p, boules) {
   if (!E.but || E.butMort || VITE) return;
-  const s = R.situation(E), ds = s.distances.slice(0, 3).filter((d, i) => i < 2 || d.d < 1.2);
+  const s = R.situation(E), ds = boules || s.distances.slice(0, 3).filter((d, i) => i < 2 || d.d < 1.2);
   if (!ds.length) return;
   zone.classList.add('en-mesure'); zone.classList.remove('avec-carton');
   await scene.mesurer({ but: E.but, lignes: ds.map((d) => ({ ...E.boules.find((b) => b.id === d.id), couleur: equipes[d.equipe].couleur, texte: equipes[d.equipe].symbole + ' ' + cm(d.d), gagne: d.equipe === s.equipe })) }); if (!actif(p)) return;
@@ -234,19 +236,19 @@ async function boucle(p) {
   while (actif(p)) {
     if (E.phase === 'finMene' || E.phase === 'fin') {
       await mesurer(p); if (!actif(p)) return;
-      const f = E.finMene; const nulle = f?.equipe == null, gagnante = nulle ? null : equipes[f.equipe], resume = nulle ? 'Mène nulle, on remet ça !' : gagnante.nom + ' : +' + f.points;
+      const f = E.finMene; const nulle = f?.equipe == null, gagnante = nulle ? null : equipes[f.equipe], resume = nulle ? 'Mène nulle : ' + (E.butMort ? 'cochonnet perdu !' : f?.raison === 'égalité' ? 'égalité parfaite !' : 'plus une boule en jeu !') : gagnante.nom + ' : +' + f.points;
       carton('Fin de la mène ' + E.mene, [
         el('p', { class: 'gain', style: { '--e': gagnante?.couleur || '#536474', '--n': gagnante?.encre || '#536474' } }, nulle ? el('span', null, resume) : [el('strong', null, '+' + f.points), el('span', null, gagnante.symbole + ' ' + gagnante.nom)]),
         el('div', { class: 'totaux' }, E.equipes.map((e, i) => el('div', { style: { '--e': equipes[i].couleur } }, el('span', null, equipes[i].symbole + ' ' + e.nom), el('strong', null, e.score))))
-      ], 'Partie en ' + E.cible);
+      ], (E.butMort && !nulle ? 'Cochonnet perdu : une boule en main, un point · ' : '') + 'Partie en ' + E.cible);
       const v = { type: 'mene', cle: 'mene-' + E.mene, titre: 'Fin de la mène', points: f?.points || 0, texte: resume + ' — ' + E.equipes.map((e) => e.nom + ' ' + e.score).join(' · '), nulle, gain: nulle ? null : { points: f.points, nom: gagnante.symbole + ' ' + gagnante.nom, encre: gagnante.encre }, scores: E.equipes.map((e, i) => ({ nom: equipes[i].symbole + ' ' + e.nom, score: e.score, couleur: equipes[i].couleur })), fin: E.phase === 'fin' }; vueCourante = () => v; salle.vueTous(v);
       await pause(4000); if (!actif(p)) return; fermerCarton();
       if (E.phase === 'fin') {
         const gagnants = E.equipes[E.gagnant].joueurs; scene.feter(gagnants); scene.camera('tour');
         const fanny = E.equipes.some((e, i) => i !== E.gagnant && e.score === 0); if (fanny) salle.annonce('Fanny !');
         await pause(2500); if (!actif(p)) return;
-        const classement = R.classement(E, stats).filter((x) => salle.actifs().some((j) => j.cle === x.cle)).map((x) => { const s = stats[x.cle]; return { ...x, note: s.carreaux ? s.carreaux + ' carreau' + (s.carreaux > 1 ? 'x' : '') : s.paris ? 'Roi du pronostic : ' + s.paris + ' bons paris' : s.proche != null ? 'Boule la plus proche : ' + cm(s.proche) : 'Le sourire de la digue' }; });
-        garder(); salle.resultats({ classement, titre: equipes[E.gagnant].nom + ' remportent la partie !' }); vueCourante = null; clearInterval(suivi); suivi = null; scene.arreter(); audio.fermer(); zone.hidden = true; return;
+        const classement = R.classement(E, stats).map((x) => ({ ...x, cle: J(x.cle), note: R.noteDe(stats, x.cle) })); // les robots renforts ne sont pas dans la salle : on passe leur fiche
+        garder(); salle.resultats({ classement, titre: 'Victoire ' + equipes[E.gagnant].nom.replace('Les ', 'des ') + ' !' }); vueCourante = null; clearInterval(suivi); suivi = null; scene.arreter(); audio.fermer(); zone.hidden = true; return;
       }
       R.meneSuivante(E); disposer(); garder();
     } else { await jouerTour(p); if (!actif(p)) return; }
@@ -261,6 +263,6 @@ function suivreBulles() {
 addEventListener('pagehide', arreter);
 addEventListener('resize', () => { if (scene && courant && !courant.ferme && E?.but) { const r = $('loupe').getBoundingClientRect(); scene.loupe({ x: r.x, y: r.y, l: r.width, h: r.height }); } });
 window.PETANQUE = { salle, get scene() { return scene; }, etat: () => E, partie: () => ({ jeton: partie, tour, ouvert: !!courant && !courant.ferme, stats, equipes, internes }) };
-for (const id of ['equipes', 'cible', 'terrain', 'aide', 'robots']) if (Q.has(id)) { const valeur = ['equipes', 'cible'].includes(id) ? +Q.get(id) : Q.get(id); const permis = { equipes: [1, 2, 3], cible: [7, 13], terrain: ['digue', 'place', 'plage', 'surprise'], aide: ['arc', 'ligne'], robots: ['tranquille', 'malin', 'redoutable'] }; if (permis[id].includes(valeur)) salle.options[id] = valeur; }
+for (const id of ['equipes', 'cible', 'terrain', 'aide', 'robots']) if (Q.has(id)) { const valeur = ['equipes', 'cible'].includes(id) ? +Q.get(id) : Q.get(id); const permis = { equipes: [1, 2, 3], cible: [5, 7, 13], terrain: ['digue', 'place', 'plage', 'surprise'], aide: ['arc', 'ligne'], robots: ['tranquille', 'malin', 'redoutable'] }; if (permis[id].includes(valeur)) salle.options[id] = valeur; }
 if (Q.has('bots')) while (salle.joueurs.length < Math.min(12, Math.max(0, +Q.get('bots') || 0))) window.VILLERS_SALLE.ajouterBot();
 if (Q.has('aller')) setTimeout(salle.lancer, 300);

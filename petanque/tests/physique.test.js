@@ -93,3 +93,10 @@ test('Le tir vise le fer et les portées couvrent environ 3 à 13 mètres sur di
     assert.ok(vise.ecart<.08,`${terrain.id} tir ${d} : ${vise.ecart}`);
   }
 });
+test('Le cochonnet touché de plein fouet par une boule pointée recule sans quitter le terrain',()=>{
+  for(const terrain of ['digue','place','plage']) for(const type of ['roulette','demi','portee']) {
+    const but={id:'but',but:true,x:0,z:-1},{lancer}=trouverLancer({terrain,cercle:{x:0,z:6},objet:{id:'a'},type,cible:{x:0,z:-1.3}});
+    const r=simuler({terrain,cercle:{x:0,z:6},boules:[but],lancer,objet:{id:'a'}}),b=r.boules.find(q=>q.but);
+    assert.ok(!b.dehors,`${terrain} ${type}`);assert.ok(Math.hypot(b.x,b.z+1)<4.5,`${terrain} ${type} ${b.x} ${b.z}`);
+  }
+});

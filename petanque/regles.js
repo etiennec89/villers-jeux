@@ -131,13 +131,36 @@ export function meneSuivante(e) {
   e.equipe=e.droitBut;e.mene++;e.but=null;e.boules=[];e.phase='but';e.butMort=false;e.alternance=false;e.derniereEquipe=null;
   delete e.finMene;remplir(e);choisirJoueur(e);return e;
 }
-export function classement(e,statsParJoueur) {
-  return e.equipes.flatMap((q,i)=>q.joueurs.map(cle=>({cle,points:q.score,equipe:i}))).sort((a,b)=>Number(b.equipe===e.gagnant)-Number(a.equipe===e.gagnant)||b.points-a.points||a.equipe-b.equipe);
+/* Le ruban ne sort que si le point est vraiment disputé : la meilleure boule contre la meilleure adverse.
+   La clé ne change pas tant que ces deux boules et le but n'ont pas bougé : on ne mesure pas deux fois la même chose. */
+export function litige(e,seuil=.06) {
+  if(e.butMort) return null;
+  const {distances:d}=situation(e),a=d[0],b=a&&d.find(q=>q.equipe!==a.equipe);
+  if(!b||b.d-a.d>=seuil) return null;
+  return {boules:[a,b],cle:[a.id,b.id,...[a.d,b.d].map(x=>x.toFixed(3))].join('|')};
+}
+// À points égaux dans une équipe, les plus en réussite montent d'abord sur le podium.
+export function classement(e,stats={}) {
+  const s=cle=>stats[cle]||{};
+  return e.equipes.flatMap((q,i)=>q.joueurs.map(cle=>({cle,points:q.score,equipe:i}))).sort((a,b)=>Number(b.equipe===e.gagnant)-Number(a.equipe===e.gagnant)||b.points-a.points||a.equipe-b.equipe
+    ||(s(b.cle).carreaux||0)-(s(a.cle).carreaux||0)||(s(a.cle).proche??99)-(s(b.cle).proche??99));
+}
+export const cm=d=>d<.005?'au contact':d<1?Math.round(d*100)+' cm':d.toFixed(2).replace('.',',')+' m';
+export function noteDe(stats,cle) {
+  const s=stats[cle]||{},roi=Math.max(0,...Object.values(stats).map(x=>x.paris||0));
+  if(s.carreaux) return s.carreaux+(s.carreaux>1?' carreaux':' carreau');
+  if(s.paris>=2&&s.paris===roi) return 'Roi du pronostic : '+s.paris+' bons paris';
+  return s.proche!=null?'Boule la plus proche : '+cm(s.proche):'Le sourire de la digue';
 }
 export function choisirCoupRobot(e,niveau,alea) {
   niveau=Math.max(0,Math.min(1,niveau));
   const s=situation(e),adverse=s.distances.find(b=>b.equipe!==e.equipe),b=adverse&&e.boules.find(q=>q.id===adverse.id);
-  const tir=s.equipe!==e.equipe&&adverse?.d<.25&&niveau>=.55;
+  // On tire une boule gênante seulement si le but est à l'abri : ni collé à elle, ni dans l'axe derrière ou devant.
+  let tir=false;
+  if(niveau>=.55&&s.equipe!==e.equipe&&adverse?.d<.25) {
+    const dx=b.x-e.cercle.x,dz=b.z-e.cercle.z,n=Math.hypot(dx,dz)||1,travers=Math.abs((e.but.x-e.cercle.x)*dz-(e.but.z-e.cercle.z)*dx)/n;
+    tir=travers>.13&&alea()<niveau;
+  }
   // Chercher une place libre évite de pousser systématiquement le but ou ses partenaires.
   let cible={x:e.but.x+.12,z:e.but.z+e.sens*.12},trouve=false;
   for(const rayon of [.17,.25,.35,.45]) {

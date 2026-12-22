@@ -7,6 +7,8 @@ export const TERRAINS = {
   place: { id: 'place', nom: 'La place', mu: .12 / .65, rebond: .28, accroche: .3, bosses: .002 },
   plage: { id: 'plage', nom: 'La plage', mu: .12 / .35, rebond: .035, accroche: .65, bosses: .0006 }
 };
+// Le cochonnet, en bois et trente grammes, s'enfonce et freine bien plus vite qu'une boule : sans cela, un choc sur deux le sort.
+export const FREIN_BUT = 2.5, RESTITUTION = .75, RESTITUTION_BUT = .2;
 const PAS = 1 / 480, IMAGE = 1 / 120;
 const borner = (v, a, b) => Math.max(a, Math.min(b, v));
 const solDe = t => typeof t === 'string' ? TERRAINS[t] : t || TERRAINS.digue;
@@ -76,7 +78,7 @@ function calculer(options, enregistrer = true) {
         if(vitesse < .025 || (b.dehors && temps-b.sortie>.35)) {
           b.vx=b.vy=b.vz=0;b.actif=false;noter('arret',b);continue;
         }
-        const [px,pz]=pente(terrain,b.x,b.z), frein=terrain.mu*GRAVITE*(b.glisse>0?1.12:1);
+        const [px,pz]=pente(terrain,b.x,b.z), frein=terrain.mu*GRAVITE*(b.glisse>0?1.12:1)*(b.but?FREIN_BUT:1);
         const reste=Math.max(0,1-frein*PAS/vitesse), rotation=b.effet*.16*PAS;
         const vx=b.vx, vz=b.vz;
         b.vx=(vx-vz*rotation)*reste-GRAVITE*px*PAS;
@@ -114,7 +116,7 @@ function calculer(options, enregistrer = true) {
       b.x+=nx*correction*ib;b.y+=ny*correction*ib;b.z+=nz*correction*ib;
       const relatif=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny+(b.vz-a.vz)*nz;
       if(relatif<0) {
-        const impulsion=-(1+.75)*relatif/(ia+ib);
+        const impulsion=-(1+(a.but||b.but?RESTITUTION_BUT:RESTITUTION))*relatif/(ia+ib);
         a.vx-=impulsion*nx*ia;a.vy-=impulsion*ny*ia;a.vz-=impulsion*nz*ia;
         b.vx+=impulsion*nx*ib;b.vy+=impulsion*ny*ib;b.vz+=impulsion*nz*ib;
         a.actif=b.actif=true;

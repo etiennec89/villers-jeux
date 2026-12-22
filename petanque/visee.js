@@ -24,6 +24,8 @@ export function versTerrain({ x, y }, { largeur, hauteur, sens = 1, marge = 12 }
   const e = Math.min((largeur - 2 * marge) / 4, (hauteur - 2 * marge) / 15);
   return { x: (x - largeur / 2) / e * sens, z: (y - hauteur / 2) / e * sens };
 }
+/* « fin » est à l'heure de la télé ; decalage = heure du téléphone moins heure de la télé. */
+export const secondes = (fin, decalage, maintenant) => Math.max(0, Math.ceil((fin + (decalage || 0) - maintenant) / 1000));
 const nombre = (x, a, b) => typeof x === 'number' && Number.isFinite(x) && x >= a && x <= b;
 export function propre(m) {
   if (!m || typeof m !== 'object' || Array.isArray(m) || !Number.isSafeInteger(m.tour) || m.tour < 1) return null;
@@ -33,6 +35,7 @@ export function propre(m) {
     return { ...base, angle: m.angle, force: m.force, type: m.type, effet: m.effet };
   }
   if (m.t === 'poser' && nombre(m.x, -2, 2) && nombre(m.z, -7.5, 7.5)) return { ...base, x: m.x, z: m.z };
+  if (m.t === 'pret') return base;
   if (m.t === 'pari' && typeof m.oui === 'boolean') return { ...base, oui: m.oui };
   if (m.t === 'cri' && Number.isInteger(m.cri) && m.cri >= 0 && m.cri < CRIS.length) return { ...base, cri: m.cri };
   return null;

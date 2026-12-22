@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { depuisGeste, souffle, versPlan, versTerrain, propre, angleBorne, PAS_FIN } from '../visee.js';
+import { depuisGeste, souffle, versPlan, versTerrain, propre, angleBorne, secondes, PAS_FIN } from '../visee.js';
 test('glissement vers le haut, seuil, saturation et progression douce', () => {
   const f = (d) => depuisGeste({ x0: 20, y0: 220, x: 90, y: 220 - d, hauteur: 300 });
   assert.equal(f(-50), 0); assert.equal(f(23.99), 0); assert.equal(f(24), 0); assert.equal(f(186), 1); assert.equal(f(900), 1);
@@ -32,4 +32,10 @@ test('messages : nombres finis, types connus, tour entier, copie sans données �
   assert.equal(propre({ t: 'pari', tour: 1, oui: 1 }), null);
   assert.ok(propre({ t: 'poser', tour: 1, x: 0, z: -3 })); assert.equal(propre({ t: 'poser', tour: 1, x: 3, z: 0 }), null);
   assert.ok(propre({ t: 'cri', tour: 1, cri: 3 })); assert.equal(propre({ t: 'cri', tour: 1, cri: 4 }), null);
+});
+test('compte à rebours juste même si le téléphone n’est pas à l’heure ; message « pret »', () => {
+  assert.equal(secondes(50000, 0, 10000), 40);
+  assert.equal(secondes(50000, 30000, 40000), 40); assert.equal(secondes(50000, -5000, 5000), 40);
+  assert.equal(secondes(50000, null, 60000), 0);
+  assert.deepEqual(propre({ t: 'pret', tour: 4, x: 1 }), { t: 'pret', tour: 4 });
 });

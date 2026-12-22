@@ -65,3 +65,33 @@ test('Trente parties de robots avec la vraie physique vont à 7 sans dépasser l
     assert.equal(e.phase,'fin',`Partie ${partie}, ${e.mene} mènes`);assert.equal(e.equipes[e.gagnant].score,7);
   }
 });
+test('Mesure : seulement quand le point est disputé, et une seule fois pour les mêmes boules',()=>{
+  const e=demarrer();e.boules=[[0,.5],[1,.53],[0,1.5],[1,1.52]].map(([equipe,x],i)=>({id:`1-${i}`,equipe,joueur:`j${equipe}`,x,z:-1}));
+  const l=R.litige(e);assert.deepEqual(l.boules.map(b=>b.id),['1-0','1-1']);
+  e.boules.push({id:'1-4',equipe:1,joueur:'j1',x:9,z:-1,dehors:true});assert.equal(R.litige(e).cle,l.cle,'une boule perdue ne relance pas la mesure');
+  e.boules[1].x=.8;assert.equal(R.litige(e),null,'deux boules lointaines voisines ne comptent pas');
+  e.boules[1].x=.52;assert.notEqual(R.litige(e).cle,l.cle);e.butMort=true;assert.equal(R.litige(e),null);assert.equal(R.litige(demarrer()),null);
+});
+test('Podium : ordre dans l’équipe et mentions justes',()=>{
+  const e=R.nouvellePartie({equipes:[{nom:'A',joueurs:['a','b','c']},{nom:'B',joueurs:['d']}],alea:()=>0});e.gagnant=0;e.equipes[0].score=7;
+  const s={a:{carreaux:0,proche:.4,paris:1},b:{carreaux:2,proche:.5,paris:0},c:{carreaux:0,proche:.1,paris:3},d:{carreaux:0,proche:null,paris:0}};
+  assert.deepEqual(R.classement(e,s).map(x=>x.cle),['b','c','a','d']);
+  assert.equal(R.noteDe(s,'b'),'2 carreaux');assert.equal(R.noteDe({x:{carreaux:1}},'x'),'1 carreau');assert.equal(R.noteDe(s,'c'),'Roi du pronostic : 3 bons paris');
+  assert.equal(R.noteDe(s,'a'),'Boule la plus proche : 40 cm','un seul pari gagné ne fait pas un roi');assert.equal(R.noteDe(s,'d'),'Le sourire de la digue');assert.equal(R.noteDe({x:{proche:1.25}},'x'),'Boule la plus proche : 1,25 m');
+});
+test('Les mènes comptent : à trois contre trois, les robots ne sortent presque jamais le cochonnet',()=>{
+  let graine=24680,menes=0,nulles=0;const alea=()=>((graine=(1664525*graine+1013904223)>>>0)/4294967296);
+  for(let partie=0;partie<6;partie++) {
+    const e=R.nouvellePartie({equipes:[0,1].map(i=>({nom:`É${i}`,joueurs:[0,1,2].map(j=>`${i}-${j}`)})),cible:7,terrain:['digue','place','plage'][partie%3],alea});
+    while(e.phase!=='fin'&&menes<200) {
+      if(e.phase==='finMene'){menes++;if(!e.finMene.points)nulles++;R.meneSuivante(e);continue;}
+      if(e.phase==='but'){R.jouerBut(e,{x:0,z:e.cercle.z-e.sens*8});continue;}
+      const coup=R.choisirCoupRobot(e,partie<3?.6:.85,alea),objet={id:'nouvelle',but:false},commun={terrain:e.terrain,cercle:e.cercle,sens:e.sens,objet};
+      const {lancer:l}=trouverLancer({...commun,type:coup.type,cible:coup.cible});
+      const r=simuler({...commun,lancer:{...l,angle:l.angle+coup.bruitAngle,force:Math.max(0,Math.min(1,l.force+coup.bruitForce))},boules:[...e.boules,{id:'but',...e.but,but:true}]});
+      R.jouerBoule(e,r.objet,r.boules,r.boules.find(b=>b.id==='but'));
+    }
+    menes++;
+  }
+  assert.ok(nulles/menes<.25,`${nulles} mènes nulles sur ${menes}`);assert.ok(menes/6<14,`${menes} mènes en six parties`);
+});

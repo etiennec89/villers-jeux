@@ -1,7 +1,8 @@
 /* Un doigt pour viser, un geste vers l'avant pour lancer. Aucun saut au toucher. */
 import { creerManette, el, portrait, pluriel } from '../commun/manette-kit.js';
 import { apercu, trouverLancer, R_BOULE, R_BUT } from './physique.js';
-import { depuisGeste, souffle, angleBorne, PAS_FIN, versPlan, versTerrain, borner, NOMS, CRIS } from './visee.js';
+import { cm } from './regles.js';
+import { depuisGeste, souffle, angleBorne, PAS_FIN, versPlan, versTerrain, borner, secondes, NOMS, CRIS } from './visee.js';
 let messageVue = null;
 creerManette({ jeu: 'petanque', titre: 'Pétanque sur la digue', orientation: 'portrait', vues: { lancer, placer: lancer, tribune, mene }, sur: { message(m) { messageVue?.(m); } } });
 function lancer(zone, v, envoyer, o) {
@@ -10,7 +11,7 @@ function lancer(zone, v, envoyer, o) {
   let vivant = true, raf = 0, doigtPlan = null, ancienX = 0, geste = null, envoye = false, ferme = false, dernierEnvoi = -Infinity, signature = '', dernierApercu = -Infinity, arcSignature = '', arc = null, cran = -1;
   let selection = { x: 0, z: E.cercle.z - E.sens * 8 }, cibleForce = .5, recherche = 0;
   const l = { ...v.lancer, ...o.memo.lancer }, plan = el('canvas', { class: 'petanque-plan', 'aria-label': pose ? 'Choisis où poser le cochonnet' : 'Glisse horizontalement pour viser', role: 'img' });
-  const temps = el('time'), entete = el('header', null, el('strong', null, 'À toi !'), el('span', null, v.symbole + ' ' + v.equipe), el('span', null, v.distance == null ? 'Le point est libre' : 'À battre : ' + Math.round(v.distance * 100) + ' cm'), temps);
+  const temps = el('time'), entete = el('header', null, el('strong', null, 'À toi !'), el('span', null, v.symbole + ' ' + v.equipe), el('span', null, pose ? 'Pose le cochonnet' : v.but ? 'Lance le cochonnet' : v.distance == null ? 'Le point est libre' : (v.tient ? 'Vous tenez : ' : 'À battre : ') + cm(v.distance)), temps);
   const commandes = el('div', { class: 'petanque-commandes' }), pad = el('div', { class: 'petanque-pad' }, entete, plan, commandes); zone.append(pad);
   const contexte = plan.getContext('2d'); let largeur = 0, hauteur = 0, largeurPlan = 0;
   /* Le terrain entier occupe la gauche du canvas ; la loupe prend le reste s'il est assez large. */
@@ -54,7 +55,7 @@ function lancer(zone, v, envoyer, o) {
       if (envoye || ferme) return; envoye = true; envoyer(m); o.vibrer(30); zoneGeste.classList.add('envoye'); consigne.textContent = 'Bien parti !';
     }
     boule.addEventListener('pointerup', (e) => finir(e)); boule.addEventListener('pointercancel', (e) => finir(e, true)); boule.addEventListener('lostpointercapture', (e) => finir(e, true));
-    boule.addEventListener('keydown', (e) => { if (envoye || ferme) return; if (e.key === 'ArrowUp') l.force = borner(l.force + .05, .05, 1); else if (e.key === 'ArrowDown') l.force = borner(l.force - .05, .05, 1); else if (e.key === 'Enter' || e.key === ' ') { envoye = true; envoyer(paquet(performance.now(), 'tir')); consigne.textContent = 'Bien parti !'; } else return; e.preventDefault(); });
+    boule.addEventListener('keydown', (e) => { if (envoye || ferme) return; if (e.key === 'ArrowUp') l.force = borner(l.force + .05, .05, 1); else if (e.key === 'ArrowDown') l.force = borner(l.force - .05, .05, 1); else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (l.force <= 0) { l.force = .5; return; } envoye = true; envoyer(paquet(performance.now(), 'tir')); consigne.textContent = 'Bien parti !'; } else return; e.preventDefault(); });
     chercherForce();
   } else commandes.append(el('p', { class: 'aide-pose' }, 'Touche la zone claire du plan, puis pose.'), el('button', { class: 'poser', id: 'poser', onclick: (e) => { if (envoye || ferme) return; envoye = true; e.target.disabled = true; envoyer({ t: 'poser', tour: v.tour, ...selection }); } }, 'Poser ici'));
   function pointer(e) {
@@ -110,13 +111,13 @@ function lancer(zone, v, envoyer, o) {
       envoyerVisee(t);
     }
     dessinerLoupe(angleVisible(t));
-    temps.textContent = v.fin ? Math.max(0, Math.ceil((v.fin - Date.now()) / 1000)) + ' s' : ''; raf = requestAnimationFrame(dessiner);
+    temps.textContent = v.fin ? secondes(v.fin, window.VILLERS_MANETTE?.S.decalage, Date.now()) + ' s' : ''; raf = requestAnimationFrame(dessiner);
   }
   messageVue = (m) => { if (m.tour === v.tour && m.t === 'ferme') { ferme = true; if (consigne) consigne.textContent = 'Regarde la télé…'; } };
   const annuler = () => { geste = null; doigtPlan = null; if (!envoye) l.force = 0; if (boule) boule.style.bottom = ''; if (jauge) jauge.style.height = '0%'; };
   const cache = () => { if (document.hidden) annuler(); };
   addEventListener('blur', annuler); addEventListener('orientationchange', annuler); document.addEventListener('visibilitychange', cache);
-  raf = requestAnimationFrame(dessiner);
+  envoyer({ t: 'pret', tour: v.tour }); raf = requestAnimationFrame(dessiner);
   return () => { vivant = false; cancelAnimationFrame(raf); clearTimeout(recherche); messageVue = null; zone.classList.remove('petanque-zone'); removeEventListener('blur', annuler); removeEventListener('orientationchange', annuler); document.removeEventListener('visibilitychange', cache); };
 }
 function tribune(zone, v, envoyer, o) {
@@ -126,14 +127,15 @@ function tribune(zone, v, envoyer, o) {
   const cris = el('div', { class: 'cris' }); CRIS.forEach((cri, i) => cris.append(el('button', { 'data-cri': i, onclick: () => { if (Date.now() - dernierCri < 1500) return; dernierCri = Date.now(); envoyer({ t: 'cri', tour: v.tour, cri: i }); o.vibrer(12); } }, el('span', { 'aria-hidden': 'true' }, ['👏', '💪', '🙌', '🥤'][i]), cri)));
   zone.append(el('div', { class: 'tribune' },
     el('div', { class: 'vedette' }, portrait({ char: v.char, nom: v.nom, couleur: v.couleurJoueur }), el('div', null, el('h1', null, 'À ' + v.nom + ' de jouer !'), el('p', null, v.score))),
-    el('section', null, el('h2', null, v.but ? 'Ton pari sur le cochonnet' : 'Ton pari', jetons), paris, retour),
+    v.pose ? null : el('section', null, el('h2', null, v.but ? 'Ton pari sur le cochonnet' : 'Ton pari', jetons), paris, retour),
     el('section', { class: 'chauffe' }, el('h2', null, 'Donne de la voix'), cris)));
   messageVue = (m) => { if (m.tour !== v.tour) return; if (m.t === 'ferme') { ferme = true; for (const b of paris.children) b.disabled = true; if (choisi == null) retour.textContent = 'Les paris sont fermés'; } if (m.t === 'pari') { retour.textContent = m.texte; if (m.jetons != null) jetons.textContent = pluriel(m.jetons, 'jeton'); } };
+  envoyer({ t: 'pret', tour: v.tour });
   return () => { messageVue = null; };
 }
 function mene(zone, v) {
   zone.append(el('div', { class: 'mene' }, el('h1', null, v.titre),
     v.gain ? el('p', { class: 'gain', style: { '--n': v.gain.encre } }, el('strong', null, '+' + v.gain.points), el('span', null, v.gain.nom)) : el('p', { class: 'gain' }, el('span', null, 'Mène nulle')),
     el('div', { class: 'totaux' }, (v.scores || []).map((e) => el('div', { style: { '--e': e.couleur } }, el('span', null, e.nom), el('strong', null, e.score)))),
-    el('p', null, v.fin ? 'La partie est finie, bravo à tous !' : v.nulle ? 'On remet ça dans l’autre sens !' : 'On repart dans l’autre sens !')));
+    el('p', null, v.fin ? 'La partie est finie, bravo à tous !' : v.nulle ? v.texte.split(' — ')[0] + ' On remet ça dans l’autre sens !' : 'On repart dans l’autre sens !')));
 }
