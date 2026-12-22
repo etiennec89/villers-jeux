@@ -8,7 +8,14 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 
 ## En cours (branche `contributions`, pas encore sur `main`)
 
-- Kart : caméra en dérapage et fluidité à plusieurs. Relecture des nouveaux jeux.
+### Corrigé
+- **Blind test** : une petite coupure de YouTube ne fait plus sauter le morceau, titres en japonais ou en russe trouvables, lecteur toujours visible, textes longs jamais coupés. *(Aurel, 22/12)*
+- **Grand Quiz** : les réponses de la dernière seconde comptent, ex æquo justes au podium, touches affichées pour miser et parier au clavier, 9 s pour les vrai ou faux. *(Aurel, 22/12)*
+- **L'Imposteur** : double appui sans effet, indice et vote envoyés à la fin du minuteur, orateur sans réseau vite passé, mots jamais répétés dans la soirée. *(Aurel, 22/12)*
+- **Podium** : au-delà de 21 joueurs, les derniers n'étaient pas affichés. *(Aurel, 22/12)*
+
+### Technique
+- Le modèle des informations privées s'appelle maintenant `.env.example`. *(Aurel, 22/12)*
 
 ## 22/12/2026
 
@@ -58,7 +65,7 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 
 ### À savoir
 - **On peut garder les anciens visages** : voir « Changer les visages » dans `AGENTS.md`. Les anciens modèles 3D restent dans `kart/pilotes/`.
-- Les informations privées ne sont plus dans le code : elles viennent d'un fichier `.env` non enregistré (modèle : `.env.exemple`).
+- Les informations privées ne sont plus dans le code : elles viennent d'un fichier `.env` non enregistré (modèle : `.env.example`).
 - Rien n'a encore été essayé sur de vrais téléphones ni sur une vraie télé.
 
 ## 21/12/2026
