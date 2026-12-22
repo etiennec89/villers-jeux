@@ -47,6 +47,8 @@ i.num { display:inline-block; width:1.15em; height:1.15em; background:var(--c); 
 i.num.forme-triangle, i.num.forme-etoile { border:0; width:1.35em; height:1.3em; }
 .carte.clic { cursor:pointer; }
 #joueurs.serre .carte { width:92px; } #joueurs.serre .carte img, #joueurs.serre .carte .init { width:58px; height:58px; line-height:58px; font-size:32px; }
+#joueurs.serre .carte .nom { font-size:15px; letter-spacing:-.02em; text-overflow:clip; } #joueurs.serre .carte .robot { top:36px; right:2px; font-size:17px; }
+#joueurs.serre.equipes .carte { width:max(66px, calc(25% - .8vw)); } #joueurs.serre.equipes .membres { padding-left:6px; gap:1.3vh .7vw; } #joueurs.equipes .camp { scrollbar-width:none; }
 #go { font-size:clamp(26px,2.4vw,48px); padding:1.1vh 2.2vw; margin-left:auto; }
 .aide { opacity:.9; font-size:clamp(13px,.95vw,19px); line-height:1.35; }
 
@@ -83,9 +85,10 @@ i.num.forme-triangle, i.num.forme-etoile { border:0; width:1.35em; height:1.3em;
 .col .carte .num.forme-triangle { width:calc(var(--h) * .68); height:calc(var(--h) * .56); line-height:calc(var(--h) * .78); font-size:calc(var(--h) * .22); left:-9px; }
 .col .carte .num { text-align:center; } .col .carte .nom { text-overflow:clip; }
 .col .carte > div:not(.num):not(.lien) { min-width:0; }
-.col .carte .nom { font-size:clamp(11px, calc(var(--h) * .28), 22px); min-width:0; align-self:end; line-height:1.15; }
-.col .carte .stats { font-size:clamp(10px, calc(var(--h) * .22), 16px); font-weight:900; white-space:nowrap; overflow:hidden; opacity:.85; align-self:start; line-height:1.2; }
+.col .carte .nom { font-size:clamp(12px, calc(var(--h) * .34), 26px); min-width:0; letter-spacing:-.02em; align-self:end; line-height:1.15; }
+.col .carte .stats { font-size:clamp(10px, calc(var(--h) * .24), 19px); letter-spacing:-.04em; word-spacing:-.05em; font-weight:900; white-space:nowrap; overflow:hidden; opacity:.85; align-self:start; line-height:1.2; }
 .col.deux-rangs .carte .nom, .col .carte .stats:empty ~ .nom { grid-row:1 / span 2; align-self:center; }
+.col .carte .nom.long { font-size:clamp(11px, calc(var(--h) * .27), 21px); letter-spacing:-.04em; } #joueurs.serre .carte .nom.long { font-size:12.5px; letter-spacing:-.05em; }
 .col.deux-rangs .carte .stats, .col .carte .lien { display:none; }
 .col .carte.mort { filter:grayscale(1); opacity:.5; transform:scale(.94); }
 .col .carte.crabe { opacity:.75; }
@@ -160,7 +163,16 @@ body:has(#fin:not([hidden])) #hud .col, body:has(#fin:not([hidden])) #chrono { o
 #podium .marche::after { content:""; display:block; width:100%; border-radius:14px 14px 0 0; background:linear-gradient(#ffe066,#f2b705); box-shadow:inset 0 -10px 0 #0002; }
 #podium .marche1::after { height:20vh; } #podium .marche2::after { height:13vh; background:linear-gradient(#f1f3f5,#adb5bd); } #podium .marche3::after { height:9vh; background:linear-gradient(#ffc078,#d9822b); }
 #podium .marche1 .rang::before { content:"👑 "; }
-#podiumListe { width:min(900px,80vw); }
+#podiumListe { width:90vw; max-width:calc(var(--n,2) * 30vw); display:grid; grid-template-columns:repeat(var(--n,2), minmax(0,1fr)); gap:.6vh 1.2vw; font-size:clamp(16px,1.3vw,26px); } #podiumListe.serre { font-size:clamp(15px,1.2vw,24px); gap:.4vh .8vw; }
+/* beaucoup de monde : tout se mesure sur la hauteur de l'écran, pour que chacun soit cité sans rien couper */
+#podium .aide { font-size:clamp(14px,1.05vw,21px); }
+#podium.nombreux { gap:1.2vh !important; } #podium.nombreux .marche { gap:.8vh; min-width:12vw; } #podium.nombreux .marche .carte { width:15vh; padding:.6vh .4vh .4vh; } #podium.nombreux .marche .carte img, #podium.nombreux .marche .carte .init { width:10vh; height:10vh; line-height:10vh; }
+#podium.nombreux .marche .nom { font-size:2.2vh; } #podium.nombreux .marche1 .carte { transform:scale(1.12); margin-bottom:.8vh; } #podium.nombreux .rang { font-size:3.8vh; } #podium.nombreux .marche .pts { font-size:2.8vh; }
+#podium.nombreux .marche1::after { height:9vh; } #podium.nombreux .marche2::after { height:6vh; } #podium.nombreux .marche3::after { height:3.5vh; }
+#podium.nombreux .ligne { font-size:min(1.3vw, 2.4vh); padding:.25vh .6vw; } #podium.nombreux .pEq { font-size:min(1.2vw, 2.3vh); }
+#fin.plein .finD { gap:1.3vh; padding-top:1.5vh; padding-bottom:1.5vh; } #fin.plein .m1 .socle { height:7vh; } #fin.plein .m2 .socle { height:5vh; } #fin.plein .m3 .socle { height:3.6vh; } #fin.plein .socle { font-size:3vh; margin-top:.5vh; }
+#fin.plein .fm img, #fin.plein .fm .init { width:9vh; height:9vh; line-height:9vh; } #fin.plein .fm.m1 img, #fin.plein .fm.m1 .init { width:11vh; height:11vh; }
+#fin.plein #classement { font-size:min(1vw, 1.9vh); gap:.45vh .7vw; } #fin.plein .ligne { padding:0 .5vw; } #fin.plein .pEq { font-size:min(1.05vw, 2vh); padding:.2em .6em; }
 #f3 { position:fixed; top:10px; left:50%; transform:translateX(-50%); background:#000d; padding:12px 16px; border-radius:12px; font-size:15px; z-index:10; }
 #f3 td, #f3 th { padding:2px 10px; text-align:left; }
 #statut { position:fixed; bottom:6px; right:12px; font-size:12px; opacity:.6; }
@@ -219,10 +231,10 @@ body:has(#fin:not([hidden])) #hud .col, body:has(#fin:not([hidden])) #chrono { o
 </div>
 <!-- podium final de la partie (rempli par jeu.js : afficherPodium) ; style minimal, à habiller -->
 <div id="podium" hidden style="position:fixed; inset:0; background:#000c; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px">
-  <h2 id="podiumTitre" class="F ombre" style="color:var(--jaune); margin:0; font-size:clamp(36px,6vw,80px)">Fin de la partie !</h2>
+  <h2 id="podiumTitre" class="F ombre" style="color:var(--jaune); margin:0; font-size:min(3.9vw,9vh); line-height:1.05; text-align:center; max-width:78vw">Fin de la partie !</h2>
   <div id="podiumEquipes"></div>
   <div id="podiumMarches" style="display:flex; gap:40px; align-items:flex-end; text-align:center; font-size:28px"></div>
-  <div id="podiumListe" style="display:grid; grid-template-columns:repeat(2, minmax(220px, 1fr)); gap:6px 24px; font-size:22px"></div>
+  <div id="podiumListe"></div>
   <div class="aide">Entrée (ou le premier téléphone) : retour à la salle d'attente</div>
 </div>
 <div id="flash"></div>

@@ -120,8 +120,8 @@ function avancerEboulis(s, dt, ev, o) {
     const i = idx(s, e.x, e.y); if (s.cases[i] !== VIDE) continue;
     const b = s.bombeEn.get(i); if (b) o.retirerBombe(s, b);
     for (const p of s.joueurs) if (p.vivant && p.invincible <= 0 && Math.floor(p.x) === e.x && Math.floor(p.y) === e.y) o.toucher(s, p, -1, ev, true);
-    // le rocher reste en place, sauf s'il enfermait quelqu'un ou s'il recouvrait un bonus ou un joueur (il s'effrite)
-    const occupe = s.bonus[i] >= 0 || s.joueurs.some((p) => p.vivant && Math.abs(p.x - e.x - 0.5) < 0.85 && Math.abs(p.y - e.y - 0.5) < 0.85);
+    // le rocher reste en place, sauf s'il enfermait quelqu'un ou s'il recouvrait un bonus, la couronne ou un joueur (il s'effrite)
+    const occupe = s.bonus[i] >= 0 || s.couronne && s.couronne.porteur < 0 && idx(s, s.couronne.x, s.couronne.y) === i || s.joueurs.some((p) => p.vivant && Math.abs(p.x - e.x - 0.5) < 0.85 && Math.abs(p.y - e.y - 0.5) < 0.85);
     const enferme = DIRS.slice(1).some(([dx, dy]) => {
       const x = e.x + dx, y = e.y + dy;
       return s.cases[idx(s, x, y)] === VIDE && !DIRS.slice(1).some(([ax, ay]) => (x + ax !== e.x || y + ay !== e.y) && s.cases[idx(s, x + ax, y + ay)] === VIDE);

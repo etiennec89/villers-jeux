@@ -17,6 +17,7 @@ body { position:fixed; inset:0; width:100%; }
 .ecran { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; padding:16px; gap:12px; overflow:auto; }
 h1 { color:#ffcc00; margin:6px 0; font-size:34px; text-align:center; }
 button { font:inherit; font-weight:900; border:0; border-radius:14px; padding:12px 18px; background:#ffcc00; color:#1d3557; font-size:20px; box-shadow:0 5px 0 #b38f00; }
+button:disabled { opacity:.4; }
 input { font:inherit; font-size:24px; padding:10px; border-radius:12px; border:0; width:220px; text-align:center; text-transform:uppercase; }
 .grille { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:10px; width:100%; max-width:720px; }
 .perso { background:#fff; color:#111; border-radius:14px; padding:6px 3px; text-align:center; font-weight:900; font-size:13px; letter-spacing:-.01em; border:0; box-shadow:0 4px 0 #0004; }
@@ -117,7 +118,19 @@ let link = null;
 const POUVOIRS = { pied: "🦶", gant: "🥊", bouclier: "🛡️", crane: "💀", telecommande: "🎮" };
 
 /* ---------- écrans hors jeu ---------- */
+/* en fin de manche, les boutons ne deviennent actifs qu'une fois les résultats lus : le pouce martelait encore BOUM */
+const PAUSE = 2300; let ecran = "", ecranDepuis = 0;
+function enPause(m) {
+  const reste = m.phase === "finManche" ? PAUSE - (performance.now() - ecranDepuis) : 0;
+  if (reste > 0) { clearTimeout(enPause.t); enPause.t = setTimeout(() => { if (!document.body.classList.contains("enJeu")) afficher(); }, reste + 20); }
+  return reste > 0 ? "" : null;
+}
+function suiteManche(m) {
+  const txt = m.phase !== "finManche" ? "C'EST PARTI !" : m.fin === 2 ? "NOUVELLE PARTIE" : m.fin === 1 ? "VOIR LE PODIUM" : "MANCHE SUIVANTE";
+  return h("button", { class: "F", style: "font-size:30px", disabled: enPause(m), onclick: () => { pleinEcran(); link.send({ t: "go" }, true); } }, txt);
+}
 function afficher() {
+  const cle = S.moi ? S.moi.phase + (S.moi.fin || 0) : ""; if (cle !== ecran) { ecran = cle; ecranDepuis = performance.now(); }
   const app = $("#app");
   const ancien = app.querySelector("input"), garde = ancien ? { v: ancien.value, f: document.activeElement === ancien } : null, defil = app.firstChild ? app.firstChild.scrollTop : 0;
   app.innerHTML = "";
@@ -149,7 +162,7 @@ function afficher() {
   }
   const m = S.moi;
   const carte = h("div", { class: "moi", style: "--c:" + m.couleur }, m.char ? h("img", { src: AMI[m.char].img }) : null, h("div", null, h("div", { class: "F n" }, "N° " + m.numero), h("div", null, m.nom)));
-  const msg = m.phase === "jeu" ? (m.enJeu ? "" : "Une manche est en cours : tu joues à la suivante !") : m.phase === "finManche" ? "Fin de la manche ! Score : " + m.score + " pts" : "En attente du lancement…";
+  const msg = m.phase === "jeu" ? (m.enJeu ? "" : "Une manche est en cours : tu joues à la suivante !") : m.phase === "finManche" ? (m.fin ? "Partie finie ! Score : " : "Fin de la manche ! Score : ") + m.score + " pts" : "En attente du lancement…";
   const reg = m.reg || {}, dansSalle = m.phase === "salle", envoi = (cle, v) => () => { vibre(12); link.send({ t: "reglage", cle, v }, true); };
   const puce = (cle, v, txt) => h("button", { class: reg[cle] === v ? "on" : "", "data-cle": cle, "data-v": v, onclick: envoi(cle, v) }, txt);
   const reglages = m.chef && dansSalle ? h("div", { class: "regl" },
@@ -159,8 +172,8 @@ function afficher() {
   const equipe = m.equipe ? (dansSalle ? h("button", { class: "equipe", style: "--c:" + m.couleur, onclick: () => { vibre(12); link.send({ t: "equipe" }, true); } }, m.equipe, h("small", null, "changer ↻")) : h("p", { class: "F", style: "font-size:22px;color:" + m.couleur }, m.equipe)) : null;
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
   app.append(h("div", { class: "ecran", style: "background:linear-gradient(160deg," + m.couleur + "55,#1d3557)" }, h("h1", { class: "F" }, "Villers Boum !"), carte, equipe, h("p", { class: "F", style: "font-size:22px;text-align:center;margin:4px" }, msg),
-    m.chef && m.phase !== "jeu" ? h("button", { class: "F", style: "font-size:30px", onclick: () => { pleinEcran(); link.send({ t: "go" }, true); } }, m.phase === "finManche" ? "MANCHE SUIVANTE" : "C'EST PARTI !") : (m.phase !== "jeu" ? h("p", null, "Le premier joueur connecté choisit et lance la partie.") : null), reglages,
-    m.phase !== "jeu" ? h("button", { style: "background:#fff;min-height:48px", onclick: () => { S.choisir = true; link.send({ t: "quitter" }, true); afficher(); } }, "Changer de personnage") : null,
+    m.chef && m.phase !== "jeu" ? suiteManche(m) : (m.phase !== "jeu" ? h("p", null, "Le premier joueur connecté choisit et lance la partie.") : null), reglages,
+    m.phase !== "jeu" ? h("button", { style: "background:#fff;min-height:48px", disabled: enPause(m), onclick: () => { S.choisir = true; link.send({ t: "quitter" }, true); afficher(); } }, "Changer de personnage") : null,
     ios ? h("p", { style: "opacity:.7;font-size:13px;text-align:center" }, "iPhone : pour jouer en plein écran, touchez Partager puis « Sur l'écran d'accueil ».") : null,
     h("p", { style: "opacity:.6;font-size:13px" }, "Salle " + salle + " · " + S.lien)));
 }

@@ -225,3 +225,30 @@ test("bots : ils utilisent les portes, courent après les dragées et se dispute
   const e = jouerManche({ n: 6, lieu: "eglise", mode: "solo", graine: 5, niveau: 1 }); assert.ok(e.ev.cloche >= 2 && e.ev.bonus >= 8);
   const k = jouerManche({ n: 6, lieu: "plage", mode: "couronne", graine: 5, niveau: 1 }); assert.ok(k.ev.couronne >= 3, "changements de roi : " + k.ev.couronne);
 });
+
+/* ================= relecture ================= */
+test("fin du chrono en équipes et en couronne : une petite différence suffit à désigner un vainqueur", () => {
+  const s = partie(["#######", "#0...1#", "#######"], 2, "plage", { mode: "equipes", equipes: [0, 1] });
+  s.joueurs[1].blocs = 3; assert.deepEqual(classementEquipes(s).map((e) => [e.equipe, e.rang]), [[1, 1], [0, 2]]);
+  s.joueurs[0].bonusPris.push(0); s.chrono = 0.01; assert.equal(jouer(s, 1).find((e) => e.type === "fin").equipe, 0, "les bonus comptent avant les blocs");
+  const t = partie(["#######", "#0...1#", "#######"], 2, "plage", { mode: "couronne" });
+  t.joueurs[0].regne = 12.2; t.joueurs[1].regne = 12.7; t.chrono = 0.01; assert.equal(jouer(t, 1).find((e) => e.type === "fin").gagnant, 1);
+});
+
+test("éboulis : un rocher n'ensevelit jamais la couronne tombée par terre", () => {
+  const s = partie(["#######", "#0...1#", "#.....#", "#.....#", "#######"], 2, "falaises", { mode: "couronne" }), { x, y } = s.couronne;
+  s.eboulis.push({ x, y, t: 0.01, duree: 1 }); const e = jouer(s, 2).find((v) => v.type === "eboulis");
+  assert.ok(e && !e.bloc); assert.equal(s.cases[y * s.W + x], VIDE);
+});
+
+test("bots : ils ne restent pas plantés sur place", () => {
+  let pas = 0, fige = 0;
+  for (const [lieu, mode] of [["plage", "equipes"], ["digue", "equipes"], ["eglise", "solo"], ["falaises", "couronne"]]) {
+    const s = creerPartie(Array.from({ length: 8 }, (_, i) => ({ id: "b" + i, equipe: i % 2 })), 3, { lieu, mode }), mem = s.joueurs.map((_, i) => creerBot(2, 300 + i)), ici = s.joueurs.map(() => [-1, 0]);
+    while (s.phase !== "fin") {
+      const e = {}; s.joueurs.forEach((p, i) => (e[p.id] = penserBot(s, p, mem[i]))); step(s, e); if (s.phase !== "jeu") continue;
+      s.joueurs.forEach((p, i) => { if (!p.vivant) return; pas++; const c = Math.floor(p.y) * s.W + Math.floor(p.x); if (c !== ici[i][0]) ici[i] = [c, 0]; else if (++ici[i][1] > secondes(3)) fige++; });
+    }
+  }
+  assert.ok(fige / pas < 0.01, `${(100 * fige / pas).toFixed(1)} % du temps sans changer de case`);
+});

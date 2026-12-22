@@ -521,10 +521,10 @@ export function ajouterJoueur(s, j) {
 const departage = (a, b) => b.tues - a.tues || b.bonusPris.length - a.bonusPris.length || b.blocs - a.blocs;
 /* classement(etat) → [{i, rang}] du premier au dernier. Survivants d'abord (départage : éliminations, bonus, puis blocs cassés),
    puis les éliminés du dernier au premier (morts au même pas : même départage). Les arrivés en crabe ne sont pas classés.
-   Mode couronne : au temps de règne (à la seconde près, comme affiché). */
+   Mode couronne : au temps de règne (au dixième de seconde), puis aux rois détrônés. */
 export function classement(s) {
   if (s.mode === "couronne") {
-    const regne = (p) => Math.floor(p.regne), l = s.joueurs.slice().sort((a, b) => b.regne - a.regne || b.tues - a.tues || a.i - b.i), r = [];
+    const regne = (p) => Math.round(p.regne * 10), l = s.joueurs.slice().sort((a, b) => regne(b) - regne(a) || b.tues - a.tues || a.i - b.i), r = [];
     l.forEach((p, k) => r.push({ i: p.i, rang: k > 0 && regne(l[k - 1]) === regne(p) && l[k - 1].tues === p.tues ? r[k - 1].rang : k + 1 }));
     return r;
   }
@@ -539,14 +539,15 @@ export function classement(s) {
 
 const participants = (s) => s.joueurs.filter((p) => !p.arriveTard).length;
 
-/* classementEquipes(etat) → [{equipe, vivants, tues, rang}] : équipes encore debout d'abord (survivants, puis éliminations),
-   puis les autres dans l'ordre inverse de leur disparition */
+/* classementEquipes(etat) → [{equipe, vivants, tues, rang}] : équipes encore debout d'abord (au nombre de survivants),
+   puis les autres dans l'ordre inverse de leur disparition ; à égalité : éliminations, bonus, blocs cassés (comme en solo) */
 export function classementEquipes(s) {
+  const somme = (m, f) => m.reduce((a, p) => a + f(p), 0);
   const eq = [...new Set(s.joueurs.filter((p) => !p.arriveTard).map((p) => p.equipe))].map((e) => {
     const m = s.joueurs.filter((p) => p.equipe === e);
-    return { equipe: e, vivants: m.filter((p) => p.vivant).length, tues: m.reduce((a, p) => a + p.tues, 0), fin: Math.max(0, ...m.map((p) => p.mortTick || 0)) };
+    return { equipe: e, vivants: m.filter((p) => p.vivant).length, tues: somme(m, (p) => p.tues), bonus: somme(m, (p) => p.bonusPris.length), blocs: somme(m, (p) => p.blocs), fin: Math.max(0, ...m.map((p) => p.mortTick || 0)) };
   });
-  const cmp = (a, b) => (b.vivants > 0) - (a.vivants > 0) || (a.vivants ? b.vivants - a.vivants || b.tues - a.tues : b.fin - a.fin);
+  const cmp = (a, b) => (b.vivants > 0) - (a.vivants > 0) || (a.vivants ? b.vivants - a.vivants : b.fin - a.fin) || b.tues - a.tues || b.bonus - a.bonus || b.blocs - a.blocs;
   eq.sort((a, b) => cmp(a, b) || a.equipe - b.equipe);
   eq.forEach((e, k) => { e.rang = k > 0 && cmp(eq[k - 1], e) === 0 ? eq[k - 1].rang : k + 1; });
   return eq;

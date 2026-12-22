@@ -12,6 +12,7 @@ python -m http.server 8765
 - Écran télé : <http://localhost:8765/boum/>
 - Manette : `http://<ip-du-pc>:8765/boum/manette.html?r=CODE`. Le plus simple est de scanner le QR code affiché sur la télé.
 - **Mode démo** : `boum/?demo=12&niveau=2` lance directement une manche avec 12 bots (niveaux 0 à 2). On peut y ajouter `&lieu=plage|digue|marche|falaises|casino|eglise`, `&mode=solo|equipes|couronne` et `&equipes=2..4`.
+- **Robots** : un robot rend son prénom si le vrai joueur le choisit en salle d'attente. Une carte grisée (téléphone parti) se retire avec sa croix.
 - `boum/?salle=ABCD` impose le code de salle, ce qui est pratique pour les tests.
 - Son : tout est synthétisé (aucun fichier audio). Sur la télé, **M** coupe le son, **+** et **-** règlent le volume. Si la manche est lancée depuis un téléphone, un clic sur la télé est nécessaire une fois (message « Cliquez pour activer le son »). `VB.sons.cpt` (console) compte les sons joués et refusés.
 - Au clavier : flèches + Espace, et Z Q S D + E pour un second joueur. Entrée lance la manche, Échap revient à la salle d'attente, F3 affiche la latence de chaque joueur.
@@ -27,6 +28,7 @@ node outils/partie-bots.mjs                # manches complètes entre bots : dur
                                            # chutes, victimes des crabes), poussées, lancers, points, temps de calcul par pas
 node outils/capture.mjs "http://127.0.0.1:8765/boum/index.html?demo=20" 12 demo.png "VB.S.etat.bombes.length"
 node outils/e2e.mjs http://127.0.0.1:8765/boum/ ./captures   # télé + téléphone reliés par le vrai réseau (stick, bombe, bonus, crabe, test de latence)
+node outils/e2e-suivant.mjs http://127.0.0.1:8765/boum/ ./captures   # appuis trop rapides en fin de manche, robots qui rendent leur prénom, équipes équilibrées
 node outils/e2e-reconnexion.mjs http://127.0.0.1:8765/boum/ ./captures   # coupures : pc.close(), lien muet, téléphone gelé, pages rechargées, relais seul
 node outils/e2e-multi.mjs http://127.0.0.1:8765/boum/ ./captures 6       # 6 téléphones (6 Chrome) qui rejoignent en même temps
 node outils/serveur.mjs 8775                                  # serveur statique sans dépendance, à préférer à python pour les tests multi-téléphones

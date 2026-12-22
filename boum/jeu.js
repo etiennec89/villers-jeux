@@ -13,6 +13,16 @@ const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for
 /* sons d'interface (ui, count, finish…) : tout passe par sons.js, qui garde window.Sound en secours pour les autres noms */
 const SFX = (n, o) => { try { sons.ui(n, o); } catch (e) { /* */ } };
 
+/* appui sur « suivant » (Entrée ou premier téléphone) : ignoré juste après un changement d'écran, pour qu'un pouce qui
+   martelait BOUM ou un double appui ne saute ni les résultats, ni le podium */
+const DELAI = { salle: 500, resultats: 2200, podium: 1500 };
+let ecranDepuis = -1e9;
+function suivant() {
+  if (S.phase !== "salle" && S.phase !== "finManche") return;
+  const d = S.phase === "salle" ? DELAI.salle : $("#podium").hidden ? DELAI.resultats : DELAI.podium;
+  if (performance.now() - ecranDepuis >= d) demarrerManche();
+}
+
 /* ================= salle ================= */
 const salle = (new URLSearchParams(location.search).get("salle") || "").toUpperCase() || (window.VillersSalon && window.VillersSalon.code()) || sessionStorage.getItem("vb_room") || Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
 sessionStorage.setItem("vb_room", salle);
@@ -21,7 +31,7 @@ const urlManette = () => (window.VillersSalon && window.VillersSalon.urlPublique
 
 /* J : tous les joueurs de la soirée. type "tel" (téléphone), "clavier" ou "bot" */
 const J = [];
-let numeroSuivant = 1;
+const numeroLibre = () => { let n = 1; while (J.some((j) => j.numero === n)) n++; return n; }; // un numéro rendu resert : les couleurs restent bien distinctes
 /* manche : compteur global (graine, musique) ; mancheDePartie : numéro dans la partie en cours (0 = pas de partie) ;
    podium : la partie est finie, le podium final est (ou va être) affiché */
 const S = { phase: "salle", etat: null, part: [], prec: [], manche: 0, mancheDePartie: 0, podium: false, minuteur: null, bots: 0, niveauBots: 1, finT: 0, dernierChiffre: null, lieu: null, victoires: [0, 0, 0, 0] };
@@ -33,29 +43,33 @@ const MODE = () => R.MODES.find((m) => m.id === REG.mode);
 function regler(cle, v) {
   if (S.phase !== "salle" || !CHOIX[cle] || !CHOIX[cle].includes(v)) return;
   REG[cle] = v; try { localStorage.setItem("vb_reglages", JSON.stringify(REG)); } catch (e) { /* navigation privée */ }
-  equilibrer(); majReglages(); majSalle(); diffuserSalle(); SFX("ui");
+  equilibrer(cle !== "lieu"); majReglages(); majSalle(); diffuserSalle(); SFX("ui");
 }
 /* équipes : chacun rejoint la moins nombreuse ; en équipes, la couleur et la forme sont celles de l'équipe, le numéro reste personnel */
 const effectif = (e, sauf) => J.filter((x) => x !== sauf && x.equipe === e).length;
 function equipeLibre(j) { let b = 0; for (let e = 1; e < REG.equipes; e++) if (effectif(e, j) < effectif(b, j)) b = e; return b; }
 function habiller(j) { const q = REG.mode === "equipes" ? R.EQUIPES[j.equipe] : null; j.couleur = q ? q.couleur : j.couleurPerso; j.forme = q ? q.forme : j.formePerso; }
-function equilibrer() {
+/* total : équipes refaites à un joueur près (nouveau nombre d'équipes) ; sinon on respecte les choix de chacun, sans équipe vide */
+function equilibrer(total) {
   for (const j of J) if (!(j.equipe < REG.equipes)) { j.equipe = -1; j.equipe = equipeLibre(j); }
-  if (REG.mode === "equipes") for (let g = 0; g < 40; g++) { // écart d'un joueur au plus après un changement du nombre d'équipes
-    const t = Array.from({ length: REG.equipes }, (_, e) => effectif(e)), M = t.indexOf(Math.max(...t)), m = t.indexOf(Math.min(...t)); if (J.length < 2 || t[m] > 0 || t[M] < 2) break;
+  if (REG.mode === "equipes") for (let g = 0; g < 40; g++) {
+    const t = Array.from({ length: REG.equipes }, (_, e) => effectif(e)), M = t.indexOf(Math.max(...t)), m = t.indexOf(Math.min(...t)); if (t[M] < 2 || t[M] - t[m] < 2 || !total && t[m] > 0) break;
     J.filter((x) => x.equipe === M).pop().equipe = m;
   }
   J.forEach(habiller);
 }
 function changerEquipe(j) { if (S.phase !== "salle" || REG.mode !== "equipes") return; j.equipe = (j.equipe + 1) % REG.equipes; habiller(j); majSalle(); diffuserSalle(); SFX("ui"); }
 function identite(j) {
-  j.numero = numeroSuivant++;
+  j.numero = numeroLibre();
   const k = j.numero - 1;
   j.couleurPerso = R.COULEURS[R.ORDRE_COULEURS[k % 8]]; j.formePerso = R.FORMES[Math.floor(k / 8) % R.FORMES.length];
   j.equipe = -1; j.equipe = equipeLibre(j); habiller(j);
   j.score = 0; j.tuesTotal = 0; j.entree = { dir: 0, bombes: 0 };
 }
 const charsPris = () => J.filter((j) => j.char).map((j) => j.char);
+/* pour les téléphones : en salle d'attente, un personnage tenu par un robot reste libre (le robot en changera) */
+const charsRefuses = () => J.filter((j) => j.char && !(S.phase === "salle" && j.type === "bot")).map((j) => j.char);
+const amiLibre = (sauf) => { const a = AMIS.filter((x) => x.id !== sauf && !charsPris().includes(x.id)); return a.length ? a[Math.floor(Math.random() * a.length)] : null; };
 
 /* ================= réseau ================= */
 /* Test de latence « toucher → télé » : activé depuis F3 (touche T) ou avec ?test=latence. Un appui sur le téléphone
@@ -65,7 +79,7 @@ const hub = window.Net2Hub(salle, {
   onStatus: (st) => { $("#statut").textContent = (hub && hub.kind === "local" ? "Mode local (sans Supabase) · " : "") + (st === "SUBSCRIBED" ? "Salle " + salle + " prête" : "Connexion… " + st); },
   onJoin: (pid, nouvelle) => {
     const j = J.find((x) => x.pid === pid), chefAvant = chef();
-    if (!j) { hub.send(pid, { t: "moi", nouveau: true, phase: S.phase, pris: charsPris() }, true); if (testLat) hub.send(pid, { t: "test", on: true }, true); return; } // inconnu (écran rechargé ?) : la manette se réinscrit
+    if (!j) { hub.send(pid, { t: "moi", nouveau: true, phase: S.phase, pris: charsRefuses() }, true); if (testLat) hub.send(pid, { t: "test", on: true }, true); return; } // inconnu (écran rechargé ?) : la manette se réinscrit
     if (nouvelle) { j.lastQ = null; j.lastB = null; j.entree.dir = 0; } // les compteurs de la manette repartent de zéro
     j.connecte = true; envoyerMoi(j);
     if (testLat) hub.send(pid, { t: "test", on: true }, true);
@@ -103,7 +117,8 @@ function recevoir(pid, m) {
     const autre = m.char && J.find((x) => x.char === m.char && x.pid !== pid);
     if (autre) { // un fantôme (téléphone parti et non revenu, en salle d'attente) libère son personnage
       if (autre.type === "tel" && !autre.connecte && S.phase === "salle") J.splice(J.indexOf(autre), 1);
-      else { hub.send(pid, { t: "pris", char: m.char, pris: charsPris() }, true); return; }
+      else if (autre.type === "bot" && S.phase === "salle") { autre.char = null; const a = amiLibre(m.char); autre.char = a ? a.id : null; autre.nom = a ? a.nom : "Bot " + autre.numero; } // un robot rend son prénom au vrai
+      else { hub.send(pid, { t: "pris", char: m.char, pris: charsRefuses() }, true); return; }
     }
     if (!j) { j = { type: "tel", pid, cle: pid }; identite(j); J.push(j); }
     j.char = m.char || null; j.nom = (m.char ? AMI[m.char].nom : String(m.nom || "Invité").slice(0, 14)); j.connecte = true; j.lien = hub.direct(pid) ? "direct" : "relais";
@@ -115,12 +130,12 @@ function recevoir(pid, m) {
   if (m.t === "ou") { const i = S.part.indexOf(j); if (i >= 0) rendu.ouSuisJe(i, 1.2); return; }
   if (m.t === "equipe") { changerEquipe(j); return; }
   if (m.t === "reglage" && j === chef()) { regler(m.cle, m.v); return; }
-  if (m.t === "go" && j === chef()) { if (S.phase === "salle" || S.phase === "finManche") demarrerManche(); return; }
+  if (m.t === "go" && j === chef()) { suivant(); return; }
 }
 const dernierInconnu = {};
 function inconnu(pid) { // un téléphone que cet écran ne connaît pas (écran rechargé) : on le lui dit, au plus une fois par seconde
   const now = Date.now(); if (now - (dernierInconnu[pid] || 0) < 1000) return; dernierInconnu[pid] = now;
-  hub.send(pid, { t: "moi", nouveau: true, phase: S.phase, pris: charsPris() }, true);
+  hub.send(pid, { t: "moi", nouveau: true, phase: S.phase, pris: charsRefuses() }, true);
 }
 const chef = () => J.find((x) => x.type === "tel" && x.connecte);
 const nb = (v, d) => (typeof v === "number" && isFinite(v) ? v : d);
@@ -128,7 +143,7 @@ function moiDe(j) { // ce que la manette doit savoir ; lit l'état de façon dé
   const i = S.part.indexOf(j), p = S.etat && i >= 0 ? S.etat.joueurs[i] : null, c = p && p.crabe ? p.crabe : null;
   const pouv = {}; if (p && p.pouvoirs && typeof p.pouvoirs === "object") for (const k in p.pouvoirs) if (p.pouvoirs[k]) pouv[k] = p.pouvoirs[k];
   const vit = p ? nb(p.vitesse, null) : null;
-  return { t: "moi", numero: j.numero, couleur: j.couleur, forme: j.forme, nom: j.nom, char: j.char, phase: S.phase, enJeu: !!p, vivant: p ? p.vivant : null, chef: chef() === j, score: j.score, pris: charsPris(),
+  return { t: "moi", numero: j.numero, couleur: j.couleur, forme: j.forme, nom: j.nom, char: j.char, phase: S.phase, enJeu: !!p, vivant: p ? p.vivant : null, chef: chef() === j, score: j.score, pris: charsRefuses(), fin: S.podium ? ($("#podium").hidden ? 1 : 2) : 0,
     crabe: !!c, recharge: c ? Math.max(0, nb(c.recharge, 0)) : 0,
     portee: p ? nb(p.portee, null) : null, bombesMax: p ? nb(p.bombesMax, null) : null, vitesse: vit, vitesseNiv: vit != null ? Math.max(0, Math.round((vit - R.VITESSE_BASE) / R.VITESSE_BONUS)) : null, pouvoirs: pouv,
     mode: REG.mode, equipe: REG.mode === "equipes" ? R.EQUIPES[j.equipe].nom : null, reg: Object.assign({}, REG), retour: !!p && !p.vivant && REG.mode === "couronne", roi: !!(S.etat && S.etat.couronne && i >= 0 && S.etat.couronne.porteur === i), regne: p ? Math.floor(p.regne || 0) : 0 };
@@ -140,7 +155,7 @@ function envoyerMoi(j) {
   lastMoi[j.pid] = { sig: sigMoi(m), fin: m.recharge > 0 ? Date.now() + m.recharge * 1000 : 0 };
   hub.send(j.pid, m, true);
 }
-const sigMoi = (m) => JSON.stringify([m.numero, m.phase, m.enJeu, m.vivant, m.chef, m.score, m.crabe, m.recharge > 0, m.portee, m.bombesMax, m.vitesse, m.pouvoirs, m.pris, m.couleur, m.equipe, m.reg, m.retour, m.roi, m.roi ? m.regne : 0]);
+const sigMoi = (m) => JSON.stringify([m.numero, m.phase, m.enJeu, m.vivant, m.chef, m.score, m.crabe, m.recharge > 0, m.portee, m.bombesMax, m.vitesse, m.pouvoirs, m.pris, m.couleur, m.equipe, m.reg, m.retour, m.roi, m.roi ? m.regne : 0, m.fin]);
 function diffuserSalle() { J.forEach((j) => { if (j.type === "tel" && j.connecte) envoyerMoi(j); }); }
 const buzz = (j, motif) => { if (j && j.type === "tel" && j.connecte) hub.send(j.pid, { t: "buzz", p: motif }, false); };
 /* Les bonus, le mode crabe et la jauge de recharge changent pendant la manche sans événement dédié : on compare
@@ -177,7 +192,10 @@ const CLAV = [
 const tenues = [[], []];
 addEventListener("keydown", (e) => {
   if (e.code === "F3") { e.preventDefault(); $("#f3").hidden = !$("#f3").hidden; return; }
-  if (e.code === "Enter" && (S.phase === "salle" || S.phase === "finManche")) { demarrerManche(); return; }
+  if ((e.code === "Enter" || e.code === "NumpadEnter") && !e.repeat && (S.phase === "salle" || S.phase === "finManche")) {
+    if (S.phase === "salle" && document.activeElement.matches("button, select, a")) return; // un bouton atteint avec Tab garde son rôle
+    e.preventDefault(); suivant(); return;
+  }
   if (S.phase === "salle" && /^Arrow/.test(e.code) && !/SELECT|INPUT/.test(document.activeElement.tagName)) { // flèches : arène et mode
     const cle = e.code === "ArrowLeft" || e.code === "ArrowRight" ? "lieu" : "mode", l = CHOIX[cle], sens = e.code === "ArrowRight" || e.code === "ArrowDown" ? 1 : -1;
     e.preventDefault(); regler(cle, l[(l.indexOf(REG[cle]) + sens + l.length) % l.length]); return;
@@ -191,25 +209,31 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => CLAV.forEach((c, k) => { if (c.dirs[e.code]) tenues[k] = tenues[k].filter((d) => d !== c.dirs[e.code]); }));
 
+/* un bouton cliqué ne garde pas le clavier : sinon Entrée ou Espace le rejouerait en pleine manche (« + 1 bot »…) */
+addEventListener("click", (e) => { if (e.detail && e.target.closest && e.target.closest("button")) document.activeElement.blur(); });
+
 /* ================= salle d'attente ================= */
-function ajouter(type, extra) { const j = Object.assign({ type, cle: type + Math.random().toString(36).slice(2, 7), connecte: true }, extra); identite(j); J.push(j); majSalle(); return j; }
+function ajouter(type, extra) { const j = Object.assign({ type, cle: type + Math.random().toString(36).slice(2, 7), connecte: true }, extra); identite(j); J.push(j); majSalle(); diffuserSalle(); return j; }
 function majSalle() {
   if (S.phase !== "salle") { majHud(); return; }
+  const sig = JSON.stringify([REG.mode, REG.equipes, J.map((j) => [j.cle, j.char, j.nom, j.couleur, j.numero, j.equipe, j.connecte, j.lien])]);
+  if (sig === majSalle.sig) return; majSalle.sig = sig; // redessiner sans raison ferait perdre un clic en cours
   const L = $("#joueurs"); L.innerHTML = "";
   const enEquipes = REG.mode === "equipes"; L.classList.toggle("equipes", enEquipes); L.classList.toggle("serre", J.length > 14);
   if (enEquipes) R.EQUIPES.slice(0, REG.equipes).forEach((q, e) => L.append(el("div", { class: "camp", style: "--c:" + q.couleur }, el("h3", null, el("i", { class: "num forme-" + q.forme }), q.nom), el("div", { class: "membres" }, J.filter((j) => j.equipe === e).map((j) => carte(j, true))))));
   else J.forEach((j) => L.append(carte(j, true)));
-  $("#nb").textContent = J.length + " joueur" + (J.length > 1 ? "s" : "");
-  $("#go").disabled = J.length < 1;
+  const n = J.filter((j) => j.connecte).length, partis = J.length - n;
+  $("#nb").textContent = n + " joueur" + (n > 1 ? "s" : "") + (partis ? " · " + partis + (partis > 1 ? " partis" : " parti") : "");
+  $("#go").disabled = n < 1;
 }
 function carte(j, salleAttente) {
   if (j.char && rendu && rendu.precharger) rendu.precharger(j.char); // modèles 3D préchargés dès la salle d'attente
   const img = j.char ? el("img", { src: AMI[j.char].img }) : el("span", { class: "init" }, j.type === "bot" ? "🤖" : j.type === "clavier" ? "⌨️" : (j.nom || "?")[0]);
   const c = el("div", { class: "carte" + (j.connecte ? "" : " off"), style: "--c:" + j.couleur },
-    el("div", { class: "num forme-" + j.forme }, String(j.numero)), img, el("div", { class: "nom" }, j.nom || "…"),
+    el("div", { class: "num forme-" + j.forme }, String(j.numero)), img, el("div", { class: "nom" + ((j.nom || "").length > 8 ? " long" : "") }, j.nom || "…"),
     el("div", { class: "stats" }),
     j.type === "tel" ? el("div", { class: "lien" }, j.lien === "direct" ? "⚡" : "📶") : salleAttente && j.type === "bot" && j.char ? el("div", { class: "robot" }, "🤖") : null);
-  if (salleAttente && j.type !== "tel") c.append(el("button", { class: "x", onclick: () => { J.splice(J.indexOf(j), 1); majSalle(); } }, "✕"));
+  if (salleAttente && (j.type !== "tel" || !j.connecte)) c.append(el("button", { class: "x", title: "Retirer", onclick: () => { const k = J.indexOf(j); if (k >= 0) J.splice(k, 1); majSalle(); diffuserSalle(); } }, "✕"));
   if (salleAttente && REG.mode === "equipes") { c.classList.add("clic"); c.title = "Changer d'équipe"; c.addEventListener("click", (e) => { if (e.target.tagName !== "BUTTON") changerEquipe(j); }); }
   return c;
 }
@@ -229,11 +253,11 @@ function majReglages() {
 function construireSalle() {
   majQR(); document.addEventListener("villers-adresse", majQR); // l'ordinateur a changé de réseau
   $("#code").textContent = salle;
-  $("#plusBot").onclick = () => { const a = AMIS.filter((x) => !charsPris().includes(x.id)); const c = a.length ? a[Math.floor(Math.random() * a.length)] : null; ajouter("bot", { char: c ? c.id : null, nom: c ? c.nom : "Bot " + numeroSuivant, mem: null }); };
+  $("#plusBot").onclick = () => { if (S.phase !== "salle" || J.length >= R.MAX_JOUEURS) return; const c = amiLibre(); ajouter("bot", { char: c ? c.id : null, nom: c ? c.nom : "Bot " + numeroLibre(), mem: null }); };
   $("#plus5").onclick = () => { for (let k = 0; k < 5; k++) $("#plusBot").onclick(); };
   $("#niveau").onchange = (e) => { S.niveauBots = +e.target.value; };
   $("#clav").onclick = () => { const k = [0, 1].find((k) => !J.some((x) => x.type === "clavier" && x.k === k)); if (k == null) return; ajouter("clavier", { k, nom: "Clavier " + (k + 1) }); };
-  $("#go").onclick = () => demarrerManche();
+  $("#go").onclick = () => suivant();
   majReglages();
   majSalle();
 }
@@ -248,7 +272,8 @@ function demarrerManche() {
   }
   const part = J.filter((j) => j.connecte || j.type !== "tel").slice(0, R.MAX_JOUEURS);
   if (!part.length) return;
-  if (S.mancheDePartie === 0) { J.forEach((j) => { j.score = 0; j.tuesTotal = 0; }); S.victoires = [0, 0, 0, 0]; if (REG.mode === "equipes" && part.length > 1 && new Set(part.map((j) => j.equipe)).size < 2) part.forEach((j, i) => { j.equipe = i % REG.equipes; habiller(j); }); } // nouvelle partie
+  if (S.mancheDePartie === 0) { J.forEach((j) => { j.score = 0; j.tuesTotal = 0; }); S.victoires = [0, 0, 0, 0]; } // nouvelle partie
+  if (REG.mode === "equipes" && part.length > 1 && new Set(part.map((j) => j.equipe)).size < 2) part.forEach((j, i) => { j.equipe = i % REG.equipes; habiller(j); }); // toute une équipe est partie
   S.part = part; S.manche++; S.mancheDePartie++;
   if (REG.lieu !== "alea") S.lieu = REG.lieu; else { const l = LIEUX.filter((x) => x.id !== S.lieu); S.lieu = l[Math.floor(Math.random() * l.length)].id; }
   S.etat = creerPartie(part.map((j) => ({ id: j.cle, equipe: j.equipe })), (Date.now() & 0xffffff) + S.manche, { lieu: S.lieu, mode: REG.mode });
@@ -268,7 +293,7 @@ function demarrerManche() {
   try { sons.nouvelleManche(S.manche); } catch (e) { /* */ }
 }
 function retourSalle() {
-  S.phase = "salle"; S.etat = null; S.mancheDePartie = 0; S.podium = false; clearTimeout(S.minuteur);
+  S.phase = "salle"; S.etat = null; S.mancheDePartie = 0; S.podium = false; clearTimeout(S.minuteur); ecranDepuis = performance.now(); majSalle.sig = null;
   $("#carton").hidden = true; $("#hud").hidden = true; $("#fin").hidden = true; $("#podium").hidden = true; $("#salle").hidden = false;
   try { sons.musiqueSalle(); } catch (e) { /* */ } equilibrer(); majReglages(); majSalle(); diffuserSalle();
 }
@@ -277,7 +302,7 @@ function retourSalle() {
 function finManche(gagnant) {
   const s = S.etat, pts = pointsManche(s);
   s.joueurs.forEach((p, i) => { const j = S.part[i]; j.score += pts[i]; j.tuesTotal += p.tues; j.gain = pts[i]; });
-  S.phase = "finManche"; S.finT = 0;
+  S.phase = "finManche"; S.finT = 0; ecranDepuis = performance.now();
   S.podium = S.mancheDePartie >= R.MANCHES_PAR_PARTIE;
   const g = gagnant >= 0 ? S.part[gagnant] : null;
   // mise en page : vainqueur (et son gros plan 3D à gauche), podium du classement de la partie, puis tous les autres
@@ -293,7 +318,7 @@ function finManche(gagnant) {
   [1, 0, 2].forEach((r) => { const j = tri[r]; if (!j) return;
     po.append(el("div", { class: "fm m" + (r + 1), style: "--c:" + j.couleur }, el("div", { class: "pp" }, portraitDe(j), el("div", { class: "num forme-" + j.forme }, String(j.numero))),
       el("div", { class: "pn" }, j.nom), el("div", { class: "pts" }, j.score + " pts ", gain(j)), el("div", { class: "socle F" }, String(r + 1)))); });
-  const cl = $("#classement"); cl.innerHTML = ""; cl.classList.toggle("serre", tri.length > 15);
+  const cl = $("#classement"); cl.innerHTML = ""; cl.classList.toggle("serre", tri.length > 15); $("#fin").classList.toggle("plein", tri.length > 22);
   tri.slice(3).forEach((j, k) => cl.append(el("div", { class: "ligne", style: "--c:" + j.couleur }, el("b", null, (k + 4) + "."), portraitDe(j), el("span", null, j.nom), el("b", null, j.score + " pts"), gain(j))));
   setTimeout(() => { if (S.phase === "finManche") $("#fin").hidden = false; }, 1200);
   if (S.podium) S.minuteur = setTimeout(() => { if (S.phase === "finManche" && S.podium) afficherPodium(); }, 5000);
@@ -308,16 +333,17 @@ const scoresPartie = () => [...J].sort((a, b) => b.score - a.score || b.tuesTota
 
 /* podium final de la partie, puis retour automatique à la salle d'attente */
 function afficherPodium() {
-  const tri = scoresPartie();
-  $("#fin").hidden = true; $("#podium").hidden = false; const ce = REG.mode === "equipes" ? classementEquipesPartie() : null;
-  $("#podiumTitre").textContent = !ce ? (tri[0] ? tri[0].nom + " remporte la partie !" : "Fin de la partie !") : ce[1] && ce[0].v === ce[1].v && ce[0].p === ce[1].p ? "Égalité parfaite !" : ce[0].q.nom + " remportent la partie !";
+  const tri = scoresPartie(), premiers = tri.filter((j) => j.score === tri[0].score && j.tuesTotal === tri[0].tuesTotal);
+  ecranDepuis = performance.now();
+  $("#fin").hidden = true; $("#podium").hidden = false; $("#podium").classList.toggle("nombreux", tri.length > 9); const ce = REG.mode === "equipes" ? classementEquipesPartie() : null;
+  $("#podiumTitre").textContent = !ce ? (!tri[0] ? "Fin de la partie !" : premiers.length === 1 ? tri[0].nom + " remporte la partie !" : premiers.length === 2 ? premiers[0].nom + " et " + premiers[1].nom + " à égalité !" : "Égalité à " + premiers.length + " en tête !") : ce[1] && ce[0].v === ce[1].v && ce[0].p === ce[1].p ? "Égalité parfaite !" : ce[0].q.nom + " remportent la partie !";
   $("#podiumEquipes").innerHTML = ""; if (ce) $("#podiumEquipes").append(...pucesEquipes());
   const m = $("#podiumMarches"); m.innerHTML = "";
   tri.slice(0, 3).forEach((j, k) => m.append(el("div", { class: "marche marche" + (k + 1), style: "order:" + [2, 1, 3][k] },el("div", { class: "rang F" }, ["1er", "2e", "3e"][k]), carte(j), el("div", { class: "pts F" }, j.score + " pts"))));
-  const l = $("#podiumListe"); l.innerHTML = "";
-  tri.slice(3, 15).forEach((j, k) => l.append(el("div", { class: "ligne", style: "--c:" + j.couleur }, el("b", null, (k + 4) + "."), el("span", null, j.nom), el("b", null, j.score + " pts"))));
+  const l = $("#podiumListe"); l.innerHTML = ""; l.style.setProperty("--n", tri.length > 23 ? 4 : tri.length > 11 ? 3 : 2); l.classList.toggle("serre", tri.length > 23); // tout le monde est cité, même à 32
+  tri.slice(3).forEach((j, k) => l.append(el("div", { class: "ligne", style: "--c:" + j.couleur }, el("b", null, (k + 4) + "."), el("span", null, j.nom), el("b", null, j.score + " pts"))));
   S.minuteur = setTimeout(() => { if (S.podium) retourSalle(); }, R.DUREE_PODIUM * 1000);
-  SFX("cheer");
+  SFX("cheer"); diffuserSalle();
 }
 
 /* ================= interface en jeu ================= */
@@ -358,13 +384,10 @@ function majHud() {
   $("#chrono").classList.toggle("urgent", ch !== "" && ch <= 30);
 }
 /* bandeau d'information : les noms des joueurs deviennent des puces portrait + nom à leur couleur ("X a soufflé Y") */
-function bandeau(txt) {
-  let morceaux = [txt];
-  const joueurs = J.filter((j) => j.nom).sort((a, b) => b.nom.length - a.nom.length);
-  for (const j of joueurs) morceaux = morceaux.flatMap((m) => (typeof m !== "string" ? [m] : m.split(j.nom).flatMap((x, k, l) => (k < l.length - 1 ? [x, j] : [x]))));
-  const b = el("div", { class: "info" }, ...morceaux.filter((m) => m !== "").map((m) => (typeof m === "string" ? m :
+function bandeau(...morceaux) { // textes et joueurs, dans l'ordre
+  const b = el("div", { class: "info" }, ...morceaux.map((m) => (typeof m === "string" ? m :
     el("span", { class: "puce", style: "--c:" + m.couleur }, m.char ? el("img", { src: AMI[m.char].img }) : el("span", { class: "init" }, String(m.numero)), m.nom))));
-  $("#fil").prepend(b); setTimeout(() => b.remove(), 3800); while ($("#fil").children.length > 3) $("#fil").lastChild.remove();
+  $("#fil").prepend(b); setTimeout(() => b.remove(), 3800); while ($("#fil").children.length > 3) $("#fil").lastChild.remove(); return b;
 }
 const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function majF3() {
@@ -388,14 +411,14 @@ function traiter(evts) {
     if (e.type === "partez") diffuserSalle();
     else if (e.type === "pose") buzz(j(e.par), 15);
     else if (e.type === "bonus") buzz(j(e.qui), [20, 40, 20]);
-    else if (e.type === "bouclier") { buzz(j(e.qui), [60, 40, 60]); bandeau(`🛡️ ${j(e.qui).nom} est sauvé par son bouclier`); }
-    else if (e.type === "couronne") { buzz(j(e.qui), [40, 40, 80]); if (e.vole != null) buzz(j(e.vole), [120, 40, 60]); const h = performance.now(); if (h - (S.infoCour || 0) > 4000 && (S.infoCour = h)) bandeau(e.vole != null ? `👑 ${j(e.qui).nom} vole la couronne à ${j(e.vole).nom}` : `👑 ${j(e.qui).nom} prend la couronne`); majHud(); }
+    else if (e.type === "bouclier") { buzz(j(e.qui), [60, 40, 60]); bandeau("🛡️ ", j(e.qui), " est sauvé par son bouclier"); }
+    else if (e.type === "couronne") { buzz(j(e.qui), [40, 40, 80]); if (e.vole != null) buzz(j(e.vole), [120, 40, 60]); if (S.infoCour) S.infoCour.remove(); S.infoCour = bandeau("👑 ", j(e.qui), ...(e.vole != null ? [" vole la couronne à ", j(e.vole)] : [" prend la couronne"])); majHud(); }
     else if (e.type === "teleporte") buzz(j(e.qui), 25);
     else if (e.type === "retour") { buzz(j(e.qui), [30, 30, 30]); envoyerMoi(j(e.qui)); }
     else if (e.type === "mort") {
       buzz(j(e.qui), [80, 60, 200]);
       const v = j(e.qui), t = e.par >= 0 ? j(e.par) : null;
-      bandeau(t && t !== v ? `💥 ${t.nom} a soufflé ${v.nom}` : e.chute ? `🪨 ${v.nom} s'est fait écraser` : `💥 ${v.nom} s'est fait sauter`);
+      bandeau(...(t && t !== v ? ["💥 ", t, " a soufflé ", v] : e.chute ? ["🪨 ", v, " s'est fait écraser"] : ["💥 ", v, " s'est fait sauter"]));
       envoyerMoi(v);
     }
     else if (e.type === "fin") finManche(e.gagnant);

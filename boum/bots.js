@@ -11,6 +11,8 @@ import { sortiePorte } from "./mecaniques.js";
 
 const V4 = [[0, -1, 1], [0, 1, 2], [-1, 0, 3], [1, 0, 4]]; // dx, dy, direction
 const HORIZON_CHUTE = 5; // les bots anticipent les cases qui tombent dans moins de 5 s
+const PATIENCE = 2.5, OUBLI = 4; // secondes : au bout de PATIENCE sur la même case, un bot bouge ; il évite OUBLI s un endroit où poser est trop risqué
+const CONSTANCE = 3; // préférence pour le but déjà choisi
 const DANGER_PROCHE = R.MECHE + R.CRABE_VOL + R.CRABE_MECHE; // au-delà, une menace n'est pas encore urgente
 
 /* zone d'une explosion en croix depuis (x, y) */
@@ -83,8 +85,9 @@ function bfs(s, p, { D, C }, prudence, bloque = -1) {
   return { dist, T, prem, s0 };
 }
 
-/* creerBot(niveau, graine?) : avec une graine, le bot est reproductible (mesures et tests) */
-export function creerBot(niveau = 1, graine) { return { niveau, but: -1, attente: 0, cible: -1, alea: graine == null ? Math.random : rng(graine) }; }
+/* creerBot(niveau, graine?) : avec une graine, le bot est reproductible (mesures et tests).
+   but : case où il va ; ici, depuis : case occupée et instant d'arrivée ; refus : cases où il a renoncé à poser (jusqu'à quand il les évite) */
+export function creerBot(niveau = 1, graine) { return { niveau, but: -1, attente: 0, ici: -1, depuis: 0, refus: new Map(), alea: graine == null ? Math.random : rng(graine) }; }
 
 /* pied : une bombe voisine qui, poussée, s'arrêterait loin de nous (et, si cible, à portée d'un adversaire) */
 function coupDePied(s, p, s0, cible = true) {
@@ -112,6 +115,8 @@ export function penserBot(s, p, m) {
   const Z = dangers(s, null, p), D = Z.D, prudence = [0.1, 0.25, 0.35][m.niveau];
   let { dist, T, prem, s0 } = bfs(s, p, Z, prudence);
   const aller = (i) => (m.dirPrec = i === s0 ? 0 : prem[i]);
+  if (m.ici !== s0) { m.ici = s0; m.depuis = s.temps; }
+  const lasse = s.temps - m.depuis > PATIENCE; // trop longtemps sur place : il ose davantage, ou va voir ailleurs
   const adversaires = s.joueurs.filter((j) => j !== p && j.vivant && !allies(s, p, j));
   const roi = s.couronne ? s.couronne.porteur : -1, regne = roi === p.i;
 
@@ -147,7 +152,7 @@ export function penserBot(s, p, m) {
     const hyp = { x: s0 % s.W, y: Math.floor(s0 / s.W), portee: p.portee, meche: R.MECHE, par: p.i };
     // prudence : un voisin peut poser une bombe au même moment et couper la fuite ; on ne pose que s'il reste un abri même dans ce cas
     const finale = s.ms && adversaires.length <= 3; // au centre, il faut bien se lancer
-    const mefiance = !finale && alea() < [0, 0.85, 1][m.niveau] ? adversaires.filter((j) => Math.abs(j.x - p.x) + Math.abs(j.y - p.y) < 6) : [];
+    const mefiance = !finale && !lasse && alea() < [0, 0.85, 1][m.niveau] ? adversaires.filter((j) => Math.abs(j.x - p.x) + Math.abs(j.y - p.y) < 6) : [];
     const abri = (Z2, bloques) => {
       const r = bfs(s, p, Z2, prudence + 0.2, bloques);
       for (let i = 0; i < r.dist.length; i++) if (r.dist[i] > 0 && Z2.D[i] === Infinity && r.T[i] < R.MECHE - 0.5) return true;
@@ -155,27 +160,29 @@ export function penserBot(s, p, m) {
     };
     const Z2 = dangers(s, [hyp], p);
     if (abri(Z2) && mefiance.every((j) => { const x = Math.floor(j.x), y = Math.floor(j.y); return abri(dangers(s, [hyp, { x, y, portee: j.portee, meche: R.MECHE, par: p.i }], p), y * s.W + x); })) { m.but = -1; m.dirPrec = 0; return { dir: 0, bombes: 1, immediat: true }; }
+    m.refus.set(s0, s.temps + OUBLI); // rien de sûr ici : inutile d'y rester pour les blocs
   }
   // 4. bonus visible proche (ou dragée qui tombe), sinon une case à côté d'un bloc ou d'un joueur, sinon au hasard ;
   //    pendant la mort subite, on se rapproche du centre ; mode couronne : vers la couronne, ou loin des autres si on la porte
   const cx = (s.W - 1) / 2, cy = (s.H - 1) / 2, dragees = s.dragees && s.dragees.length ? new Set(s.dragees.map((d) => d.y * s.W + d.x)) : null;
   let best = -1, bestS = -Infinity;
   for (let i = 0; i < dist.length; i++) {
-    if (dist[i] < 0 || D[i] < Infinity) continue;
+    if (dist[i] < 0 || D[i] < Infinity || lasse && i === s0) continue;
     const x = i % s.W, y = Math.floor(i / s.W);
     let sc = -T[i] * 3.5;
     if (s.bonus[i] >= 0) sc += 12;
     else if (dragees && dragees.has(i)) sc += 11;
-    else if (!regne && V4.some(([dx, dy]) => s.cases[i + dy * s.W + dx] === BLOC)) sc += 4;
+    else if (!regne && !(m.refus.get(i) > s.temps) && V4.some(([dx, dy]) => s.cases[i + dy * s.W + dx] === BLOC)) sc += 4;
     if (estTapis(s.sol[i])) sc -= 2;
     if (s.bombes.length && dist[i] < 6) sc -= piege[sorties(i)] * 4;
     if (regne) { let d = 99; for (const j of adversaires) d = Math.min(d, Math.abs(j.x - x) + Math.abs(j.y - y)); sc += Math.min(6, d) * 2; }
     else if (m.niveau > 0) for (const j of adversaires) if (Math.abs(Math.floor(j.x) - x) + Math.abs(Math.floor(j.y) - y) <= 1) sc += j.i === roi ? (Math.floor(j.x) === x && Math.floor(j.y) === y ? 22 : 14) : 3;
     if (s.couronne && roi < 0 && s.couronne.x === x && s.couronne.y === y) sc += 25;
     if (s.ms) sc -= 1.5 * Math.max(Math.abs(x - cx), Math.abs(y - cy));
-    sc += alea() * 2;
+    sc += alea() * 2 + (i === m.but ? CONSTANCE : 0); // il garde son but : sinon il tremblerait entre deux endroits qui se valent
     if (sc > bestS) { bestS = sc; best = i; }
   }
+  m.but = best === s0 ? -1 : best;
   if (best < 0 || best === s0) return { dir: (m.dirPrec = 0), bombes: 0 };
   return { dir: aller(best), bombes: 0 };
 }

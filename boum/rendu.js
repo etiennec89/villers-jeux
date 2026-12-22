@@ -188,6 +188,9 @@ export function creerRendu(canvas) {
 
   let monde = null, decor = null, lieu = null, sigBlocs = 0, infos = [], P = [], W = 1, H = 1, t = 0, tManche = 0, voileA = 0;
   let centre = new THREE.Vector3(), camBase = new THREE.Vector3(), camPos = new THREE.Vector3(), camCible = new THREE.Vector3(), flashJ = new Map();
+  let relances = 0, seuilLent = 24; const DEF = renderer.getPixelRatio();
+  // durée normale d'une image sur cet écran (télé à 50 ou 30 Hz) : la qualité ne baisse que si on la dépasse nettement
+  (function mesurerCadence() { const d = []; let a = 0; const f = (n) => { if (a) d.push(n - a); a = n; if (d.length < 90) requestAnimationFrame(f); else { d.sort((x, y) => x - y); seuilLent = Math.max(24, Math.min(50, d[30] * 1.3)); } }; setTimeout(() => requestAnimationFrame(f), 1200); })();
   let niveau = 0, declasse = 0, lentT = 0, dureeImage = 16, dernierAppel = 0, finT = 0, gagnant = -1;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color(), e3 = new THREE.Euler();
   const BLANC = new THREE.Color("#ffffff"), NOIR_BOMBE = new THREE.Color("#23233a"), BRULE = new THREE.Color("#4a3a2a");
@@ -272,6 +275,8 @@ export function creerRendu(canvas) {
     // un premier tour pour créer les couleurs d'instance
     for (const o of [I.bombe, I.bande, I.anneau, I.onde, I.crabe, ...decor.blocs, decor.chutes]) { o.setColorAt(0, BLANC); }
     // joueurs
+    // un ralentissement passager ne doit pas priver toute la soirée des personnages 3D : on retente un cran au-dessus, trois fois
+    if (declasse > 0 && relances < 3) { relances++; declasse--; if (DEF >= 1) renderer.setPixelRatio(1); }
     niveau = LOD_FORCE ?? Math.max(niveauPour(s.joueurs.length), declasse);
     P = s.joueurs.map((p, i) => creerPerso(i, infos[i] || { couleur: "#fff", numero: i + 1, forme: "rond", nom: "?" }, p));
     cadrer();
@@ -352,10 +357,10 @@ export function creerRendu(canvas) {
     } else { camera.layers.enableAll(); renderer.render(scene, camera); }
   }
 
-  function autoNiveau(dt, s) { // déclassement automatique si l'image dépasse 20 ms en moyenne
+  function autoNiveau(dt, s) { // déclassement automatique si l'image dépasse seuilLent (24 ms, davantage sur un écran à 30 Hz) en moyenne
     if (LOD_FORCE != null || !AUTO || tManche < 4 || document.hidden) { lentT = 0; return; }
     const def = renderer.getPixelRatio();
-    if (dureeImage > 20 && (niveau < 2 || def > 0.75)) lentT += dt; else lentT = Math.max(0, lentT - dt);
+    if (dureeImage > seuilLent && (niveau < 2 || def > 0.75)) lentT += dt; else lentT = Math.max(0, lentT - dt);
     if (lentT > 2.5 && (def > 1 || niveau === 2)) { lentT = 0; renderer.setPixelRatio(def > 1 ? 1 : 0.75); cadrer(); } // d'abord la définition, puis le détail
     else if (lentT > 2.5) { lentT = 0; niveau++; declasse = niveau; P.forEach((Pj) => appliquerNiveau(Pj, niveau)); console.info("Villers Boum : niveau de détail abaissé à", niveau, "(image ≈ " + dureeImage.toFixed(1) + " ms)"); }
   }
@@ -470,7 +475,7 @@ export function creerRendu(canvas) {
     const decompte = s.phase === "decompte";
     s.joueurs.forEach((p, i) => {
       const Pj = P[i]; if (!Pj) return;
-      const a = prec[i] || [p.x, p.y], x = a[0] + (p.x - a[0]) * alpha, z = a[1] + (p.y - a[1]) * alpha;
+      const av = prec[i], a = av && Math.abs(av[0] - p.x) + Math.abs(av[1] - p.y) < 1.5 ? av : [p.x, p.y], x = a[0] + (p.x - a[0]) * alpha, z = a[1] + (p.y - a[1]) * alpha;
       // vitesse et orientation tirées du mouvement affiché
       if (Pj.px == null) { Pj.px = x; Pj.pz = z; }
       const dx = x - Pj.px, dz = z - Pj.pz, vit = dt > 0 ? Math.hypot(dx, dz) / dt : 0; Pj.px = x; Pj.pz = z;
@@ -510,8 +515,9 @@ export function creerRendu(canvas) {
       Pj.tete.visible = p.vivant && !!Pj.rig && !(Pj.mort && Pj.mort.t > 0.5) && !(gagne && finT > 0.6); // gros plan final : rien devant le visage
       Pj.tete.position.set(0, hTete, 0); Pj.tete.scale.setScalar(0.82);
       Pj.nom.visible = p.vivant && vivants <= 8 && !(gagne && finT > 0.6);
-      Pj.nom.position.y = (Pj.rig ? hTete + 0.56 : 1.95) + (roi === i ? 0.62 : 0);
-      if (roi === i && p.vivant) lieu.couronne(x, (Pj.rig ? hTete : 1.28) + 0.42, z, false, t);
+      if (Pj.rig) { Pj.nom.center.set(0.5, 0.5); Pj.nom.position.y = hTete + 0.56 + (roi === i ? 1.1 : 0); }
+      else { Pj.nom.center.set(0.5, roi === i ? -4.4 : -3.1); Pj.nom.position.y = 0; } // carte à plat : le nom se place au-dessus d'elle, à l'écran
+      if (roi === i && p.vivant) lieu.couronne(x, Pj.rig ? hTete + 0.42 : 2.5, z, false, t);
       if (p.vivant && p.pouvoirs.bouclier) abrites.push([x, z]);
       // anneau au sol, pulsant pendant « c'est moi »
       if (p.vivant) {
