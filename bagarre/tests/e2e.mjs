@@ -1,0 +1,48 @@
+// Bout en bout : une télé et quatre téléphones (vrais Chrome, serveur local, jamais Supabase), de la salle d'attente au podium. ~1 minute.
+//   GPU=1 node bagarre/tests/e2e.mjs [port] [dossier des captures]
+// Un téléphone recharge sa page en plein match ; un autre a 150 ms de retard ajoutés sur chaque envoi : aucun appui ne doit se perdre.
+import { spawn } from "node:child_process"; import { join } from "node:path"; import { mkdirSync } from "node:fs"; import { fileURLToPath } from "node:url";
+import { page, wait, fermerTout } from "../../boum/outils/chrome.mjs";
+const port = process.argv[2] || "8932", dir = process.argv[3], racine = fileURLToPath(new URL("../../", import.meta.url)), base = "http://localhost:" + port + "/bagarre/"; if (dir) mkdirSync(dir, { recursive: true });
+const srv = spawn(process.execPath, [join(racine, "serveur/serveur.mjs"), port, "--silencieux"], { stdio: "ignore" }); await wait(900);
+let nb = 0, rates = 0; const t0 = Date.now(), verif = (nom, ok, d = "") => { nb++; if (!ok) rates++; console.log((ok ? "  ok    " : "  ÉCHEC ") + nom + (d !== "" ? " : " + d : "") + "  [" + Math.round((Date.now() - t0) / 1000) + " s]"); return ok; };
+const attendre = async (p, x, ms = 9000) => { const fin = Date.now() + ms; while (Date.now() < fin) { if (await p.ev(`(()=>{try{return !!(${x})}catch(e){return false}})()`)) return true; await wait(80); } return false; };
+const shot = async (p, f) => { if (dir) await p.shot(f); }, taille = (p, w, h, mobile, dsf = 1) => p.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: dsf, mobile });
+const centre = (p, css) => p.ev(`(()=>{const e=document.querySelector(${JSON.stringify(css)});if(!e)return null;e.scrollIntoView({block:"center"});const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
+const clic = async (p, css) => { const c = await centre(p, css); if (!c) throw new Error(p.nom + " : introuvable " + css); await p.toucher("touchStart", [c]); await p.toucher("touchEnd", []); await wait(70); };
+const V = "VILLERS_SALLE", E = "BAGARRE.G.E", vue = (t) => `document.querySelector(".v-app .zone").dataset.ecran === "vue:${t}"`;
+try {
+  const amis = ["lucie", "pierre", "julie", "noa"], tv = await page(base + "?salle=BAGA&partie=t24", { nom: "TV", dir }); await taille(tv, 1920, 1080, false);
+  verif("la télé affiche la salle", await attendre(tv, `document.querySelector("#v-code").textContent === "BAGA"`));
+  const T = []; for (let i = 0; i < 4; i++) { const t = await page(base + "manette.html?r=BAGA&j=" + (i + 1), { mobile: true, nom: "TEL" + (i + 1), dir }); await taille(t, 390, 844, true, 2); T.push(t); }
+  for (let i = 0; i < 4; i++) { await attendre(T[i], `document.querySelector("[data-ami=${amis[i]}]")`); await clic(T[i], `[data-ami=${amis[i]}]`); await attendre(tv, `${V}.joueurs.length === ${i + 1}`); }
+  verif("quatre joueurs dans la salle", (await tv.ev(`${V}.joueurs.map(j=>j.char).join()`)) === amis.join()); verif("transport local", (await tv.ev(`${V}.hub.kind`)) === "serveur"); await tv.ev(`VILLERS_MARIAGE.definir({})`); await shot(tv, "tele-salle.png"); // jamais de date ni de prénoms privés dans une capture
+
+  await attendre(T[0], `!document.querySelector("#v-lancer").disabled`); await clic(T[0], "#v-lancer");
+  verif("préparation sur les quatre téléphones", (await Promise.all(T.map((t) => attendre(t, vue("prepa"))))).every(Boolean)); await shot(T[1], "tel-prepa.png");
+  const st = ["rapide", "lanceur", "defenseur", "farceur"]; for (let i = 0; i < 4; i++) await clic(T[i], `[data-style=${st[i]}]`); for (const i of [0, 1, 2]) await clic(T[i], `[data-scene=${i < 2 ? "toits" : "digue"}]`);
+  verif("les styles choisis arrivent", await attendre(tv, `BAGARRE.G.joueurs.map(j=>j.d.style).join() === "${st}"`)); await wait(900); await shot(tv, "tele-prepa.png");
+  for (const t of T) await clic(t, "#m-pret");
+  verif("tous prêts : le match part sans attendre la fin du minuteur", await attendre(tv, `${E}`, 4000)); verif("la scène la plus votée est jouée", (await tv.ev(`${E}.scene`)) === "toits");
+  verif("manette sur les quatre téléphones", (await Promise.all(T.map((t) => attendre(t, vue("bagarre"))))).every(Boolean)); await Promise.all(T.map((t) => taille(t, 844, 390, true, 2))); await wait(250);
+  await T[3].ev(`(()=>{const L=VILLERS_MANETTE.link,s=L.send;L.send=(m,f)=>{m={...m};setTimeout(()=>s(m,f),150)}})()`); // 150 ms de plus à l'aller
+
+  verif("le combat commence", await attendre(tv, `${E}.phase === "combat"`, 6000));
+  const x0 = await tv.ev(`${E}.F[0].x`); await T[0].toucher("touchStart", [{ x: 180, y: 240, id: 1 }]); await T[0].toucher("touchMove", [{ x: 255, y: 240, id: 1 }]); verif("le stick fait courir", await attendre(tv, `Math.abs(${E}.F[0].x - ${x0}) > 0.5 || ${E}.F[0].etat !== "libre"`, 2000)); verif("à fond sans forcer", await attendre(tv, `BAGARRE.G.joueurs[0].d.e.x === 1`, 1500)); await shot(T[0], "tel-manette.png"); await T[0].toucher("touchEnd", []); verif("stick relâché", await attendre(tv, `BAGARRE.G.joueurs[0].d.e.x === 0`, 1500));
+  const bt = {}; for (const k of ["t", "s", "p"]) bt[k] = await centre(T[1], ".m-btn." + k);
+  await tv.ev(`window.__v = {}; (()=>{const r=BAGARRE.rendu,f=r.evenements;r.evenements=(E)=>{E.evts.forEach(e=>{if(e.i===1||e.i===3)__v[e.t+e.i]=(__v[e.t+e.i]||0)+1});f(E)}})()`);
+  const pousse = async (t, k) => { await t.toucher("touchStart", [bt[k]]); await wait(35); await t.toucher("touchEnd", []); await wait(75); };
+  const rafale = async (t, i) => { const a = await tv.ev(`BAGARRE.G.joueurs[${i}].d.recus || 0`); for (let n = 0; n < 6; n++) for (const k of ["s", "t", "p"]) await pousse(t, k); await wait(500); return (await tv.ev(`BAGARRE.G.joueurs[${i}].d.recus`)) - a; };
+  const [r1, r3] = await Promise.all([rafale(T[1], 1), rafale(T[3], 3)]); verif("18 appuis rapides, 18 reçus", r1 === 18, r1); verif("idem avec 150 ms de retard", r3 === 18, r3); verif("sauter et taper agissent", await tv.ev(`["saut1","saut3"].some(k=>__v[k]) && ["elan1","elan3"].some(k=>__v[k])`), JSON.stringify(await tv.ev(`__v`)));
+  await T[1].toucher("touchStart", [{ ...bt.s, id: 3 }]); const av = await tv.ev(`BAGARRE.G.joueurs[1].d.recus`); await T[1].toucher("touchMove", [{ ...bt.t, id: 3 }]); verif("glisser de Sauter à Taper enchaîne", await attendre(tv, `BAGARRE.G.joueurs[1].d.recus === ${av} + 1`, 1500)); await T[1].toucher("touchEnd", []);
+
+  await shot(tv, "tele-match.png"); await T[2].send("Page.reload"); await wait(300); verif("téléphone rechargé : il retrouve sa manette tout seul", await attendre(T[2], `window.VILLERS_MANETTE && ${vue("bagarre")}`, 9000));
+  verif("même joueur, même style, robot parti", await attendre(tv, `${V}.joueurs.length === 4 && ${V}.joueurs[2].char === "julie" && ${V}.joueurs[2].connecte && ${E}.F[2].style === "defenseur"`, 5000)); const a2 = await tv.ev(`BAGARRE.G.joueurs[2].d.recus || 0`); await wait(300); await pousse(T[2], "s"); verif("ses boutons marchent de nouveau", await attendre(tv, `BAGARRE.G.joueurs[2].d.recus > ${a2}`, 2000));
+  verif("sa jauge aussi", await attendre(T[2], `document.querySelector(".m-etat").innerText.includes("point")`, 2000));
+
+  verif("le match se termine et le podium arrive", await attendre(tv, `${V}.phase === "resultats"`, 50000)); await wait(2600); await shot(tv, "tele-podium.png");
+  verif("chaque téléphone montre son rang", (await Promise.all(T.map((t) => attendre(t, `document.querySelector(".v-app .rang")`, 4000)))).every(Boolean)); await taille(T[0], 390, 844, true, 2); await wait(200); await shot(T[0], "tel-resultat.png");
+  await clic(T[0], "#v-rejouer"); verif("rejouer : chacun garde son style", await attendre(tv, `BAGARRE.G.prep && BAGARRE.G.joueurs.map(j=>j.d.style).join() === "${st}"`, 5000));
+  const err = [tv, ...T].flatMap((p) => p.erreurs); verif("aucune erreur JavaScript", err.length === 0, err[0] || "");
+} catch (e) { rates++; console.log("ARRÊT", e.stack); }
+console.log(nb - rates + "/" + nb + " vérifications, " + Math.round((Date.now() - t0) / 1000) + " s"); fermerTout(); srv.kill(); process.exit(rates ? 1 : 0);

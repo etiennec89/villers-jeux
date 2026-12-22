@@ -1,0 +1,25 @@
+/* La Bagarre des Cabines — le téléphone : préparation (style, scène) et manette à trois boutons. */
+.m-styles { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; width:100%; max-width:560px; }
+.m-style { display:grid; gap:2px; justify-items:center; align-content:center; min-height:82px; padding:6px 6px 8px; border:3px solid #14304f2e; border-radius:16px; background:#fffdf6; color:#14304f; font:800 15px/1.2 var(--police); text-align:center; }
+.m-style b { font:400 21px/1 var(--police-titre); padding-top:4px; } .m-style .ti { display:flex; align-items:center; gap:5px; } .m-style .ic { font-size:22px; line-height:1; } .m-style small { font-size:15px; line-height:1.2; font-weight:800; color:#1b5a80; }
+.m-style.oui { border-color:#14304f; background:#ffc933; box-shadow:0 4px 0 #14304f; } .m-style.oui small { color:#14304f; } .m-style:disabled:not(.oui) { opacity:.45; }
+.m-scenes { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; width:100%; max-width:560px; }
+.m-scene { min-height:48px; padding:4px 12px; border:3px solid #14304f2e; border-radius:99px; background:#fffdf6; color:#14304f; font:900 16px/1.1 var(--police); } .m-scene.oui { background:#1b6a97; border-color:#14304f; color:#fff; } .m-scene i { font-style:normal; margin-left:6px; background:#14304f; color:#fff; border-radius:99px; padding:1px 8px; }
+.m-equipe { font-weight:900; font-size:18px; color:#fff; border-radius:99px; padding:6px 18px; }
+@media (orientation:landscape) { .m-styles { grid-template-columns:repeat(3, minmax(0, 1fr)); max-width:760px; } .m-style { min-height:84px; } .m-scenes { max-width:760px; } }
+
+/* ---------- manette ---------- */
+.m-pad { position:absolute; inset:0; touch-action:none; overflow:hidden; user-select:none; -webkit-user-select:none; color:var(--encre-c); background:radial-gradient(circle at 24% 62%, #fff4 0, #0000 42%), linear-gradient(#0000 50%, #0003), var(--c); }
+.m-pad .g, .m-pad .d { position:absolute; top:0; bottom:0; touch-action:none; } .m-pad .g { left:0; width:46%; } .m-pad .d { right:0; width:54%; background:#0000001f; }
+.m-pad .repere { position:absolute; left:calc(50% + var(--sg) / 2); top:60%; width:140px; height:140px; margin:-70px; border-radius:50%; border:4px dashed currentColor; opacity:.6; display:grid; place-items:center; font-weight:900; font-size:17px; pointer-events:none; }
+.m-pad .base, .m-pad .bout { position:absolute; border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; } .m-pad .base { background:#0003; border:4px solid #fffc; } .m-pad .bout { width:66px; height:66px; background:repeating-conic-gradient(#cf2f3b 0 45deg, #fff 0 90deg); box-shadow:0 4px 12px #0006, inset 0 0 0 5px #fff; }
+.m-btn { position:absolute; border-radius:50%; display:grid; place-items:center; align-content:center; gap:3px; text-align:center; pointer-events:none; color:#fff; font:400 22px/1 var(--police-titre); padding-top:.2em; box-shadow:0 6px 0 #0005, inset 0 0 0 5px #fff; transition:transform .04s; width:var(--t); height:var(--t); }
+.m-btn small { font:800 14px/1.1 var(--police); max-width:66px; } .m-btn.on { transform:translateY(5px) scale(.95); box-shadow:0 1px 0 #0005, inset 0 0 0 6px #ffc933; }
+.m-btn.t { --t:min(41vh, 164px); right:calc(18vw + 14px + var(--sd)); top:calc(50% - var(--t) * .12); background:#cf2f3b; font-size:28px; }
+.m-btn.s { --t:min(37vh, 148px); right:calc(14px + var(--sd)); bottom:calc(24px + var(--sb)); background:#1b6a97; font-size:24px; }
+.m-btn.p { --t:min(29vh, 116px); right:calc(20px + var(--sd)); top:calc(58px + var(--sh)); background:#125232; font-size:18px; } .m-btn.p.objet { background:#a8540f; animation:m-objet .5s 4 alternate; } @keyframes m-objet { to { transform:scale(1.09); } }
+.m-etat { position:absolute; left:50%; top:calc(8px + var(--sh)); transform:translateX(-50%); display:flex; align-items:center; gap:10px; background:#0b1c30d9; color:#fff; border-radius:99px; padding:7px 16px; font:900 18px/1 var(--police); pointer-events:none; z-index:4; white-space:nowrap; }
+.m-etat .gt { display:flex; gap:3px; } .m-etat .gt i { width:11px; height:11px; border-radius:0 50% 50% 50%; transform:rotate(45deg) scale(.95); background:#fff4; } .m-etat .gt i.on { background:#5cc9f5; } .m-etat .gt[data-n="9"] i.on, .m-etat .gt[data-n="10"] i.on { background:#ff6fa8; }
+.m-info { position:absolute; left:23%; bottom:calc(10px + var(--sb)); transform:translateX(-50%); max-width:42%; background:#0b1c30d9; color:#fff; border-radius:12px; padding:7px 14px; font:900 16px/1.25 var(--police); text-align:center; pointer-events:none; }
+.v-app.stick .bandeau { z-index:3; } .v-app.stick:has(.m-pad) .bandeau .qui { visibility:hidden; }
+@media (orientation:portrait) { .m-pad .g { width:100%; height:52%; bottom:auto; } .m-pad .d { width:100%; top:52%; } .m-btn.t { --t:min(38vw, 160px); top:auto; bottom:calc(16vh + var(--sb)); right:calc(34vw + var(--sd)); } .m-btn.s { --t:min(34vw, 140px); } .m-btn.p { --t:min(28vw, 112px); top:54%; } .m-info { left:50%; max-width:88%; } .m-etat { top:calc(64px + var(--sh)); } }

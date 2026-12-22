@@ -1,0 +1,69 @@
+/* La Bagarre des Cabines — écran de la télé. Tailles en var(--u) (1u = 19,2 px en 1080p) ; jamais moins de 1,25u pour un texte à lire. */
+#bagarre { position:fixed; inset:0; overflow:hidden; background:#4fb0dd; }
+#vue3d { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#noms, #ath { position:absolute; inset:0; pointer-events:none; }
+
+/* ---------- prénoms au-dessus des têtes, bulles pour ceux qui sortent de l'image ---------- */
+.b-nom { position:absolute; left:0; top:0; will-change:transform; }
+.b-nom > span { position:absolute; transform:translate(-50%,-100%); white-space:nowrap; font-weight:900; font-size:calc(var(--u) * 1.3); line-height:1; padding:.24em .6em .2em; border-radius:99px; color:var(--ec); background:var(--c); box-shadow:0 0 0 calc(var(--u) * .12) #fffdf6, 0 calc(var(--u) * .2) calc(var(--u) * .4) #0b1c3055; }
+.b-nom > span::after { content:""; position:absolute; left:50%; top:100%; margin-left:calc(var(--u) * -.4); border:calc(var(--u) * .4) solid #0000; border-top-color:#fffdf6; border-bottom:0; }
+.b-nom .bulle { display:none; position:absolute; transform:translate(-50%,-50%); --p:calc(var(--u) * 5); }
+.b-nom.loin > span { display:none; } .b-nom.loin .bulle { display:block; }
+.b-nom .bulle::after { content:""; position:absolute; left:50%; top:50%; width:calc(var(--u) * 1.7); height:calc(var(--u) * 1.7); margin:calc(var(--u) * -.85); background:var(--c); border-radius:0 20% 0 0; transform:rotate(var(--a)) translate(calc(var(--u) * 2.05), calc(var(--u) * -2.05)); z-index:-1; box-shadow:0 0 0 calc(var(--u) * .16) #fffdf6; }
+.b-nom[hidden] { display:none; }
+
+/* ---------- cartes des joueurs, en bas ---------- */
+.b-cartes { position:absolute; left:calc(var(--u) * 1.2); right:calc(var(--u) * 1.2); bottom:calc(var(--u) * .9); display:flex; justify-content:center; gap:calc(var(--u) * .7); }
+.b-carte { position:relative; flex:1 1 0; min-width:0; max-width:calc(var(--u) * 17.5); height:calc(var(--u) * 6.3); display:grid; grid-template-columns:auto minmax(0, 1fr); column-gap:calc(var(--u) * .5); align-items:center; padding:calc(var(--u) * .4) calc(var(--u) * .7) calc(var(--u) * .4) calc(var(--u) * .45); border-radius:calc(var(--u) * 1.1); background:#fffdf6f2; border-top:calc(var(--u) * .5) solid var(--c); box-shadow:0 calc(var(--u) * .25) 0 #14304f33; transition:opacity .3s; }
+.b-carte .v-portrait { --p:calc(var(--u) * 4.7); }
+.b-carte .corps { min-width:0; display:grid; gap:calc(var(--u) * .32); }
+.b-carte .l1 { display:flex; align-items:center; gap:calc(var(--u) * .35); min-width:0; }
+.b-carte .nom { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:900; font-size:calc(var(--u) * 1.4); line-height:1.15; }
+.b-carte .score { font-family:var(--police-titre); font-size:calc(var(--u) * 2.1); line-height:.8; padding-top:.14em; font-variant-numeric:tabular-nums; }
+.b-carte .vies { display:flex; gap:calc(var(--u) * .16); }
+.b-carte .vies i { width:calc(var(--u) * 1.15); height:calc(var(--u) * 1.15); border-radius:50%; background:repeating-conic-gradient(var(--rouge) 0 45deg, #fff 0 90deg); -webkit-mask:radial-gradient(closest-side, #0000 38%, #000 42%); mask:radial-gradient(closest-side, #0000 38%, #000 42%); }
+.b-carte .vies i.perdue { background:#14304f33; }
+/* la jauge : dix gouttes qui se remplissent ; la dernière couleur vire au rose pour alerter */
+.b-gouttes { display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:calc(var(--u) * .1); }
+.b-gouttes i { display:block; aspect-ratio:1; border-radius:0 50% 50% 50%; transform:rotate(45deg) scale(.8); background:#14304f22; transition:background .12s; }
+.b-gouttes i.on { background:#2a9fd8; } .b-gouttes[data-n="7"] i.on, .b-gouttes[data-n="8"] i.on { background:#7a5bd0; } .b-gouttes[data-n="9"] i.on, .b-gouttes[data-n="10"] i.on { background:#e0337a; }
+.b-carte .etat { display:flex; justify-content:space-between; align-items:center; gap:calc(var(--u) * .6); font-weight:800; font-size:calc(var(--u) * 1.25); line-height:1; white-space:nowrap; } .b-carte .etat span { min-width:0; overflow:hidden; text-overflow:ellipsis; padding-bottom:.1em; }
+.b-carte.touche { animation:b-touche .22s; } .b-carte.eponge { box-shadow:0 0 0 calc(var(--u) * .3) #e0337a, 0 calc(var(--u) * .25) 0 #14304f33; }
+.b-carte.sorti { opacity:.72; } .b-carte.robot .nom::after { content:" 🤖"; font-size:.8em; }
+.b-cartes.huit .b-carte { grid-template-columns:auto minmax(0, 1fr); padding-right:calc(var(--u) * .45); } .b-cartes.huit .b-carte .v-portrait { --p:calc(var(--u) * 3.5); } .b-cartes.huit .b-carte .etat .st { display:none; } .b-cartes.huit .vies i { width:calc(var(--u) * .95); height:calc(var(--u) * .95); }
+.b-cartes.huit .b-carte.robot .nom::after { content:none; } .b-cartes.huit .score { position:absolute; right:calc(var(--u) * .6); bottom:calc(var(--u) * .75); font-size:calc(var(--u) * 1.8); } .b-cartes.huit .nom { font-size:calc(var(--u) * 1.3); } .b-cartes.huit .vies { position:absolute; right:calc(var(--u) * .5); bottom:calc(var(--u) * .7); align-items:center; } .b-cartes.huit .vies b { font:400 calc(var(--u) * 1.8)/.8 var(--police-titre); padding-top:.14em; }
+.b-cartes:has(> :nth-child(5)) .etat .st { display:none; }
+@keyframes b-touche { 0% { transform:translateY(0); } 30% { transform:translateY(calc(var(--u) * -.6)) rotate(-1.4deg); } 65% { transform:rotate(1.2deg); } }
+
+/* ---------- haut de l'écran ---------- */
+.b-haut { position:absolute; left:50%; top:calc(var(--u) * 1.1); transform:translateX(-50%); display:flex; align-items:center; gap:calc(var(--u) * 1); }
+.b-temps { font-family:var(--police-titre); font-size:calc(var(--u) * 3.3); line-height:1; min-width:calc(var(--u) * 9); text-align:center; padding:.26em .5em .1em; color:var(--encre); background:var(--blanc); border-radius:99px; box-shadow:0 0 0 calc(var(--u) * .3) var(--rouge), 0 calc(var(--u) * .5) calc(var(--u) * 1) #0b1c3055; font-variant-numeric:tabular-nums; }
+.b-temps.presse { color:#fff; background:var(--rouge); box-shadow:0 0 0 calc(var(--u) * .3) var(--blanc), 0 calc(var(--u) * .5) calc(var(--u) * 1) #0b1c3055; }
+.b-equipe { display:flex; align-items:center; gap:.5em; font-weight:900; font-size:calc(var(--u) * 1.6); color:#fff; background:var(--c); border-radius:99px; padding:.4em .9em; box-shadow:0 0 0 calc(var(--u) * .2) #fffdf6; } .b-equipe b { font-family:var(--police-titre); font-weight:400; font-size:1.5em; line-height:.8; padding-top:.14em; }
+.b-journal { position:absolute; right:calc(var(--u) * 1.4); top:calc(var(--u) * 1.4); display:grid; gap:calc(var(--u) * .5); justify-items:end; }
+.b-fait { display:flex; align-items:center; gap:calc(var(--u) * .5); font-weight:900; font-size:calc(var(--u) * 1.3); color:#fff; background:#0f2740d9; border-radius:99px; padding:calc(var(--u) * .25) calc(var(--u) * 1) calc(var(--u) * .25) calc(var(--u) * .3); animation:v-entree .25s; } .b-fait .v-portrait { --p:calc(var(--u) * 2.6); }
+
+/* ---------- annonces ---------- */
+.b-gros { position:absolute; left:0; right:0; top:27%; text-align:center; font-family:var(--police-titre); font-size:calc(var(--u) * 11); line-height:1; color:var(--jaune); -webkit-text-stroke:calc(var(--u) * 1.3) var(--encre); paint-order:stroke fill; animation:b-gros .32s cubic-bezier(.2,1.6,.4,1); }
+.b-gros.petit { font-size:calc(var(--u) * 6.4); -webkit-text-stroke-width:calc(var(--u) * .9); } .b-gros.part { color:var(--blanc); animation:b-part .8s forwards; }
+.b-gros small { display:block; font-size:calc(var(--u) * 2.6); -webkit-text-stroke-width:calc(var(--u) * .55); color:var(--blanc); margin-top:.4em; }
+@keyframes b-gros { from { transform:scale(1.9); opacity:0; } }
+@keyframes b-part { 0% { transform:scale(1.7); opacity:0; } 22% { transform:scale(1); opacity:1; } 65% { transform:scale(1.02); opacity:1; } 100% { transform:scale(1.25); opacity:0; } }
+.b-alerte { position:absolute; left:50%; top:calc(var(--u) * 7.2); transform:translateX(-50%); display:flex; align-items:center; gap:.6em; white-space:nowrap; font-weight:900; font-size:calc(var(--u) * 2.1); line-height:1; color:var(--encre); background:var(--jaune); border-radius:99px; padding:.5em 1.1em; box-shadow:0 0 0 calc(var(--u) * .25) var(--encre); animation:b-alerte .5s 3 alternate; }
+@keyframes b-alerte { from { transform:translateX(-50%) scale(.94); } to { transform:translateX(-50%) scale(1.03); } }
+
+/* ---------- préparation : styles et vote de la scène ---------- */
+.b-prep { position:absolute; inset:0; }
+.b-prep .tete { position:absolute; left:calc(var(--u) * 2.4); right:calc(var(--u) * 11); top:calc(var(--u) * 1.6); }
+.b-prep h1 { font-size:calc(var(--u) * 4); color:var(--blanc); -webkit-text-stroke:calc(var(--u) * .6) var(--encre); paint-order:stroke fill; }
+.b-prep .tete p { margin:calc(var(--u) * .5) 0 0; display:inline-block; font-weight:900; font-size:calc(var(--u) * 1.5); line-height:1.3; color:#fff; background:#0f2740d9; border-radius:calc(var(--u) * .9); padding:.35em .8em; }
+.b-scenes { position:absolute; left:calc(var(--u) * 2.4); top:calc(var(--u) * 11.6); width:calc(var(--u) * 21); display:grid; gap:calc(var(--u) * .5); }
+.b-scene { display:flex; align-items:center; gap:calc(var(--u) * .5); min-height:calc(var(--u) * 3.6); font-weight:900; font-size:calc(var(--u) * 1.4); line-height:1.1; color:var(--encre); background:#fffdf6e6; border-radius:calc(var(--u) * .9); padding:calc(var(--u) * .4) calc(var(--u) * .8); }
+.b-scene.oui { background:var(--jaune); box-shadow:0 0 0 calc(var(--u) * .25) var(--encre); } .b-scene span:first-child { flex:1; } .b-scene .v-portrait { --p:calc(var(--u) * 2.4); margin-left:calc(var(--u) * -.8); }
+.b-choix { position:absolute; left:calc(var(--u) * 1.2); right:calc(var(--u) * 1.2); bottom:calc(var(--u) * 1); display:flex; justify-content:center; gap:calc(var(--u) * .7); }
+.b-style { position:relative; flex:1 1 0; min-width:0; max-width:calc(var(--u) * 17.5); display:grid; gap:calc(var(--u) * .3); justify-items:center; align-content:start; text-align:center; background:#fffdf6f2; border-top:calc(var(--u) * .5) solid var(--c); border-radius:calc(var(--u) * 1.1); padding:calc(var(--u) * .7) calc(var(--u) * .5) calc(var(--u) * .8); }
+.b-style .v-portrait { --p:calc(var(--u) * 3.4); } .b-style .qui { display:flex; align-items:center; justify-content:center; gap:calc(var(--u) * .5); max-width:100%; font-weight:900; font-size:calc(var(--u) * 1.4); } .b-style .qui span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.b-style b { font-family:var(--police-titre); font-weight:400; font-size:calc(var(--u) * 1.9); line-height:1; color:var(--rouge); padding-top:.15em; } .b-style p { margin:0; font-weight:800; font-size:calc(var(--u) * 1.25); line-height:1.15; min-height:2.3em; }
+.b-style.pret { background:#e2f6e6f5; } .b-style .ok { position:absolute; right:calc(var(--u) * .5); top:calc(var(--u) * -1.4); font-weight:900; font-size:calc(var(--u) * 1.25); color:#fff; background:var(--vert); border-radius:99px; padding:.3em .8em .25em; box-shadow:0 0 0 calc(var(--u) * .15) #fffdf6; }
+.b-choix.huit .b-style p { display:none; } .b-choix.huit .b-style .qui { flex-direction:column; gap:calc(var(--u) * .2); } .b-choix.huit .b-style b { font-size:calc(var(--u) * 1.55); }
+@media (prefers-reduced-motion:reduce) { .b-gros, .b-alerte, .b-carte.touche { animation-duration:.01s; } }
