@@ -1,0 +1,21 @@
+/* Les jeux du menu : la télé (index.html) et la télécommande du téléphone (manette.html) lisent cette liste.
+   Ajouter un jeu : une ligne ici, une image accueil/vignettes/<id>.webp (480 × 270), et le jeu dans PAGES / ECRANS de commun/salon.js.
+     pret   : false tant que le jeu ne se joue pas du début à la fin (index.html?tout=1 montre quand même la tuile)
+     lieu   : id d'un lieu de la ville (LIEUX de villers/plan.js), que la caméra va voir quand la tuile est choisie
+     vue    : [angle en degrés, distance, hauteur] de la caméra autour de ce lieu (0 = vu du sud, 90 = vu de l'est) */
+window.VILLERS_JEUX = [
+  { id: "kart", nom: "Villers Kart", accroche: "Douze circuits, des dérapages et des coups bas entre amis.", joueurs: "1 à 4 joueurs + robots", duree: "3 min la course", famille: "Vitesse", couleur: "#ffc933", lieu: "garage", vue: [-126, 30, 8], pret: true },
+  { id: "boum", nom: "Villers Boum !", accroche: "Pose, cours, planque-toi. Le dernier debout a gagné.", joueurs: "2 à 32 joueurs + robots", duree: "2 min la manche", famille: "Réflexes", couleur: "#ff7b54", lieu: "chateaux", vue: [20, 26, 10], pret: true },
+  { id: "bagarre", nom: "La Bagarre des Cabines", accroche: "Frite, ballon et seau d'eau : trempe-les, puis pousse-les à la mer !", joueurs: "2 à 8 joueurs + robots", duree: "3 min le match", famille: "Réflexes", couleur: "#59b3c6", lieu: "ponton", vue: [35, 22, 8], pret: true },
+  { id: "quiz", nom: "Le Grand Quiz de la Digue", accroche: "Huit épreuves, un goéland et des buzzers. Seul ou en équipe.", joueurs: "2 à 24 joueurs", duree: "8 à 22 min", famille: "Méninges", couleur: "#8fcf7a", lieu: "mairie", vue: [-46, 30, 9], pret: true },
+  { id: "probable", nom: "Le Plus probable", accroche: "Qui est le plus susceptible de… ? Vote, on compte les galets.", joueurs: "3 à 20 joueurs", duree: "15 min", famille: "Fous rires", couleur: "#f2a0b5", lieu: "cafe", vue: [84, 26, 8], pret: true },
+  { id: "atelier", nom: "L'Atelier de Villers", accroche: "Un mot, tout le monde dessine, puis on note les chefs-d'œuvre.", joueurs: "2 à 20 joueurs", duree: "15 min", famille: "Fous rires", couleur: "#ff9ec0", lieu: "atelier", vue: [4, 26, 8], pret: true },
+  { id: "villers", nom: "Balade à Villers", accroche: "Toute la ville en 3D : la digue, l'église, les falaises, et un trésor à trouver.", joueurs: "1 à 12 joueurs", duree: "à ton rythme", famille: "Évasion", couleur: "#a9dcee", lieu: "meridien", vue: [30, 40, 14], pret: false },
+  { id: "musique", nom: "Musique !", accroche: "Trois notes, un buzzer : qui reconnaît le morceau en premier ?", joueurs: "2 à 24 joueurs", duree: "15 min", famille: "Méninges", couleur: "#c9a2f0", lieu: "kiosque", vue: [112, 26, 9], pret: true },
+  { id: "imposteur", nom: "L'Imposteur", accroche: "Tout le monde a le même mot, sauf un. Démasque-le.", joueurs: "3 à 16 joueurs", duree: "10 min", famille: "Bluff", couleur: "#d98b8b", lieu: "casino", vue: [34, 36, 12], pret: true },
+  { id: "menteurs", nom: "Les Menteurs", accroche: "Invente une réponse fausse et fais-la gober aux autres.", joueurs: "3 à 16 joueurs", duree: "15 min", famille: "Bluff", couleur: "#e8c07a", lieu: "librairie", vue: [26, 26, 8], pret: false },
+  { id: "petanque", nom: "Pétanque sur la digue", accroche: "Vise au doigt, lance d'un geste. Attention au cochonnet !", joueurs: "2 à 12 joueurs + robots", duree: "10 min", famille: "Adresse", couleur: "#d9bd85", lieu: "boulodrome", vue: [25, 20, 8], pret: false },
+  { id: "creperie", nom: "Coup de feu à la crêperie", accroche: "Tous en cuisine : ça commande, ça brûle, ça crie. Ensemble !", joueurs: "1 à 8 joueurs", duree: "4 min le service", famille: "Ensemble", couleur: "#ffb26b", lieu: "creperie", vue: [84, 26, 8], pret: false },
+  { id: "plage", nom: "Les Jeux de la plage", accroche: "Marée, sacs, coquillages : une olympiade les pieds dans le sable.", joueurs: "1 à 20 joueurs + robots", duree: "10 min", famille: "Réflexes", couleur: "#ffe08a", lieu: "volley", vue: [30, 26, 10], pret: false },
+  { id: "maries", nom: "Le Jeu des mariés", accroche: "Qui connaît le mieux le couple vedette ? Tendresse et dossiers.", joueurs: "3 à 30 joueurs", duree: "15 min", famille: "Fous rires", couleur: "#fffdf6", lieu: "eglise", vue: [-80, 34, 12], pret: false }
+];

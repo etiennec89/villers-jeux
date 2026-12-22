@@ -1,9 +1,9 @@
 /* Les amis de Villers : une seule liste pour tous les nouveaux jeux (télé et téléphone).
    Même ordre que kart/jeu.js, boum/amis.js et l'atelier ; mêmes couleurs que les karts.
-   Le chemin des portraits est calculé depuis ce fichier : il marche quel que soit le dossier du jeu.
+   Le portrait suit le choix « nouveaux ou anciens visages » (commun/avatars/choix.js), relu à chaque affichage.
    On n'envoie jamais ce chemin sur le réseau (la télé peut être en « localhost » et le téléphone en « 192.168… ») :
    on envoie l'identifiant (char), et chaque appareil retrouve l'image ici. */
-const portraits = new URL("../kart/persos/", import.meta.url).href;
+import { portrait2D } from "./avatars/choix.js";
 
 export const AMIS = [
   ["astrid", "Astrid", "#ff5d8f"], ["etienne", "Etienne", "#3a86ff"], ["judith", "Judith", "#9b5de5"], ["arnaud", "Arnaud", "#1d3557"],
@@ -15,7 +15,7 @@ export const AMIS = [
   ["jerome", "Jérôme", "#2d6a4f"], ["noa", "Noa", "#3d3d3d"], ["pierre", "Pierre", "#7aa6d8"], ["nanny", "Nanny", "#2e7d4f"],
   ["tatankoko", "Tata Nkoko", "#8fa6c9"], ["cesar", "César", "#e3b21f"], ["theo", "Théo", "#3a5a8c"], ["antoine", "Antoine", "#1f4d2e"],
   ["clement", "Clément", "#d4a45e"], ["christelle", "Christelle", "#ec8fb8"], ["calvin", "Calvin", "#b6e000"]
-].map(([id, nom, couleur]) => ({ id, nom, couleur, img: portraits + id + ".webp" }));
+].map(([id, nom, couleur]) => ({ id, nom, couleur, get img() { return portrait2D(id); } }));
 
 export const AMI = Object.fromEntries(AMIS.map((a) => [a.id, a]));
 

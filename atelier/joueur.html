@@ -88,6 +88,7 @@ html { overflow:hidden; } body { position:fixed; inset:0; overflow:auto; }
 <script src="../commun/net2.js"></script>
 <script src="../commun/salon.js" data-manette="atelier"></script>
 <script src="mots.js"></script>
+<script type="module">import { portrait2D } from "../commun/avatars/choix.js"; window.VILLERS_PORTRAIT = portrait2D; document.querySelectorAll("img[data-ami]").forEach((i) => { i.src = portrait2D(i.dataset.ami); });</script>
 <script>
 "use strict";
 const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"],["melissa","Mélissa"],["julie","Julie"],["jerome","Jérôme"],["noa","Noa"],["pierre","Pierre"],["nanny","Nanny"],["tatankoko","Tata Nkoko"],["cesar","César"],["theo","Théo"],["antoine","Antoine"],["clement","Clément"],["christelle","Christelle"]];
@@ -165,11 +166,11 @@ function render() {
     }
     app.append(h("h1", { style: "text-align:center" }, "Qui es-tu ?"),
       h("div", { class: "grid" }, PEOPLE.map(([id, n]) => { const tk = st.taken.includes(id);
-        return h("button", { class: "pc" + (tk ? " tk" : ""), onclick: () => { if (tk) return toast("Déjà pris !"); vib(15); link.send({ t: "id", char: id }, true); } }, h("img", { src: "persos/" + id + ".webp" }), n); }),
+        return h("button", { class: "pc" + (tk ? " tk" : ""), onclick: () => { if (tk) return toast("Déjà pris !"); vib(15); link.send({ t: "id", char: id }, true); } }, imgAmi(id), n); }),
         h("button", { class: "pc", onclick: () => { S.guest = true; render(); } }, h("span", { class: "em" }, "🙋"), "Invité(e)")));
     return;
   }
-  const me = st.me, myAv = () => me.char ? h("img", { src: "persos/" + me.char + ".webp" }) : h("span", { class: "em" }, me.em || "🙂");
+  const me = st.me, myAv = () => me.char ? imgAmi(me.char) : h("span", { class: "em" }, me.em || "🙂");
   if (sn === "lobby") {
     app.append(h("div", { class: "center" }, h("div", { class: "av" }, myAv()), h("h1", null, me.name), h("p", { class: "H", style: "font-size:22px" }, "Tu es dans la salle d'attente 🎨", h("br"), st.canNext ? "Tout le monde est là ?" : "La partie va bientôt commencer."),
       st.canNext ? h("button", { class: "btn go", onclick: () => { vib(30); link.send({ t: "next" }, true); } }, "Démarrer la partie ✏️") : null,
@@ -178,7 +179,7 @@ function render() {
   if (sn === "chooseWait") {
     const c = st.chooser;
     app.append(h("div", { class: "center" }, h("h1", null, "Manche " + st.round + " / " + st.rounds),
-      c && c.ready ? h("div", null, h("div", { class: "av" }, c.char ? h("img", { src: "persos/" + c.char + ".webp" }) : h("span", { class: "em" }, c.em)), h("p", { class: "H", style: "font-size:24px" }, c.name + " choisit le mot à dessiner…"))
+      c && c.ready ? h("div", null, h("div", { class: "av" }, c.char ? imgAmi(c.char) : h("span", { class: "em" }, c.em)), h("p", { class: "H", style: "font-size:24px" }, c.name + " choisit le mot à dessiner…"))
         : h("p", { class: "H", style: "font-size:26px" }, "🎡 Tirage au sort… regarde l'écran !"),
       h("p", null, "Prépare tes crayons ✏️"))); return;
   }

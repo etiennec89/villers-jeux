@@ -9,6 +9,11 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 ## En cours (branche `contributions`, pas encore sur `main`)
 
 ### Nouveau
+- **Nouveau menu** : la ville en 3D derrière les jeux, et la caméra file vers le lieu de chaque jeu. *(Aurel, 22/12)*
+- **Le téléphone sert de télécommande au menu** : on y choisit un jeu et on le lance sur la télé. *(Aurel, 22/12)*
+- **Choix des visages** : bouton « Personnages » du menu, pour tout le monde ou ami par ami ; portraits, avatars en 3D et téléphones suivent. *(Aurel, 22/12)*
+- **Musique !** : blind test avec YouTube (lecteur officiel, visible dans la régie), vos fichiers, le fredonnage ou 24 airs classiques ; 2 à 24 joueurs. *(Aurel, 22/12)*
+- **L'Imposteur** : un mot secret, un ou plusieurs intrus, débat et vote ; plus de 200 paires de mots ; 3 à 16 joueurs. *(Aurel, 22/12)*
 - **Le Plus probable** : 150 questions, votes secrets ou montrés, paris, duels, titres ; 3 à 20 joueurs. *(Aurel, 22/12/2026)*
 - **Le Grand Quiz de la Digue** : huit épreuves, 420 questions, buzzers justes même avec du retard réseau ; 2 à 24 joueurs. *(Aurel, 22/12)*
 - **La Bagarre des Cabines** : jeu de plateformes sur la digue, 6 styles, 5 scènes ; 2 à 8 joueurs et robots. *(Aurel, 22/12)*

@@ -18,6 +18,7 @@ import * as THREE from "../kart/vendor/three.module.min.js";
 import { mergeGeometries } from "../kart/vendor/BufferGeometryUtils.js";
 import { loadPilot, preloadPilot, hasPilot } from "../kart/pilots.js";
 import { Visage, vivre } from "../commun/avatars/avatar.js";
+import { portrait2D } from "../commun/avatars/choix.js";
 
 // pilots.js charge « pilotes/<id>.glb », chemin relatif à la page du kart : on le redirige depuis boum/
 THREE.DefaultLoadingManager.setURLModifier((u) => (/^pilotes\//.test(u) ? "../kart/" + u : u));
@@ -28,7 +29,7 @@ export const aUnModele = (id) => !!id && hasPilot(id);
 const IMG = new Map();
 export function texPortrait(id) {
   if (!id) return Promise.resolve(null);
-  if (!IMG.has(id)) IMG.set(id, new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = "../kart/persos/" + id + ".webp"; }));
+  if (!IMG.has(id)) IMG.set(id, new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = portrait2D(id); }));
   return IMG.get(id);
 }
 

@@ -5,6 +5,7 @@ export const PAR_DEFAUT = "nouveaux";              // "nouveaux" ou "anciens"
 export const PAR_AMI = { /* lucie: "anciens" */ };  // exceptions, ami par ami
 //
 // Sans toucher au code : le bouton « Personnages » du menu d'accueil règle la même chose, pour ce navigateur seulement.
+// La télé envoie son choix aux téléphones (commun/salon.js) : ils montrent les mêmes visages qu'elle.
 // Pour un essai rapide : ?anciens=1 (ou ?anciens=0) dans l'adresse d'un jeu l'emporte sur tout.
 const CLE = "villers_visages", VALIDES = ["nouveaux", "anciens"], bon = (v) => (VALIDES.includes(v) ? v : null);
 
@@ -21,6 +22,9 @@ export function style(id, adresse = typeof location === "undefined" ? "" : locat
   const q = new URLSearchParams(adresse); if (q.has("anciens")) return q.get("anciens") === "0" ? "nouveaux" : "anciens";
   const c = lire(); return c.amis[id] || c.tous || bon(PAR_AMI[id]) || bon(PAR_DEFAUT) || "nouveaux";
 }
+/** Portrait 2D assorti : nouvel avatar, ou portrait d'origine d'Etienne (Calvin, le robot, n'a que celui-là). */
+const NOUVEAUX = new URL("portraits/", import.meta.url).href, ANCIENS = new URL("../../kart/persos/", import.meta.url).href;
+export const portrait2D = (id, adresse) => (id !== "calvin" && style(id, adresse) === "nouveaux" ? NOUVEAUX : ANCIENS) + id + ".webp";
 /** Même style pour tous ; efface les exceptions. */
 export function choisirTous(s) { if (bon(s)) garder({ tous: s, amis: {} }); }
 export function choisirAmi(id, s) { if (!bon(s)) return; const c = lire(); c.amis[id] = s; garder(c); }

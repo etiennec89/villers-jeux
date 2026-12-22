@@ -58,15 +58,25 @@
     return c;
   }
 
+  // visages choisis sur la télé (commun/avatars/choix.js) : le téléphone montre les mêmes. Vient du réseau : tout est revérifié.
+  const CLE_VISAGES = "villers_visages", STYLES = ["nouveaux", "anciens"];
+  function visages() { try { return JSON.parse(localStorage.getItem(CLE_VISAGES)) || null; } catch (e) { return null; } }
+  function garderVisages(v) {
+    const amis = {}; for (const [id, s] of Object.entries((v && v.amis) || {}).slice(0, 80)) if (/^[a-z]{2,20}$/.test(id) && STYLES.includes(s)) amis[id] = s;
+    const tous = v && STYLES.includes(v.tous) ? v.tous : null;
+    try { if (tous || Object.keys(amis).length) localStorage.setItem(CLE_VISAGES, JSON.stringify({ tous, amis })); else localStorage.removeItem(CLE_VISAGES); } catch (e) { /* navigation privée */ }
+  }
+
   // ---- écran (télé) : annonce le jeu affiché ----
-  function ecran(jeu) {
+  // etat() facultatif : ce que le téléphone doit savoir du menu (jeu choisi, liste), joint à chaque annonce
+  function ecran(jeu, etat) {
     const c = code(), id = Math.random().toString(36).slice(2, 8);
-    const annonce = () => ch.send({ t: "jeu", jeu, ecran: id });
-    const ch = canal(c, (m) => { if (m && m.t === "ou") annonce(); }, annonce, "ecran");
+    const annonce = () => { let e = {}; try { e = etat ? etat() : {}; } catch (x) { /* menu pas encore prêt */ } ch.send({ ...e, t: "jeu", jeu, ecran: id, visages: visages() }); };
+    const ch = canal(c, (m) => { if (m && m.t === "ou") annonce(); if (m && m.t === "tel") document.dispatchEvent(new CustomEvent("villers-telecommande", { detail: { geste: m.geste, jeu: m.jeu } })); }, annonce, "ecran");
     setInterval(annonce, 4000);
     const urlManette = () => urlPublique(PAGES.menu + "?r=" + c);
     if (serveur()) window.VillersReseau.surAdresses(() => document.dispatchEvent(new CustomEvent("villers-adresse", { detail: { urlManette: urlManette() } })));
-    return { code: c, get urlManette() { return urlManette(); } };
+    return { code: c, annoncer: annonce, get urlManette() { return urlManette(); } };
   }
 
   function aller(jeu) { if (!(jeu in ECRANS)) return false; location.href = racine + ECRANS[jeu]; return true; }
@@ -77,14 +87,15 @@
     let parti = false;
     const signal = (detail) => document.dispatchEvent(new CustomEvent("villers-salon", { detail })); // pour la page « salon » du téléphone
     const ch = canal(c, (m) => {
-      if (m && m.t === "jeu") signal({ etat: "jeu", jeu: m.jeu });
+      if (m && m.t === "jeu" && "visages" in m) garderVisages(m.visages);
+      if (m && m.t === "jeu") signal({ etat: "jeu", jeu: m.jeu, choix: m.choix, jeux: m.jeux });
       if (!m || m.t !== "jeu" || parti || m.jeu === jeu || !(m.jeu in PAGES)) return;
       parti = true; // la télé a changé de jeu : on ouvre la bonne manette, avec le même code
       location.href = racine + PAGES[m.jeu] + "?r=" + c;
     }, () => { signal({ etat: "pret" }); ch.send({ t: "ou" }); });
     // retour de veille : on redemande où en est la télé
     document.addEventListener("visibilitychange", () => { if (!document.hidden) ch.send({ t: "ou" }); });
-    return { code: c };
+    return { code: c, telecommande: (geste, choix) => ch.send({ t: "tel", geste, jeu: choix }) }; // menu : « choisir » ou « lancer » un jeu
   }
 
   window.VillersSalon = { code, ecran, manette, aller, urlPublique, PAGES, ECRANS };

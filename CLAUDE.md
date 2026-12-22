@@ -29,6 +29,9 @@ Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **À cha
 | `bagarre/` | **La Bagarre des Cabines** : plateformes sur la digue, 2 à 8 joueurs |
 | `quiz/` | **Le Grand Quiz de la Digue** : 8 épreuves, 420 questions |
 | `probable/` | **Le Plus probable** : votes, paris, duels |
+| `musique/` | **Musique !** : blind test (YouTube officiel, fichiers, fredonne, airs classiques) ; `regie.html` = fenêtre de l'hôte |
+| `imposteur/` | **L'Imposteur** : mot secret, débat, vote ; 3 à 16 joueurs |
+| `accueil/` | Le menu : `jeux.js` = la seule liste des jeux (mettre `pret: true` pour en montrer un), essai : `node accueil/essai.mjs` |
 | `villers/` | **Villers en 3D** : la ville (`monde.js`), sert de décor aux autres |
 | `serveur/` | Serveur local pour jouer sans Internet (`Lancer Villers Jeux.bat`) |
 | `commun/` | `net2.js` (réseau v2 : canal rapide « d » + canal fiable « c », préfixes `villerskart-` / `atelier-`), `menu.js` (bouton Menu des jeux) |

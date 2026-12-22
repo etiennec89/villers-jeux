@@ -2,6 +2,7 @@
 //   GPU=1 node outils/avatars/planche.mjs planche <dossier> "ids=…&vues=0,-35&cadre=corps" [nom]    → <nom>.png
 //   GPU=1 node outils/avatars/planche.mjs toutes <dossier>        → planche-1.png à planche-3.png (portrait, face, trois quarts)
 //   GPU=1 node outils/avatars/planche.mjs portraits               → commun/avatars/portraits/<id>.webp
+//   GPU=1 node outils/avatars/planche.mjs portraits-anciens       → commun/avatars/portraits-anciens/<id>.webp (anciens modèles, pour les comparer dans le menu)
 import { ouvrir } from "../tests-kart/outil.mjs"; import { writeFileSync } from "node:fs"; import { join } from "node:path"; import { fileURLToPath } from "node:url";
 const [mode = "toutes", dir = ".", params = "", nom = "planche"] = process.argv.slice(2), nav = await ouvrir();
 const ids = "alix amance anais anatole antoine arnaud astrid aurelien benoit cesar christelle clement cyprien dorian etienne guillaume guillaumep ihab jerome judith julie luc lucie malcolm melissa nanny noa pierre ranto simon tatankoko theo theophane vinciane".split(" ");
@@ -11,6 +12,6 @@ try {
   const photo = async (par, f) => { await p.aller("outils/avatars/planche.html?" + par); await p.attendre(() => window.pret === true, undefined, 60000); const t = await p.ev(() => { const r = document.getElementById("p").getBoundingClientRect(); return [r.width, r.height]; }); await p.taille(t[0], t[1]); const r = await p.send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(dir, f), Buffer.from(r.result.data, "base64")); console.log(f, JSON.stringify(await p.ev(() => window.tri)), JSON.stringify(await p.ev(() => window.erreurs))); };
   if (mode === "planche") await photo(params, nom + ".png");
   if (mode === "toutes") for (let i = 0; i < 3; i++) await photo("ids=" + ids.slice(i * 12, i * 12 + 12) + (params ? "&" + params : ""), `${nom}-${i + 1}.png`);
-  if (mode === "portraits") { await p.aller("outils/avatars/planche.html?ids=alix"); await p.attendre(() => window.pret === true); const d = fileURLToPath(new URL("../../commun/avatars/portraits/", import.meta.url)); for (const id of ids) { const u = await p.ev((i) => window.portrait(i), id); writeFileSync(join(d, id + ".webp"), Buffer.from(u.split(",")[1], "base64")); } console.log("portraits", ids.length); }
+  if (mode.startsWith("portraits")) { const vieux = mode === "portraits-anciens"; await p.aller("outils/avatars/planche.html?ids=alix&anciens=" + (vieux ? 1 : 0)); await p.attendre(() => window.pret === true); const d = fileURLToPath(new URL(`../../commun/avatars/${mode}/`, import.meta.url)); for (const id of ids) { const u = await p.ev((i) => window.portrait(i), id); writeFileSync(join(d, id + ".webp"), Buffer.from(u.split(",")[1], "base64")); } console.log("portraits", ids.length); }
 } finally { await nav.fermer(); }
 process.exit(0);

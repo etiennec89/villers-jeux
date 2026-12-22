@@ -132,6 +132,7 @@ button:focus-visible { outline:4px solid var(--blu); outline-offset:3px; }
 <script src="../commun/salon.js"></script>
 <script src="../commun/qr.js"></script>
 <script src="../commun/menu.js" data-jeu="atelier"></script>
+<script type="module">import { portrait2D } from "../commun/avatars/choix.js"; window.VILLERS_PORTRAIT = portrait2D; document.querySelectorAll("img[data-ami]").forEach((i) => { i.src = portrait2D(i.dataset.ami); });</script>
 <script>
 "use strict";
 const PEOPLE = [["astrid","Astrid"],["etienne","Etienne"],["judith","Judith"],["arnaud","Arnaud"],["vinciane","Vinciane"],["luc","Luc"],["amance","Amance"],["anais","Anaïs"],["anatole","Anatole"],["aurelien","Aurélien"],["lucie","Lucie"],["cyprien","Cyprien"],["guillaume","Guillaume"],["ihab","Ihab"],["benoit","Benoît"],["simon","Simon"],["theophane","Théophane"],["alix","Alix"],["ranto","Ranto"],["dorian","Dorian"],["guillaumep","Guillaume P."],["malcolm","Malcolm"],["melissa","Mélissa"],["julie","Julie"],["jerome","Jérôme"],["noa","Noa"],["pierre","Pierre"],["nanny","Nanny"],["tatankoko","Tata Nkoko"],["cesar","César"],["theo","Théo"],["antoine","Antoine"],["clement","Clément"],["christelle","Christelle"]];
@@ -178,7 +179,8 @@ function join(pid) {
 const named = () => G.order.map((id) => G.P[id]).filter((p) => p && p.ident);
 const active = () => named().filter((p) => !p.gone);
 const takenChars = () => named().map((p) => p.char).filter(Boolean);
-function avatar(p, cls) { return p.char ? h("img", { src: "persos/" + p.char + ".webp", class: cls || "" }) : h("span", { class: "em" }, p.em || "🙂"); }
+const imgAmi = (id, cls) => h("img", { src: window.VILLERS_PORTRAIT ? window.VILLERS_PORTRAIT(id) : "persos/" + id + ".webp", "data-ami": id, class: cls || "" }); // nouveaux ou anciens visages
+function avatar(p, cls) { return p.char ? imgAmi(p.char, cls) : h("span", { class: "em" }, p.em || "🙂"); }
 function onMsg(pid, m) {
   const p = G.P[pid]; if (!p) { join(pid); return; }
   p.gone = false;

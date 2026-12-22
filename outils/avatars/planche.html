@@ -25,7 +25,7 @@ for (let k = 0; k < ids.length; k++) { const id = ids[k], cx = (k % col) * n * L
   const e = document.createElement("div"); e.className = "n"; e.textContent = id; e.style.cssText = `left:${cx}px;top:${cy + H - 22}px`; P.append(e); }
 window.tri = tri; window.erreurs = erreurs;
 let R2 = null; window.portrait = async (id) => { // bruit nul, bords lissés : rendu en 512 puis réduit
-  if (!R2) { R2 = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); R2.setSize(768, 768); } const r = await loadPilot(id); debout(r); r.visage.afficher(r.joyeux ? "sourire" : "neutre"); S.add(r.root); R2.setClearColor(0, 0);
+  if (!R2) { R2 = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); R2.setSize(768, 768); } const r = await loadPilot(id); debout(r); if (r.visage) r.visage.afficher(r.joyeux ? "sourire" : "neutre"); S.add(r.root); R2.setClearColor(0, 0);
   const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high";
   for (let k = 1; k < 1.6; k += .06) { // grands chapeaux : on recule jusqu'à ce que rien ne touche le haut
     viser(-16, r, false, 1); cam.position.sub(cible).multiplyScalar(k).add(cible); R2.render(S, cam); g.clearRect(0, 0, 256, 256); g.drawImage(R2.domElement, 0, 0, 256, 256);

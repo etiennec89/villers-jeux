@@ -1,89 +1,34 @@
-<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!doctype html>
+<html lang="fr" class="v-tele"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Les jeux de Villers</title>
-<style>
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;min-height:100vh;font-family:system-ui,sans-serif;background:radial-gradient(ellipse at 50% -10%,#47c4ff 0%,#2183d6 35%,#1d3557 80%);color:#fff;display:flex;flex-direction:column;align-items:center;padding:clamp(16px,4vh,48px) clamp(14px,4vw,64px);gap:clamp(14px,3vh,32px)}
-h1{font-size:clamp(30px,5.5vw,66px);margin:0;text-shadow:0 5px 0 #0004;letter-spacing:.01em;text-align:center}
-.sous{margin:-8px 0 0;opacity:.85;font-size:clamp(14px,1.6vw,20px);text-align:center}
-.jeux{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:clamp(14px,2vw,28px);width:min(1400px,100%)}
-.jeu{position:relative;display:flex;flex-direction:column;gap:10px;padding:clamp(18px,2.4vw,30px);border-radius:28px;background:var(--fond);color:var(--encre);text-decoration:none;box-shadow:0 9px 0 var(--ombre),0 18px 30px #0003;transition:transform .12s,box-shadow .12s;outline:none;min-height:clamp(200px,30vh,320px)}
-.jeu:hover,.jeu:focus-visible,.jeu.focus{transform:translateY(-6px) scale(1.02);box-shadow:0 15px 0 var(--ombre),0 0 0 6px #fff,0 24px 40px #0005}
-.jeu:active{transform:translateY(3px);box-shadow:0 4px 0 var(--ombre)}
-.ico{font-size:clamp(54px,6vw,86px);line-height:1;filter:drop-shadow(0 4px 0 #0002)}
-.nom{font-size:clamp(26px,2.8vw,40px);font-weight:900;line-height:1.05}
-.desc{font-size:clamp(15px,1.35vw,19px);line-height:1.35;opacity:.85;flex:1}
-.pied{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:800;font-size:clamp(14px,1.2vw,17px)}
-.nb{background:#ffffffaa;border-radius:999px;padding:6px 12px}
-.manette{color:inherit;opacity:.75;font-weight:700;padding:6px 4px}
-.manette:hover{opacity:1}
-.touche{position:absolute;top:16px;right:18px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#0002;font-weight:900;font-size:18px}
-.badge{position:absolute;top:-12px;left:22px;background:#e63946;color:#fff;font-weight:900;font-size:14px;padding:5px 12px;border-radius:999px;box-shadow:0 3px 0 #9b1d27;text-transform:uppercase;letter-spacing:.04em}
-.badge.dernier{background:#1d3557;box-shadow:0 3px 0 #0b1730}
-.kart{--fond:#ffcc00;--ombre:#b38f00;--encre:#1d3557}
-.boum{--fond:#ff7b54;--ombre:#b34a2c;--encre:#2a0f05}
-.atelier{--fond:#ff8fb1;--ombre:#b34a6a;--encre:#3a0f22}
-.avenir{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;width:min(1400px,100%)}
-.bientot{display:flex;align-items:center;gap:12px;padding:12px 20px;border-radius:18px;background:#ffffff1f;font-size:clamp(14px,1.3vw,18px)}
-.bientot b{font-size:1.15em}.bientot .e{font-size:1.8em}.bientot span{opacity:.8}
-.aide{opacity:.75;font-size:clamp(13px,1.3vw,17px);text-align:center;max-width:900px;line-height:1.5}
-.salon{display:flex;align-items:center;gap:18px;background:#ffffff1f;border-radius:22px;padding:10px 22px 10px 10px;max-width:min(900px,100%)}
-.salon img{width:clamp(96px,11vh,130px);height:clamp(96px,11vh,130px);border-radius:12px;background:#fff;padding:5px;flex:none}
-.salon b{font-size:clamp(18px,1.8vw,26px)}.salon .c{color:#ffcc00;font-weight:900;letter-spacing:.1em;font-size:clamp(26px,2.6vw,40px)}.salon span{opacity:.85;font-size:clamp(13px,1.2vw,17px);line-height:1.4}
-kbd{background:#ffffff26;border-radius:6px;padding:1px 7px;font:inherit;font-weight:800}
-</style></head><body>
-<h1>Les jeux de Villers</h1>
-<p class="sous">Choisis un jeu : il s'ouvre sur cet écran, et les téléphones servent de manettes.</p>
-<div class="salon" id="salon" hidden><img id="qr" alt="QR code de la manette">
-  <div style="text-align:left"><b>📱 Scannez une seule fois</b> · code <span class="c" id="code"></span><br>
-  <span>Les téléphones suivent la télé d'un jeu à l'autre, et reviennent ici avec elle : plus besoin de rescanner.</span></div></div>
-
-<nav class="jeux" id="jeux">
-  <a class="jeu kart" href="kart/" data-jeu="kart"><span class="touche">1</span>
-    <span class="ico">🏎️</span><span class="nom">Villers Kart</span>
-    <span class="desc">Course de karts en 3D avec les amis comme pilotes : 12 circuits, objets, dérapages et turbos.</span>
-    <span class="pied"><span class="nb">1 à 4 joueurs + bots</span><span class="manette" data-href="kart/manette.html">📱 manette</span></span></a>
-  <a class="jeu boum" href="boum/" data-jeu="boum"><span class="touche">2</span><span class="badge">Nouveau</span>
-    <span class="ico">💣</span><span class="nom">Villers Boum&nbsp;!</span>
-    <span class="desc">Pose des bombes, casse les murs, ramasse les bonus et sois le dernier debout. Ultra nerveux.</span>
-    <span class="pied"><span class="nb">2 à 32 joueurs + bots</span><span class="manette" data-href="boum/manette.html">📱 manette</span></span></a>
-  <a class="jeu atelier" href="atelier/" data-jeu="atelier"><span class="touche">3</span>
-    <span class="ico">🎨</span><span class="nom">L'Atelier de Villers</span>
-    <span class="desc">Un mot, tout le monde le dessine sur son téléphone, puis chacun note les dessins des autres.</span>
-    <span class="pied"><span class="nb">2 à 20 joueurs</span><span class="manette" data-href="atelier/joueur.html">📱 manette</span></span></a>
-</nav>
-<div class="avenir" aria-label="Bientôt">
-  <div class="bientot"><span class="e">🤔</span><div><b>Le plus probable</b><br><span>Bientôt : « Qui est le plus susceptible de… ? »</span></div></div>
-  <div class="bientot"><span class="e">🕵️</span><div><b>L'imposteur</b><br><span>Bientôt : tout le monde a le même mot, sauf un.</span></div></div>
-</div>
-
-<p class="aide">Flèches <kbd>←</kbd> <kbd>→</kbd> puis <kbd>Entrée</kbd>, ou touches <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>. Dans un jeu, le bouton <b>⌂ Menu des jeux</b> (ou <kbd>Échap</kbd> depuis la salle d'attente) ramène ici.<br>
-Sur un téléphone, scanne le QR code ci-dessus, ou ouvre <b>manette.html</b> et tape le code.</p>
-
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@700;800;900&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="commun/style.css">
+<link rel="stylesheet" href="accueil/accueil.css">
+</head><body>
+<div class="v-plage" aria-hidden="true"><i class="soleil"></i><i class="mer"></i><i class="vague a"></i><i class="vague b"></i><i class="vague c"></i><i class="sable"></i></div>
+<canvas id="ville" aria-hidden="true"></canvas><div id="voile"></div>
+<main id="scene">
+  <header id="haut"><h1 class="v-titre">Les jeux de Villers</h1><p id="prive" hidden></p></header>
+  <a id="tel" href="manette.html">📱 Tu joues avec ce téléphone ? Touche ici</a>
+  <section id="choix" aria-live="polite"><span class="famille"></span><h2></h2><p></p><div class="infos"><span class="joueurs"></span><span class="duree"></span></div></section>
+  <aside id="salon" hidden><b>📱 Scannez une seule fois</b><img id="qr" alt="QR code de la manette"><div class="code" id="code"></div><small>Votre téléphone suivra la télé d'un jeu à l'autre, et peut choisir le jeu.</small></aside>
+  <nav id="jeux" aria-label="Les jeux"></nav>
+  <footer id="pied"><span class="clavier"><kbd>←</kbd> <kbd>→</kbd> puis <kbd>Entrée</kbd>, ou un chiffre</span><button id="b-visages" type="button">🙂 Personnages</button><a href="prive.html">Fichier privé</a><span class="vide"></span><span id="credit" hidden>Plan des rues : © les contributeurs d'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span></footer>
+</main>
+<dialog id="visages" aria-labelledby="t-visages">
+  <header><h2 id="t-visages">Les visages en 3D</h2><button class="v-bouton petit blanc" type="button" data-tous="nouveaux">Tous nouveaux</button><button class="v-bouton petit blanc" type="button" data-tous="anciens">Tous anciens</button><button class="v-bouton petit blanc" id="origine" type="button">Réglage d'origine</button><button class="v-bouton petit" id="fermer" type="button">Terminé</button></header>
+  <p>À gauche le nouveau, à droite l'ancien. Touche un ami pour changer seulement le sien. Le choix reste sur cet ordinateur.</p>
+  <div id="amis"></div>
+</dialog>
 <script src="kart/config.js"></script>
 <script src="kart/vendor/supabase.js"></script>
+<script src="commun/net2.js"></script>
 <script src="commun/salon.js"></script>
-<script>
-// salon de la soirée : un code et un QR pour tous les jeux ; la télé annonce qu'elle est sur le menu
-if (window.VillersSalon) { const s = VillersSalon.ecran("menu"); document.getElementById("code").textContent = s.code;
-  document.getElementById("qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=4&data=" + encodeURIComponent(s.urlManette);
-  document.getElementById("salon").hidden = false; }
-const cartes = [...document.querySelectorAll("a.jeu")];
-// « manette » est un lien dans le lien : on l'ouvre sans déclencher la tuile
-document.querySelectorAll(".manette").forEach((m) => m.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); location.href = m.dataset.href; }));
-// le dernier jeu lancé est mis en avant et sélectionné
-let dernier = null; try { dernier = localStorage.getItem("villers_dernier"); } catch (e) {}
-const cible = cartes.find((c) => c.dataset.jeu === dernier);
-if (cible) { const b = cible.querySelector(".badge") || cible.appendChild(document.createElement("span")); b.className = "badge dernier"; b.textContent = "Dernier joué"; }
-// la tuile sélectionnée est toujours entourée, même sans souris
-cartes.forEach((c) => { c.addEventListener("focus", () => c.classList.add("focus")); c.addEventListener("blur", () => c.classList.remove("focus")); c.addEventListener("mouseenter", () => c.focus({ preventScroll: true })); });
-(cible || cartes[0]).focus({ preventScroll: true });
-addEventListener("keydown", (e) => {
-  const i = cartes.indexOf(document.activeElement);
-  if (/^Digit[1-9]$|^Numpad[1-9]$/.test(e.code)) { const c = cartes[Number(e.code.slice(-1)) - 1]; if (c) location.href = c.href; return; }
-  const pas = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code];
-  if (pas) { e.preventDefault(); cartes[((i < 0 ? 0 : i + pas) + cartes.length) % cartes.length].focus(); }
-});
+<script src="commun/qr.js"></script>
+<script src="commun/mariage.js"></script>
+<script src="accueil/jeux.js"></script>
+<script type="module">
+import * as A from "./commun/amis.js"; window.VILLERS_AMIS = A.AMIS || A.PEOPLE || A.default;
+await import("./accueil/accueil.js");
 </script>
 </body></html>
