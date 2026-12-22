@@ -1,8 +1,11 @@
-/* Villers Boum ! — personnages debout, à partir des pilotes 3D du kart (kart/pilots.js, sans squelette, animés par code).
+/* Villers Boum ! — personnages debout, à partir des pilotes 3D du kart (kart/pilots.js, sans squelette, animés par code) :
+   les avatars de commun/avatars/, ou les anciens modèles en secours.
 
    « Cuisson » : pour chaque ami, toutes les pièces d'une même matière sont fusionnées en un seul maillage à squelette
    rigide (chaque sommet suit son articulation à 100 %, les articulations restent celles de pilots.js). Un pilote passe
-   ainsi d'environ 35 appels de dessin à 4 ou 5, sans rien changer à l'animation codée.
+   ainsi d'environ 35 appels de dessin à 1 (avatar) ou 4 à 5 (ancien modèle), sans rien changer à l'animation codée.
+   Avatars : le visage est un atlas ; chaque joueur a son propre décalage, donc sa propre expression (rig.visage.exprimer). Un jeu qui
+   pose lui-même les articulations (la bagarre) garde quand même clignement, étourdissement et souplesse des cheveux : voir animerSeul.
    Niveaux de détail : 0 complet (≤ 8 joueurs), 1 allégé (9 à 20 : sans doigts, paupières, semelles, boutons, et visage
    et cheveux simplifiés), 2 portrait en sprite (au-delà de 20, ou si le modèle manque, comme Calvin).
 
@@ -14,6 +17,7 @@
 import * as THREE from "../kart/vendor/three.module.min.js";
 import { mergeGeometries } from "../kart/vendor/BufferGeometryUtils.js";
 import { loadPilot, preloadPilot, hasPilot } from "../kart/pilots.js";
+import { Visage, vivre } from "../commun/avatars/avatar.js";
 
 // pilots.js charge « pilotes/<id>.glb », chemin relatif à la page du kart : on le redirige depuis boum/
 THREE.DefaultLoadingManager.setURLModifier((u) => (/^pilotes\//.test(u) ? "../kart/" + u : u));
@@ -43,12 +47,14 @@ function aplatir(src) { // copie en attributs simples (les modèles compressés 
   g.setIndex(src.index ? Array.from(src.index.array) : Array.from({ length: n }, (_, i) => i));
   return g;
 }
-/* simplification par regroupement de sommets (grille de pas « cel ») : pour les petits personnages à l'écran */
-function simplifier(g, cel) {
+/* simplification par regroupement de sommets (grille de pas « cel ») : pour les petits personnages à l'écran.
+   avatar : on ne mélange pas deux couleurs, et le visage peint (uv hors du coin blanc) et les lunettes gardent tous leurs sommets */
+function simplifier(g, cel, avatar) {
   const P = g.attributes.position, N = g.attributes.normal, n = P.count, cles = new Map(), rep = new Int32Array(n), garde = [], somme = [];
   for (let i = 0; i < n; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
-    const k = Math.floor(x / cel) + "," + Math.floor(y / cel) + "," + Math.floor(z / cel) + "," + (N.getX(i) > 0 ? 1 : 0) + (N.getY(i) > 0 ? 2 : 0) + (N.getZ(i) > 0 ? 4 : 0);
+    let k = Math.floor(x / cel) + "," + Math.floor(y / cel) + "," + Math.floor(z / cel) + "," + (N.getX(i) > 0 ? 1 : 0) + (N.getY(i) > 0 ? 2 : 0) + (N.getZ(i) > 0 ? 4 : 0);
+    if (avatar) { const U = g.attributes.uv, K = g.attributes.color, s = Math.max(K.getX(i), K.getY(i), K.getZ(i)) || 1; k += U.getX(i) > 0.0051 || U.getY(i) > 0.0051 || (avatar.yeux && x > 0.05 && y > avatar.yeux[0] && y < avatar.yeux[1]) ? "v" + i : "," + Math.round(K.getX(i) / s * 5) + Math.round(K.getY(i) / s * 5) + Math.round(K.getZ(i) / s * 5) + (s > 0.15 ? "c" : ""); }
     let r = cles.get(k);
     if (r === undefined) { r = garde.length; cles.set(k, r); garde.push(i); somme.push([0, 0, 0, 0]); }
     rep[i] = r; const s = somme[r]; s[0] += x; s[1] += y; s[2] += z; s[3]++;
@@ -70,14 +76,14 @@ function poseNeutre(r) { // debout, bras le long du corps (pose de référence d
   r.arms.forEach((a) => { a.sh.rotation.set(0, 0, 0); a.el.rotation.set(0, 0, 0); a.wr.rotation.set(0, 0, 0); if (a.fing) a.fing.rotation.set(0, 0, 0); });
   r.torso.rotation.set(0, 0, 0); r.head.rotation.set(0, 0, 0); r.pelvis.rotation.set(0, 0, 0);
   if (r.stars) r.stars.visible = true;
-  r.lids.forEach((l) => { l.scale.y = 1; });
+  r.lids.forEach((l) => { l.scale.y = 1; }); if (r.objet) r.objet.visible = true; if (r.cheveux) r.cheveux.rotation.set(0, 0, 0); r.torso.scale.set(1, 1, 1);
 }
-const OMIS_ALLEGE_NOEUD = /^(doigts|paupiere|pouce)/, OMIS_ALLEGE_MAT = /^(semelle|boucle|bouton|ebene)$/;
+const OMIS_ALLEGE_NOEUD = /^(doigts|paupiere|pouce|objet)/, OMIS_ALLEGE_MAT = /^(semelle|boucle|bouton|ebene)$/;
 const CUISSON = new Map();
 export function cuire(id, allege) {
   const cle = id + (allege ? "|allege" : "|complet");
   if (!CUISSON.has(cle)) CUISSON.set(cle, (async () => {
-    const rig = await loadPilot(id); if (!rig) return null;
+    const rig = await loadPilot(id, { taille: allege ? 128 : 256 }); if (!rig) return null;
     poseNeutre(rig); rig.root.updateMatrixWorld(true);
     const noeuds = []; rig.root.traverse((o) => { if (!o.isMesh) noeuds.push(o); });
     const os = [], groupes = new Map(), boite = new THREE.Box3(), bm = new THREE.Box3();
@@ -88,8 +94,8 @@ export function cuire(id, allege) {
       if (allege && (OMIS_ALLEGE_NOEUD.test(nomN) || OMIS_ALLEGE_MAT.test(nomM))) return;
       let bi = os.indexOf(m.parent); if (bi < 0) { bi = os.length; os.push(m.parent); }
       let g = aplatir(m.geometry); g.applyMatrix4(m.matrixWorld);
-      if (m.parent !== rig.stars) { g.computeBoundingBox(); bm.copy(g.boundingBox); boite.union(bm); }
-      if (allege && g.index.count / 3 > 900) { g.computeBoundingBox(); const t = g.boundingBox.getSize(new THREE.Vector3()); g = simplifier(g, Math.max(t.x, t.y, t.z) / 14); }
+      if (m.parent !== rig.stars && m.parent !== rig.objet) { g.computeBoundingBox(); bm.copy(g.boundingBox); boite.union(bm); }
+      if (allege && rig.avatar) { const yT = rig.head.matrixWorld.elements[13], t = rig.fiche.taille; g = simplifier(g, m.parent === rig.torso ? 0.02 : 0.034, { yeux: m.parent === rig.head && rig.fiche.lunettes ? [yT + 0.19 * t, yT + 0.33 * t] : null }); } else if (allege && g.index.count / 3 > 900) { g.computeBoundingBox(); const t = g.boundingBox.getSize(new THREE.Vector3()); g = simplifier(g, Math.max(t.x, t.y, t.z) / 14); }
       const n = g.attributes.position.count, tex = !!mat.map, c = new Float32Array(n * 3), src = g.attributes.color;
       // sans texture : la couleur de la matière passe dans les couleurs de sommets (toutes ces pièces partagent une matière)
       for (let i = 0; i < n; i++) {
@@ -131,14 +137,16 @@ export function precharger(id) {
 export async function creerModele(id, niveau) {
   if (!aUnModele(id) || niveau >= 2) return null;
   const cuit = await cuire(id, niveau === 1); if (!cuit) return null;
-  const rig = await loadPilot(id); if (!rig) return null;
+  const rig = await loadPilot(id, { taille: niveau === 1 ? 128 : 256 }); if (!rig) return null;
   const noeuds = [], pieces = [];
   rig.root.traverse((o) => { if (o.isMesh) pieces.push(o); else noeuds.push(o); });
   pieces.forEach((m) => m.parent.remove(m));
   const os = cuit.os.map((k) => noeuds[k]);
   const sq = new THREE.Skeleton(os, cuit.inv.map((m) => m.clone()));
-  for (const { geo, mat } of cuit.groupes) {
-    const sm = new THREE.SkinnedMesh(geo, mat); sm.bind(sq, new THREE.Matrix4()); sm.frustumCulled = false; rig.root.add(sm);
+  if (rig.avatar) { rig.lids = [paupiere(rig)]; const eO = rig.objet ? rig.objet.scale.x : 1; rig.montrerObjet = (v = true) => { if (rig.objet) rig.objet.scale.setScalar(v ? eO : 1e-4); }; rig.montrerObjet(false); }
+  for (let { geo, mat } of cuit.groupes) {
+    if (rig.avatar) { mat = mat.clone(); mat.map = mat.map.clone(); mat.userData = {}; rig.visage = new Visage(mat.map); rig.propre = mat; } // même image, décalage propre à ce joueur
+    const sm = new THREE.SkinnedMesh(geo, mat); sm.bind(sq, new THREE.Matrix4()); sm.frustumCulled = false; rig.root.add(sm); if (rig.avatar) sm.onBeforeRender = () => animerSeul(rig);
   }
   rig.squelette = sq; rig.piedY = cuit.piedY; rig.hauteur = cuit.hauteur; rig.niveau = niveau;
   if (rig.stars) rig.stars.visible = true;
@@ -146,7 +154,15 @@ export async function creerModele(id, niveau) {
   poserDebout(rig, { snap: true }, 1 / 60);
   return rig;
 }
-export function libererModele(rig) { if (rig && rig.squelette) rig.squelette.dispose(); }
+export function libererModele(rig) { if (!rig || !rig.squelette) return; rig.squelette.dispose(); if (rig.propre) { rig.propre.map.dispose(); rig.propre.dispose(); } }
+
+/* Paupière « virtuelle » : un jeu qui anime encore les paupières des anciens modèles (scale.y) ferme ici les yeux dessinés. */
+function paupiere(r) { return { visible: true, scale: { get y() { return r.plisse || 0; }, set y(v) { r.plisse = v; } } }; }
+/* Visage et cheveux quand le jeu ne passe pas par poserDebout : à chaque image, d'après les étoiles, les paupières et le mouvement de la tête. */
+function animerSeul(r) {
+  const n = performance.now(), dt = (n - (r.vuA || n)) / 1000; r.vuA = n; if (n - (r.poseA || 0) < 120 || dt <= 0) return;
+  if (r.visageAuto !== false) r.visage.exprimer(r.stars && r.stars.scale.x > 0.5 ? "etourdi" : r.plisse > 0.99 ? "cligne" : r.plisse > 0.4 ? "effort" : r.joyeux ? "sourire" : "neutre"); r.visage.regarder(r.head.rotation.y * 1.2); vivre(r, dt);
+}
 
 /* ---------- animation debout (procédurale, dans l'esprit de posePilot) ----------
    Repère des pilotes : ils regardent vers +x ; rotation.z positive = membre pendant qui part vers l'avant. */
@@ -156,7 +172,7 @@ export function poserDebout(r, s, dt) {
   r.t += dt; const t = r.t, k = s.snap ? 1 : 1 - Math.exp(-dt * 18), T = [];
   const set = (o, x, y, z) => { if (o) T.push([o, x, y, z]); };
   const [aL, aR] = r.arms;
-  const bras = (a, swing, abd, elb, curl = 0.5, wr = 0) => { set(a.sh, (Math.cos(swing) > 0 ? -a.sd : a.sd) * abd, 0, swing); set(a.el, 0, 0, elb); set(a.wr, 0, wr, 0); set(a.fing, 0, 0, curl * 1.5); };
+  const bras = (a, swing, abd, elb, curl = 0.5, wr = 0) => { if (r.avatar && swing > 2) abd = abd * 1.35 + 0.22; set(a.sh, (Math.cos(swing) > 0 ? -a.sd : a.sd) * abd, 0, swing); set(a.el, 0, 0, elb); set(a.wr, 0, wr, 0); set(a.fing, 0, 0, curl * 1.5); };
   const m = Math.min(1, s.marche || 0), ph = s.phaseMarche || 0, sw = Math.sin(ph), cw = Math.cos(ph);
   // jambes : hanches et genoux en opposition, le genou plie quand la jambe revient vers l'avant
   let bob = m * 0.035 * (Math.abs(cw) - 0.5), lean = 0, twist = 0.14 * m * sw, fwd = -0.12 * m, nod = 0.06 * m, yaw = 0, tilt = 0, starsOn = false;
@@ -215,7 +231,11 @@ export function poserDebout(r, s, dt) {
   for (const [o, x, y, z] of T) { o.rotation.x += (x - o.rotation.x) * k; o.rotation.y += (y - o.rotation.y) * k; o.rotation.z += (z - o.rotation.z) * k; }
   r.pelvis.position.y = r.pelvisY + bob;
   if (r.stars) { r.stars.scale.setScalar(starsOn ? 1 : 1e-4); if (starsOn) r.stars.rotation.y = t * 6; }
-  if (r.lids && r.lids.length) { // clignement des yeux
+  if (r.visage) { // avatar : expression selon l'action, cheveux souples
+    const e = s.spin ? "etourdi" : s.dort ? "dort" : s.win ? "victoire" : ev && ev.nom === "joie" && ev.age < 1.1 ? "victoire" : ev && (ev.nom === "pose" || ev.nom === "pousse") && ev.age < 0.42 ? "effort" : s.wave ? "sourire" : r.joyeux ? "sourire" : "neutre";
+    r.visage.exprimer(e); r.visage.regarder(yaw * 1.4); r.poseA = performance.now(); vivre(r, dt);
+    if (r.objet && !!s.win !== !!r.tenu) { r.tenu = !!s.win; r.montrerObjet(r.tenu); } // le vainqueur brandit son objet fétiche
+  } else if (r.lids && r.lids.length) { // clignement des yeux
     if (t > r.nextBlink + 0.14) r.nextBlink = t + 2 + Math.random() * 3.5;
     const bl = t > r.nextBlink ? 1 : 0, sq = starsOn ? 0.75 : s.dort ? 1 : 0;
     r.lids.forEach((l) => { l.scale.y = 0.08 + 0.92 * Math.max(bl, sq); });

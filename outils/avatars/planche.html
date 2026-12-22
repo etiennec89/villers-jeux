@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Avatars de Villers — planche de contrôle</title>
+<style>html,body{margin:0;background:#cfe6f2;font:bold 15px Arial,sans-serif;color:#14304f}#p{position:relative}.i{position:absolute;object-fit:contain;background:#fff}.n{position:absolute;padding:2px 6px}</style></head>
+<body><div id="p"></div>
+<script type="module">
+/* planche.html?ids=a,b,…&vues=0,-35&cadre=buste|corps&expr=victoire&col=3&l=170&h=200&portraits=1&anciens=1
+   window.portrait(id) → image webp 256 × 256 à fond transparent (utilisé par planche.mjs portraits) */
+import * as THREE from "../../kart/vendor/three.module.min.js";
+import { loadPilot } from "../../kart/pilots.js";
+import { FICHES } from "../../commun/avatars/fiches.js";
+const q = new URLSearchParams(location.search), ids = (q.get("ids") || Object.keys(FICHES).join()).split(",").filter(Boolean), vues = (q.get("vues") || "0,-35").split(",").map(Number), corps = q.get("cadre") === "corps", port = q.get("portraits") !== "0";
+const L = +(q.get("l") || 170), H = +(q.get("h") || 200), n = vues.length + (port ? 1 : 0), col = +(q.get("col") || 3), P = document.getElementById("p"), R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+const W = col * n * L, HT = Math.ceil(ids.length / col) * H; P.style.cssText = `width:${W}px;height:${HT}px`; R.setSize(W, HT); R.setClearColor(0xcfe6f2, 1); P.append(R.domElement); R.setScissorTest(true);
+const S = new THREE.Scene(); S.add(new THREE.HemisphereLight("#ffffff", "#b9a596", 2.0)); const s = new THREE.DirectionalLight("#fff3e0", 2.1); s.position.set(4, 5, 3.2); S.add(s);
+const cam = new THREE.PerspectiveCamera(22, L / H, .05, 40);
+function debout(r) { r.legs.forEach((g) => { g.hip.rotation.set(0, 0, 0); g.knee.rotation.set(0, 0, 0); g.ankle.rotation.set(0, 0, 0); }); r.arms.forEach((a) => { a.sh.rotation.set(-a.sd * .22, 0, .12); a.el.rotation.set(0, 0, .35); a.wr.rotation.set(0, 0, 0); a.fing.rotation.set(0, 0, .5); }); r.torso.rotation.set(0, 0, 0); r.head.rotation.set(0, 0, 0); if (r.cheveux) r.cheveux.rotation.set(0, 0, 0); }
+const cible = new THREE.Vector3();
+function viser(deg, r, plein, asp) { const a = deg * Math.PI / 180; cam.aspect = asp; cam.updateProjectionMatrix(); r.root.updateMatrixWorld(true); const h = r.head.getWorldPosition(new THREE.Vector3()).y, d = plein ? 4.9 : 2.35, y = plein ? .43 : h + .20; cam.position.set(Math.cos(a) * d, y + (plein ? .35 : .10), -Math.sin(a) * d); cible.set(0, y, 0); cam.lookAt(cible); }
+let tri = {}, erreurs = [];
+for (let k = 0; k < ids.length; k++) { const id = ids[k], cx = (k % col) * n * L, cy = Math.floor(k / col) * H;
+  const r = await loadPilot(id, { taille: 256 }); if (!r) { erreurs.push(id); continue; } debout(r); if (r.visage) { r.visage.afficher(q.get("expr") || (r.joyeux && q.has("jeu") ? "sourire" : "neutre")); if (q.has("objet")) r.montrerObjet(true); } S.add(r.root);
+  let t = 0; r.root.traverse((o) => { if (o.isMesh && o.parent !== r.stars && o.parent !== r.objet) t += o.geometry.index.count / 3; }); tri[id] = t;
+  vues.forEach((v, i) => { const x = cx + (i + (port ? 1 : 0)) * L; R.setViewport(x, HT - cy - H, L, H); R.setScissor(x, HT - cy - H, L, H); viser(v, r, corps, L / H); R.render(S, cam); }); S.remove(r.root);
+  if (port) { const im = new Image(); im.src = "../../kart/persos/" + id + ".webp"; im.className = "i"; im.style.cssText = `left:${cx}px;top:${cy}px;width:${L}px;height:${H}px`; P.append(im); await im.decode().catch(() => 0); }
+  const e = document.createElement("div"); e.className = "n"; e.textContent = id; e.style.cssText = `left:${cx}px;top:${cy + H - 22}px`; P.append(e); }
+window.tri = tri; window.erreurs = erreurs;
+let R2 = null; window.portrait = async (id) => { // bruit nul, bords lissés : rendu en 512 puis réduit
+  if (!R2) { R2 = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); R2.setSize(768, 768); } const r = await loadPilot(id); debout(r); r.visage.afficher(r.joyeux ? "sourire" : "neutre"); S.add(r.root); R2.setClearColor(0, 0);
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high";
+  for (let k = 1; k < 1.6; k += .06) { // grands chapeaux : on recule jusqu'à ce que rien ne touche le haut
+    viser(-16, r, false, 1); cam.position.sub(cible).multiplyScalar(k).add(cible); R2.render(S, cam); g.clearRect(0, 0, 256, 256); g.drawImage(R2.domElement, 0, 0, 256, 256);
+    const h = g.getImageData(0, 0, 256, 5).data; let plein = false; for (let i = 3; i < h.length; i += 4) if (h[i] > 8) { plein = true; break; } if (!plein) break; }
+  S.remove(r.root); return c.toDataURL("image/webp", .86); };
+window.pret = true;
+</script></body></html>
