@@ -9,6 +9,7 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 ## En cours (branche `contributions`, pas encore sur `main`)
 
 ### Nouveau
+- **La cérémonie** : un mariage à l'église de Villers en trois minutes ; chacun a sa chaise, sa bougie, un mot pour le livre d'or, des pétales et la cloche. *(Aurel, 22/12)*
 - **Nouveau menu** : la ville en 3D derrière les jeux, et la caméra file vers le lieu de chaque jeu. *(Aurel, 22/12)*
 - **Le téléphone sert de télécommande au menu** : on y choisit un jeu et on le lance sur la télé. *(Aurel, 22/12)*
 - **Choix des visages** : bouton « Personnages » du menu, pour tout le monde ou ami par ami ; portraits, avatars en 3D et téléphones suivent. *(Aurel, 22/12)*
@@ -23,6 +24,7 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Jouer sans Internet** : l'ordinateur sert les jeux aux téléphones du même Wi-Fi (`serveur/`, double-clic sur `Lancer Villers Jeux.bat`). *(Aurel, 22/12)*
 
 ### Mieux
+- **L'église Saint-Martin** refaite d'après de vraies photos, dehors (la grande tour carrée) et dedans. *(Aurel, 22/12)*
 - **Kart** : salle d'attente, choix du circuit et résultats refaits, décors allégés, ciel, ombres et eau, bouton « Commencer sans attendre ». *(Aurel, 22/12)*
 - **Atelier** : écrans agrandis, classement final, galerie des dessins, 62 mots de plus. *(Aurel, 22/12)*
 

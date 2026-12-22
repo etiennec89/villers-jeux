@@ -1,6 +1,8 @@
 // Essai du menu d'accueil : tuiles, clavier, télécommande du téléphone, choix des visages. Sans Internet.
 // GPU=1 node accueil/essai.mjs [dossier des captures]   (environ une minute, un ordinateur au repos)
 import { page, wait, fermerTout } from "../boum/outils/chrome.mjs"; import { creerServeur } from "../serveur/serveur.mjs";
+import fs from "node:fs";
+const tous = (fs.readFileSync(new URL("jeux.js", import.meta.url), "utf8").match(/\{ id: "/g) || []).length;
 const dir = process.argv[2] || ".", s = await creerServeur({ port: 8871, journal: null }), base = `http://127.0.0.1:${s.port}/`; let echecs = 0;
 const verif = (nom, ok, d = "") => { console.log((ok ? "  ok  " : "  ÉCHEC ") + nom + (d !== "" ? " : " + d : "")); if (!ok) echecs++; };
 const attendre = async (p, x, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await p.ev(x)) return true; } catch { /* page en cours de changement */ } await wait(120); } return false; };
@@ -28,8 +30,8 @@ try {
   await tv.ev(`document.getElementById("b-visages").click()`); verif("choix des visages : tous les amis", (await tv.ev(`document.querySelectorAll(".ami").length`)) >= 34); await tv.ev(`document.querySelector("[data-tous=anciens]").click()`); await tv.ev(`document.querySelectorAll(".ami")[1].click()`); await wait(700); await tv.shot("accueil-visages.png");
   verif("choix gardé", (await tv.ev(`localStorage.getItem("villers_visages")`)).includes('"tous":"anciens"')); verif("le téléphone reçoit ce choix", await attendre(tel, `(localStorage.getItem("villers_visages") || "").includes('"tous":"anciens"')`, 3000)); const bas = await tv.ev(`document.getElementById("visages").scrollHeight - document.getElementById("visages").clientHeight`); verif("la fenêtre des visages tient sans défiler", bas <= 1, bas);
   await tv.ev(`document.getElementById("origine").click(); document.getElementById("fermer").click()`); verif("retour au réglage d'origine", (await tv.ev(`localStorage.getItem("villers_visages")`)) == null);
-  await taille(tv, 1920, 1080); await tv.send("Page.navigate", { url: base + "?tout=1&heure=17" }); await attendre(tv, `document.querySelectorAll(".jeu").length === 14`); await attendre(tv, `document.getElementById("ville").classList.contains("vu")`, 30000); await touche(tv, "ArrowDown"); await wait(3500);
-  for (const [l, h] of [[1366, 768], [1920, 1080]]) { await taille(tv, l, h); await wait(500); const d = await tv.ev(sort); verif(`14 jeux : rien ne dépasse en ${l} × ${h}`, !d, d); } await tv.shot("accueil-14.png");
+  await taille(tv, 1920, 1080); await tv.send("Page.navigate", { url: base + "?tout=1&heure=17" }); await attendre(tv, `document.querySelectorAll(".jeu").length === ${tous}`); await attendre(tv, `document.getElementById("ville").classList.contains("vu")`, 30000); await touche(tv, "ArrowDown"); await wait(3500);
+  for (const [l, h] of [[1366, 768], [1920, 1080]]) { await taille(tv, l, h); await wait(500); const d = await tv.ev(sort); verif(`${tous} jeux : rien ne dépasse en ${l} × ${h}`, !d, d); } await tv.shot("accueil-14.png");
   await tv.send("Page.navigate", { url: base + "?sobre=1" }); await attendre(tel, `document.querySelectorAll("#liste button").length === ${n} `); await wait(800);
   await tel.ev(`document.querySelector('#liste [data-jeu=probable]').click()`); await wait(300); await tel.ev(`document.getElementById("lancer").click()`); verif("téléphone : lancer ouvre le jeu sur la télé", await attendre(tv, `location.pathname === "/probable/"`, 8000)); verif("et le téléphone suit", await attendre(tel, `location.pathname === "/probable/manette.html"`, 9000));
   verif("il montre les nouveaux visages", await attendre(tel, `[...document.querySelectorAll("[data-ami=lucie] img")].some((i) => i.src.includes("commun/avatars/portraits/") && i.naturalWidth)`, 9000)); await tel.shot("probable-tel.png");

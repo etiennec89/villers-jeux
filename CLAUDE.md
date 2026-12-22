@@ -31,6 +31,7 @@ Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **À cha
 | `probable/` | **Le Plus probable** : votes, paris, duels |
 | `musique/` | **Musique !** : blind test (YouTube officiel, fichiers, fredonne, airs classiques) ; `regie.html` = fenêtre de l'hôte |
 | `imposteur/` | **L'Imposteur** : mot secret, débat, vote ; 3 à 16 joueurs |
+| `ceremonie/` | **La cérémonie** : mariage à l'église (12 chapitres, livre d'or), voir `ceremonie/A-LIRE.md` |
 | `accueil/` | Le menu : `jeux.js` = la seule liste des jeux (mettre `pret: true` pour en montrer un), essai : `node accueil/essai.mjs` |
 | `villers/` | **Villers en 3D** : la ville (`monde.js`), sert de décor aux autres |
 | `serveur/` | Serveur local pour jouer sans Internet (`Lancer Villers Jeux.bat`) |

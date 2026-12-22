@@ -48,9 +48,52 @@
   "p": 39.99,
   "h": 35.7,
   "categorie": "eglise",
-  "triangles": 39360,
+  "triangles": 44941,
   "noeuds": [
    "cloche",
+   "portail_G",
+   "portail_D"
+  ]
+ },
+ {
+  "id": "eglise_bouquet",
+  "fichier": "eglise_bouquet.glb",
+  "l": 0.21,
+  "p": 0.59,
+  "h": 0.3,
+  "categorie": "eglise",
+  "triangles": 265,
+  "noeuds": []
+ },
+ {
+  "id": "eglise_chaise",
+  "fichier": "eglise_chaise.glb",
+  "l": 0.46,
+  "p": 0.51,
+  "h": 1.0,
+  "categorie": "eglise",
+  "triangles": 112,
+  "noeuds": []
+ },
+ {
+  "id": "eglise_fete",
+  "fichier": "eglise_fete.glb",
+  "l": 8.21,
+  "p": 25.56,
+  "h": 6.57,
+  "categorie": "eglise",
+  "triangles": 11183,
+  "noeuds": []
+ },
+ {
+  "id": "eglise_interieur",
+  "fichier": "eglise_interieur.glb",
+  "l": 22.4,
+  "p": 33.4,
+  "h": 16.0,
+  "categorie": "eglise",
+  "triangles": 47421,
+  "noeuds": [
    "portail_G",
    "portail_D"
   ]
