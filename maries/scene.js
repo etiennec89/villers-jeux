@@ -4,6 +4,7 @@
      S.humeur(i, "calme" | "pense" | "pret" | "joie" | "surprise" | "dort")
      S.parler()                            Maître Pince s'agite
      S.petales(n) ; S.bouquet()            pluie de pétales ; lancer du bouquet
+     S.la() → [bool, bool]                 chaque vedette est-elle vraiment sur l'estrade ? (tests)
      S.ecran(i) → { x, y } en pixels       au-dessus de la tête de la vedette i
      S.marche(true | false), S.arreter() */
 import * as THREE from "../kart/vendor/three.module.min.js";
@@ -44,18 +45,18 @@ export function creerScene(canvas) {
   }).catch(() => {});
 
   /* ---------- vedettes ---------- */
-  const V = [0, 1].map((i) => ({ i, socle: new THREE.Group(), rig: null, humeur: "calme", saut: 0, cle: null })); let version = 0;
+  const V = [0, 1].map((i) => ({ i, socle: new THREE.Group(), rig: null, humeur: "calme", saut: 0, cle: null, jeton: 0 }));
   V.forEach((p) => { p.socle.position.set(p.i ? X : -X, 0.14, 0.15); monde.add(p.socle); });
   function vider(p) { p.socle.clear(); if (p.rig) libererModele(p.rig); if (p.libere) p.libere(); p.rig = p.libere = null; }
+  /* un jeton par place : redemander la même vedette pendant qu'elle charge ne doit pas annuler son arrivée */
   async function vedettes(l) {
-    const ticket = ++version;
     await Promise.all(V.map(async (p) => {
-      const j = l[p.i], cle = j && j.cle + (j.char || "") + j.nom; if (p.cle === cle) return; p.cle = cle; vider(p); if (!j) return;
-      const rig = aUnModele(j.char) ? await creerModele(j.char, 0).catch(() => null) : null; if (ticket !== version) { if (rig) libererModele(rig); return; }
+      const j = l[p.i], cle = j && j.cle + (j.char || "") + j.nom; if (p.cle === cle) return; p.cle = cle; vider(p); const jeton = ++p.jeton, valable = () => jeton === p.jeton; if (!j) return;
+      const rig = aUnModele(j.char) ? await creerModele(j.char, 0).catch(() => null) : null; if (!valable()) { if (rig) libererModele(rig); return; }
       if (rig) {
         const e = Math.max(0.62, Math.min(1, rig.hauteur / 1.3)) * TAILLE / rig.hauteur; p.haut = rig.hauteur * e; // un bébé reste plus petit que les grands
         rig.root.scale.setScalar(e); rig.root.position.y = rig.piedY * e; rig.root.rotation.y = -Math.PI / 2 + (p.i ? -0.32 : 0.32); rig.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); p.rig = rig; p.socle.add(rig.root);
-      } else await pancarte(p, j, () => ticket === version);
+      } else await pancarte(p, j, valable);
     }));
   }
   /* invité sans avatar : son portrait dans un cadre rond, planté sur un piquet */
@@ -90,7 +91,7 @@ export function creerScene(canvas) {
     elan += (1 - elan) * Math.min(1, dt * 1.6); const d = 10.6 + (1 - elan) * 7; cam.position.set(Math.sin(t * 0.18) * 0.28, 1.75 + (1 - elan) * 1.3, d); cam.lookAt(0, 1.42, 0); rendu.render(monde, cam);
   }
   const marche = (oui) => { if (oui === actif) return; actif = oui; cancelAnimationFrame(raf); if (oui) { avant = performance.now(); moyenne = 16; raf = requestAnimationFrame(image); } };
-  const S = { pret, vedettes, petales, marche, humeur(i, h) { V[i].humeur = h; }, humeurs(h) { V.forEach((p) => { p.humeur = h; }); }, parler(s = 1.6) { parle = s; }, bouquet() { vol = 2.4; }, arrivee() { elan = 0; },
+  const S = { pret, vedettes, petales, marche, humeur(i, h) { V[i].humeur = h; }, humeurs(h) { V.forEach((p) => { p.humeur = h; }); }, parler(s = 1.6) { parle = s; }, bouquet() { vol = 2.4; }, arrivee() { elan = 0; }, la: () => V.map((p) => !!(p.rig || p.rond)),
     ecran(i) { v.set(V[i].socle.position.x, 0.14 + (V[i].haut || TAILLE), 0.15).project(cam); return { x: (v.x + 1) * L / 2, y: (1 - v.y) * H / 2 }; }, stats: () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, ms: +moyenne.toFixed(1), ratio }) };
   return S;
 }

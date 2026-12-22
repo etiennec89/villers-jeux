@@ -30,7 +30,7 @@ export async function dessinerLivre(o) {
     g.textAlign = "left"; g.fillStyle = "#23324a"; g.font = "400 34px " + ECRITURE; x.lignes.forEach((s, i) => g.fillText(s, X + 32, Y + 62 + i * 48));
     const cy = Y + x.h - 52, cx = X + 66; g.fillStyle = x.m.couleur || "#2183d6"; g.beginPath(); g.arc(cx, cy, 36, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(cx, cy, 31, 0, 7); g.fillStyle = "#fff"; g.fill(); g.clip();
     if (x.im) g.drawImage(x.im, cx - 33, cy - 34, 66, 66 * x.im.height / x.im.width); else { g.fillStyle = "#14304f"; g.textAlign = "center"; g.font = "400 36px " + TITRE; g.fillText((Array.from(x.m.nom)[0] || "?").toUpperCase(), cx, cy + 14); } g.restore();
-    g.textAlign = "left"; g.fillStyle = "#8f1c27"; g.font = "900 32px " + TEXTE; g.fillText(x.m.nom, X + 118, cy + 11);
+    g.textAlign = "left"; g.fillStyle = "#8f1c27"; g.font = "900 32px " + TEXTE; g.fillText(x.m.nom, X + 118, cy + 11, l - 140);
   }
   if (album.length) { const Y = 390 + hMots; g.textAlign = "center"; g.fillStyle = "#8f1c27"; g.font = "400 48px " + TITRE; g.fillText("Ce soir, on a appris que…", L / 2, Y + 60); g.textAlign = "left"; g.fillStyle = "#14304f"; g.font = "700 32px " + TEXTE; album.forEach((s, i) => g.fillText(s, MARGE + 60 + (s[0] === "•" ? 0 : 26), Y + 122 + i * 46)); }
   return c;

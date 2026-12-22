@@ -1,5 +1,5 @@
 // Une partie entière : une télé et quatre téléphones (vrais Chrome, serveur local, rien ne passe par Supabase). Environ une minute.
-// node maries/tests/e2e.mjs [dossier des captures]        LOGICIEL=1 : sans la carte graphique
+// node maries/tests/e2e.mjs [dossier des captures]        LOGICIEL=1 : sans la carte graphique, ANCIENS=1 : avec les anciens visages
 //  salle d'attente, duo choisi au téléphone, réponses secrètes et paris, téléphones rechargés, changement de question, jury, album, livre d'or
 //  et son image, bouquet, podium, « Rejouer » avec un couple inventé proposé d'office, télé rechargée. Le .env n'est jamais lu.
 if (!process.env.LOGICIEL) process.env.GPU = "1";
@@ -26,7 +26,7 @@ const neutre = "(()=>{const f=window.fetch; window.fetch=(u,...a)=>/api\\/env/.t
 try {
   s = await creerServeur({ port: 0, hote: "127.0.0.1" }); const base = s.url;
   partie("A. salle d'attente");
-  const tv = await page(base + "maries/index.html?salle=CAFE&rythme=0.35", { dir, init: neutre }); await taille(tv, 1920, 1080);
+  const tv = await page(base + "maries/index.html?salle=CAFE&rythme=0.35" + (process.env.ANCIENS ? "&anciens=1" : ""), { dir, init: neutre }); await taille(tv, 1920, 1080);
   pret("la télé affiche la salle", await attendre(tv, `window.${S} && document.querySelector("#v-code").textContent === "CAFE"`));
   const amis = ["lucie", "pierre", "theo", "alix"], tels = [];
   for (let i = 0; i < 4; i++) { const t = await page(base + "maries/manette.html?r=CAFE&j=" + (i + 1), { mobile: true, dir, init: neutre, nom: "TEL" + (i + 1) }); await taille(t, i === 3 ? 844 : 390, i === 3 ? 390 : 844, true); tels.push(t); await clic(t, `[data-ami=${amis[i]}]`); await attendre(tv, `${S}.joueurs.length === ${i + 1}`); }

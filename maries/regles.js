@@ -13,16 +13,16 @@ export const POINTS = { accord: 100, deux: 50, choix: 100, jury: 50, serie: 25 }
 export const MAX_REPONSE = 40, MAX_MOT = 140, MANQUES_MAX = 3;
 
 /* ---------- textes ---------- */
-const voyelle = (t) => /^[aeiouyàâäéèêëîïôöûüœæh]/i.test(t);
+const voyelle = (t) => /^([aeiouàâäéèêëîïôöûüœæh]|y(?![aeiouéèê]))/i.test(t); // « d’Yves », mais « de Yann »
 /* {s}, {a}, {b} deviennent des prénoms ; « de {s} » → « d’Alix », « que {s} » → « qu’Alix » */
-export const remplir = (texte, noms) => texte.replace(/\b(de|que) \{(\w)\}/g, (_, m, k) => (voyelle(noms[k]) ? (m === "de" ? "d’" : "qu’") : m + " ") + noms[k]).replace(/\{(\w)\}/g, (_, k) => noms[k]);
+export const remplir = (texte, noms) => texte.replace(/(?:\b(de|que) )?\{(\w)\}/g, (_, m, k) => (!m ? "" : voyelle(noms[k]) ? (m === "de" ? "d’" : "qu’") : m + " ") + noms[k]); // en une passe : un prénom « {b} » reste tel quel
 /* espaces insécables : ni « seul en fin de ligne, ni ? tout seul au début de la suivante */
 export const insecable = (t) => t.replace(/« /g, "«\u00a0").replace(/ ([»?!:;%])/g, "\u00a0$1");
 const maj = (t) => t[0].toUpperCase() + t.slice(1);
 const nomsDe = (P, q, nom) => ({ a: nom(P.duo[0]), b: nom(P.duo[1]), s: nom(q.sujet || P.duo[0]) });
 export const phrase = (P, q, nom) => insecable((q.genre === "deux" ? "Qui de vous deux " + q.texte : maj(remplir(q.texte, nomsDe(P, q, nom)))) + " ?");
-/* texte écrit sur un téléphone : une ligne, sans caractères invisibles */
-export const nettoyer = (t, max) => Array.from(String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim()).slice(0, max).join("").trim();
+/* texte écrit sur un téléphone : une ligne, sans caractères invisibles ni accents empilés à l'infini */
+export const nettoyer = (t, max) => Array.from(String(t == null ? "" : t).normalize("NFC").replace(/(\p{M}{2})\p{M}+/gu, "$1").replace(/[\u0000-\u001f\u007f\u200b\u200c\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\u3164\ufeff]/g, " ").replace(/\s+/g, " ").trim()).slice(0, max).join("").trim();
 const VIDES = new Set(["le", "la", "les", "l", "un", "une", "des", "du", "de", "d", "a", "au", "aux", "en", "son", "sa", "ses", "mon", "ma", "mes", "notre", "nos", "c", "est"]);
 /* « La tarte aux pommes ! » et « tarte pommes » : la même réponse (accents, articles, pluriels et ponctuation ignorés) */
 export const plat = (t) => { const l = String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").split(/[^a-z0-9]+/).filter(Boolean), u = l.filter((x) => !VIDES.has(x)); return (u.length ? u : l).map((x) => (x.length > 3 ? x.replace(/[sx]$/, "") : x)).join(" ") || String(t).trim(); };
@@ -103,7 +103,7 @@ function raconter(P, b, nom) {
   if (q.genre === "deux") return b.accord ? "c’est " + nom(x) + " qui " + q.texte + "." : (x === a && y === z ? "tout le monde veut le titre : " : x === z && y === a ? "chacun montre l’autre du doigt : " : "le mystère reste entier : ") + "qui " + q.texte + " ?";
   const debut = remplir(q.texte, nomsDe(P, q, nom)), autre = q.sujet === a ? z : a;
   if (q.genre === "choix") return debut + ", c’est « " + sansGuillemets(q.choix[b.reponses[P.duo.indexOf(q.sujet)]]) + " »" + (b.accord ? ", et " + nom(autre) + " le savait." : ", et " + nom(autre) + " l’apprend ce soir.");
-  return debut + ", c’est « " + x + " »" + (b.accord ? "." : " ou « " + y + " », selon la personne à qui on demande.");
+  return debut + ", c’est « " + x + " »" + (!b.accord ? " ou « " + y + " », selon la personne à qui on demande." : plat(x) === plat(y) ? "." : ", alias « " + y + " » : le public a tranché.");
 }
 const sansGuillemets = (t) => (/«/.test(t) ? t.replace(/[«»]/g, "").replace(/ ,/g, ",").replace(/\s+/g, " ").trim() : t[0].toLowerCase() + t.slice(1));
 /* les meilleurs moments, dans l'ordre de la soirée : on garde de la variété (accords et désaccords) */

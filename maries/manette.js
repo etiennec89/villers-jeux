@@ -21,7 +21,10 @@ creerManette({
       zone.append(carton(v.question, "Réponds en secret"), el("div", { class: "face" }, v.liste.map((j) => face(j.cle === o.moi.cle ? { ...j, nom: "Moi" } : j, m.r === j.cle, () => { if (m.r === j.cle) return; m.r = j.cle; o.vibrer(15); envoyer({ t: "choix", choix: j.cle, cle: v.cle }); o.redessiner(); }, { "data-choix": j.cle }))), statut(m.r != null, "Réponse gardée secrète", "Touche la bonne personne"), passer(v, envoyer, o));
     },
     choix(zone, v, envoyer, o) { vues.choix(zone, v, envoyer, o); zone.append(passer(v, envoyer, o)); },
-    texte(zone, v, envoyer, o) { vues.texte(zone, v, envoyer, o); zone.append(passer(v, envoyer, o)); },
+    texte(zone, v, envoyer, o) { // le brouillon suit la frappe : si le temps s'écoule avant « Valider », la réponse n'est pas perdue
+      vues.texte(zone, v, envoyer, o); zone.append(passer(v, envoyer, o)); const c = zone.querySelector("[name=texte]"); let t = 0;
+      if (c) c.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => window.VILLERS_MANETTE.envoyer({ t: "brouillon", texte: c.value, cle: v.cle }), 300); });
+    },
     pari(zone, v, envoyer, o) {
       const m = o.memo; if (m.accord === undefined) { m.accord = v.accord; m.rep = v.rep; }
       const dire = (p) => { Object.assign(m, p); o.vibrer(15); envoyer({ t: "pari", ...p, cle: v.cle }); o.redessiner(); }, fini = m.accord != null && (!v.options || m.rep != null);
