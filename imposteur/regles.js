@@ -15,6 +15,8 @@ export const nbIntrus = (n) => (n <= 5 ? 1 : n <= 9 ? 2 : n <= 12 ? 3 : 4);
 export const nbTours = (n) => (n <= 6 ? 2 : 1);
 
 export function melanger(l, alea = Math.random) { const t = l.slice(); for (let i = t.length - 1; i > 0; i--) { const k = Math.floor(alea() * (i + 1)); [t[i], t[k]] = [t[k], t[i]]; } return t; }
+/* un texte tapé par un joueur : une seule ligne, sans caractère invisible ni sens d'écriture retourné, accents empilés limités, jamais coupé au milieu d'un emoji */
+export const propre = (t, max) => Array.from(String(t == null ? "" : t).replace(/[\u0000-\u0008\u000e-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, "").replace(/(\p{M}{2})\p{M}+/gu, "$1").replace(/\s+/g, " ").trim()).filter((c) => !/^[\ud800-\udfff]$/.test(c)).slice(0, max).join("").trim();
 const compter = (l) => { const n = {}; l.forEach((x) => { n[x] = (n[x] || 0) + 1; }); return n; };
 const STATS = { debuts: 0, rangs: 0, intrus: 0, justes: 0, echappes: 0, pris: 0, trouves: 0, soupcons: 0, bravos: 0 };
 
@@ -38,9 +40,10 @@ function tirerRoles(E, alea) {
   choisis.forEach((c, i) => { roles[c] = i < mouettes ? "mouette" : "imposteur"; });
   return roles;
 }
-/* La Mouette n'ouvre jamais ; parmi les autres, c'est celui qui a ouvert le moins souvent. Ensuite, ceux qui ont surtout parlé tôt passent plus tard. */
+/* La Mouette n'ouvre jamais ; parmi les autres, c'est le plus souvent celui qui a le moins ouvert. Pas toujours : sinon, voir passer le tour de
+   quelqu'un qui n'a jamais ouvert le dénoncerait comme Mouette. Ensuite, ceux qui ont surtout parlé tôt passent plus tard. */
 export function ordreDeParole(joueurs, roles, stats, alea = Math.random) {
-  const l = melanger(joueurs, alea), premier = l.filter((c) => roles[c] !== "mouette").sort((a, b) => stats[a].debuts - stats[b].debuts)[0];
+  const l = melanger(joueurs, alea), peuvent = l.filter((c) => roles[c] !== "mouette"), premier = alea() < 0.3 ? peuvent[0] : peuvent.sort((a, b) => stats[a].debuts - stats[b].debuts)[0];
   return [premier, ...l.filter((c) => c !== premier).sort((a, b) => stats[b].rangs - stats[a].rangs + (alea() - 0.5) * joueurs.length)];
 }
 export function donner(E, alea = Math.random, speciale) {
@@ -139,6 +142,13 @@ export function complet(E, present = () => true) {
     default: return false;
   }
 }
+/* combien de millisecondes attendre avant d'avancer sans la fin du minuteur, ou null s'il faut encore attendre quelqu'un ; ecoule = temps déjà passé sur l'étape.
+   Réponses au complet : le temps de voir la dernière (à l'écrit, de lire l'indice précédent). Orateur sans réseau : on ne fait pas patienter tout son tour. */
+export function patience(E, present = () => true, ecoule = 0) {
+  if (complet(E, present)) return E.phase === "parole" ? Math.max(900, 3400 - ecoule) : 800;
+  if (E.phase === "parole" && !present(parleur(E)) && E.joueurs.some(present)) return Math.max(900, (E.options.indices === "ecrit" ? 4000 : 8000) - ecoule);
+  return null;
+}
 /* message d'un téléphone ; renvoie true si quelque chose a changé, "contient" si l'indice est refusé, "dit" si l'orateur a fini */
 export function message(E, c, m) {
   if (!E.joueurs.includes(c) || !m || typeof m !== "object") return false; const M = E.M, connu = (x) => typeof x === "string" && E.joueurs.includes(x) && x !== c;
@@ -148,7 +158,7 @@ export function message(E, c, m) {
   if (m.t === "dit") return E.phase === "parole" && E.options.indices !== "ecrit" && parleur(E) === c && m.n === M.tour ? "dit" : false;
   if (m.t === "indice") {
     if (E.options.indices !== "ecrit" || !["donne", "parole"].includes(E.phase) || M.indices[c].length !== m.n) return false;
-    const t = String(m.texte == null ? "" : m.texte).replace(/\s+/g, " ").trim().slice(0, MAX_INDICE);
+    const t = propre(m.texte, MAX_INDICE);
     if (!t) { if (!M.brouillons[c]) return false; delete M.brouillons[c]; return true; }
     // comparé seulement à SON mot : refuser aussi l'autre mot apprendrait à l'imposteur que c'est le bon
     const sien = motDe(M, c); if (sien && contient(t, sien)) return "contient";
@@ -160,7 +170,7 @@ export function message(E, c, m) {
     if (m.n !== E.n || !["vote", "departage"].includes(E.phase) || !Array.isArray(m.pour)) return false; const dep = E.phase === "departage", l = [...new Set(m.pour)];
     if (l.length !== (dep ? 1 : M.nb) || !l.every((x) => connu(x) && (!dep || M.candidats.includes(x)))) return false; M.votes[c] = l; return true;
   }
-  if (E.phase === "rattrapage" && m.t === "texte") { if (!demasques(M).includes(c) || M.essais[c] != null || typeof m.texte !== "string" || !m.texte.trim()) return false; M.essais[c] = m.texte.trim().slice(0, 30); return true; }
+  if (E.phase === "rattrapage" && m.t === "texte") { if (!demasques(M).includes(c) || M.essais[c] != null || typeof m.texte !== "string") return false; const t = propre(m.texte, 30); if (!t) return false; M.essais[c] = t; return true; }
   if (E.phase === "rattrapage" && m.t === "choix") { if (demasques(M).includes(c) || !connu(m.choix)) return false; M.bravos[c] = m.choix; return true; }
   return false;
 }
@@ -198,7 +208,7 @@ export function vuePour(E, c, fin) {
     case "departage": return { type: "vote", ...base, ...secret, n: E.n, nb: 1, departage: true, cles: M.candidats.filter((x) => x !== c), choisis: M.votes[c] || null };
     case "projecteur": return { type: "attente", cle: "proj" + E.manche, icone: "🔦", titre: "Regarde la télé", texte: "Le projecteur cherche les intrus…" };
     case "rattrapage": return demasques(M).includes(c)
-      ? { type: "texte", ...base, titre: M.roles[c] === "mouette" ? "La Mouette est repérée !" : "C'était toi, l'imposteur !", texte: (M.roles[c] === "mouette" ? "" : "Tu n'avais pas le même mot que la bande. ") + "Devine le mot de la bande pour gagner " + POINTS.rattrapage + " points.", indication: "Le mot de la bande", max: 30, bouton: "Je tente !", unique: true, choisi: M.essais[c] }
+      ? { type: "texte", ...base, mot: motDe(M, c), titre: M.roles[c] === "mouette" ? "La Mouette est repérée !" : "C'était toi, l'imposteur !", texte: (M.roles[c] === "mouette" ? "" : "Ton mot n'était pas celui de la bande. ") + "Devine le mot de la bande pour gagner " + POINTS.rattrapage + " points.", indication: "Le mot de la bande", max: 30, bouton: "Je tente !", unique: true, choisi: M.essais[c] }
       : { type: "bravo", ...base, cles: M.ordre.filter((x) => x !== c), choisi: M.bravos[c] || null };
     case "verite": return { type: "verite", ...base, role: M.roles[c], pris: M.suspects.includes(c), mot: M.mot, voisin: Object.values(M.roles).includes("imposteur") ? M.voisin : null, gain: M.gains[c] || 0, detail: M.detail[c] || [], total: E.points[c], pret: !!E.prets[c], derniere: E.manche >= E.total };
     default: return { type: "attente", titre: "Regarde la télé" };

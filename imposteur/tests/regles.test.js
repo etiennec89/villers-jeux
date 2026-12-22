@@ -70,8 +70,13 @@ test("un indice écrit ne peut pas contenir son mot ; écrire celui des autres n
 });
 
 /* ================= ORDRE ET ROLES ================= */
-test("la Mouette n'ouvre jamais, et chacun ouvre à son tour", () => {
-  for (const n of [3, 5, 8, 16]) for (let g = 1; g < 30; g++) { const E = jouer(n, { intrus: "mouette", manches: n }, g, (E) => { if (E.M) assert.notEqual(E.M.roles[E.M.ordre[0]], "mouette"); }); const d = E.joueurs.map((c) => E.stats[c].debuts); assert.ok(Math.max(...d) - Math.min(...d) <= 2, n + " joueurs : " + d); }
+test("la Mouette n'ouvre jamais, et l'ouverture tourne", () => {
+  for (const n of [3, 5, 8, 16]) for (let g = 1; g < 30; g++) { const E = jouer(n, { intrus: "mouette", manches: n }, g, (E) => { if (E.M) assert.notEqual(E.M.roles[E.M.ordre[0]], "mouette"); }); const d = E.joueurs.map((c) => E.stats[c].debuts); assert.ok(Math.max(...d) <= 5, n + " joueurs : " + d); }
+});
+test("voir passer le tour de celui qui n'a jamais ouvert ne le dénonce pas comme Mouette", () => {
+  const l = gens(4), stats = Object.fromEntries(l.map((c) => [c, { debuts: 1, rangs: 0 }])); stats.j0.debuts = 0; const roles = { j0: "bande", j1: "bande", j2: "bande", j3: "imposteur" }, a = graine(5);
+  let lui = 0; for (let i = 0; i < 1000; i++) if (R.ordreDeParole(l, roles, stats, a)[0] === "j0") lui++; assert.ok(lui > 650 && lui < 900, "le plus souvent lui, mais pas toujours : " + lui);
+  roles.j0 = "mouette"; for (let i = 0; i < 200; i++) assert.notEqual(R.ordreDeParole(l, roles, stats, a)[0], "j0");
 });
 test("les rôles tournent, et chaque manche a le bon nombre d'intrus", () => {
   const E = jouer(8, { manches: 40 }, 3, (E) => { if (E.M) assert.equal(Object.values(E.M.roles).filter((r) => r !== "bande").length, 2); });
@@ -109,3 +114,22 @@ test("classement trié, une note pour chacun, durée raisonnable", () => {
   const E = jouer(8, { manches: 3 }, 12), c = R.classement(E); assert.equal(c.length, 8); assert.ok(c.every((x, i) => x.note && (!i || x.points <= c[i - 1].points)));
   for (const n of [3, 8, 16]) { let s = 0, avant = null; jouer(n, { manches: 3 }, 6, (E) => { if (E.n !== avant) { avant = E.n; s += R.duree(E); } }); assert.ok(s / 60 < 30, n + " joueurs : " + Math.round(s / 60) + " min au plus long"); }
 });
+
+/* ================= RELECTURE ================= */
+test("textes hostiles : sens retourné, invisibles, accents empilés, emoji coupé", () => {
+  assert.equal(R.propre("  a\n\tb\u202Ec\u0000\u200B ", 24), "a bc"); assert.equal(R.propre("\u200B\u2060\uFEFF", 24), ""); assert.equal(R.propre(null, 9), "");
+  assert.equal(R.propre("🦀".repeat(40), 24), "🦀".repeat(24)); assert.ok(R.propre("e" + "\u0301".repeat(50), 60).length <= 3); assert.equal(R.propre("a\ud83e", 9), "a"); assert.equal(R.propre("<b>Été</b>", 24), "<b>Été</b>");
+  const E = R.creerPartie(gens(3), { indices: "ecrit" }); R.suite(E, graine(3)); assert.equal(R.message(E, "j0", { t: "indice", n: 0, texte: "\u200B\u202E" }), false, "un indice invisible n'est pas un indice");
+});
+test("un orateur sans réseau ne fait pas patienter tout son tour ; présent, on l'attend", () => {
+  for (const [indices, ms] of [["voix", 8000], ["ecrit", 4000]]) {
+    const E = R.creerPartie(gens(5), { indices }); R.suite(E, graine(2)); R.suite(E, graine(2)); const q = R.parleur(E); assert.equal(E.phase, "parole");
+    assert.equal(R.patience(E), null); assert.equal(R.patience(E, (c) => c !== q, 0), ms); assert.equal(R.patience(E, (c) => c !== q, 60000), 900); assert.equal(R.patience(E, () => false), null, "tout le monde coupé : le minuteur suffit"); assert.equal(R.patience(E, (c) => c === q), null);
+  }
+  const E = table(); assert.equal(R.patience(E), null); voter(E, { j0: "j1", j1: "j0", j2: "j0", j3: "j0", j4: "j0" }); assert.equal(R.patience(E), 800);
+});
+test("une nouvelle partie évite les mots déjà joués dans la soirée", () => {
+  const libres = PAIRES.slice(0, 5).map((p) => p.id), deja = PAIRES.slice(5).map((p) => p.id);
+  for (let g = 1; g < 40; g++) { const E = R.creerPartie(gens(4), {}, { utilises: deja }); assert.equal(E.phase, "regles"); R.suite(E, graine(g)); assert.ok(libres.includes(E.utilises.at(-1))); }
+});
+test("l'imposteur démasqué revoit son mot, jamais celui de la bande", () => { const E = table(); voter(E, { j1: "j0", j2: "j0" }); while (E.phase !== "rattrapage") R.suite(E); const v = R.vuePour(E, "j0"); assert.equal(v.mot, E.M.voisin); assert.ok(!v.texte.includes(E.M.voisin) && !JSON.stringify(v).includes(E.M.mot), "son mot reste sous la carte masquée"); });

@@ -47,7 +47,7 @@ try {
     const q = cles.indexOf(await tv.ev(`${P}.parleur`)), autre = (q + 1) % 4; await exiger(T[q], `document.querySelector("#m-dit")`, 4000); vus++;
     if (k < 2) { await clic(T[autre], "[data-mimique=" + (k ? "louche" : "colle") + "]"); verif("réaction visible sur la télé", await attendre(tv, `document.querySelector("[data-cle='${cles[q]}'] .mimiques")`, 3000)); }
     if (k === 1) { await wait(500); await shot(tv, "tele-parole.png"); await shot(T[q], "tel-parole.png"); await shot(T[autre], "tel-ecoute.png"); await secret("la parole"); }
-    const n = await tv.ev(`${P}.n`); await clic(T[q], "#m-dit"); await exiger(tv, `${P}.n > ${n}`, 4000);
+    const n = await tv.ev(`${P}.n`); await wait(550); await clic(T[q], "#m-dit"); await exiger(tv, `${P}.n > ${n}`, 4000);
   }
   verif("chacun a parlé deux fois, puis le débat", vus === 8 && (await tv.ev(`${P}.phase`)) === "debat"); await exiger(T[0], vue("debat"));
   for (let i = 0; i < 4; i++) if (i !== imp) await clic(T[i], `[data-choix='${cles[imp]}']`); verif("trois doigts pointés sur la télé", await attendre(tv, `document.querySelectorAll("[data-cle='${cles[imp]}'] .i-doigts .v-portrait").length === 3`, 3000)); await wait(400); await shot(tv, "tele-debat.png"); await shot(T[(imp + 1) % 4], "tel-debat.png");

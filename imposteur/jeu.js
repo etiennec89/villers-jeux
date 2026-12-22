@@ -1,6 +1,6 @@
 /* L'imposteur, écran télé : une table de jeu au casino, la nuit. Les règles sont dans regles.js.
    L'écran est dessiné UNIQUEMENT à partir de publique(E) : aucun mot ni rôle n'y figure avant sa révélation.
-   Barre d'espace ou clic : passer à l'étape suivante. Captures : ?demo=8&phase=vote (voir le bas du fichier). */
+   Barre d'espace : passer à l'étape suivante. Captures : ?demo=8&phase=vote (voir le bas du fichier). */
 import { creerSalle, el, portrait, pluriel } from "../commun/partie.js";
 import * as R from "./regles.js";
 import { THEME } from "./mots.js";
@@ -10,7 +10,7 @@ const zone = document.getElementById("jeu"), Q = new URLSearchParams(location.se
 let E = null, tempo = null, attente = null, depuis = 0; // la partie, le minuteur de l'étape, le passage anticipé en cours, le début de l'étape
 
 const salle = creerSalle({
-  jeu: "imposteur", titre: "L'imposteur", accroche: "Tout le monde a le même mot. Enfin, presque tout le monde…", min: 3, max: 16,
+  jeu: "imposteur", titre: "L'Imposteur", accroche: "Tout le monde a le même mot. Enfin, presque tout le monde…", min: 3, max: 16,
   options: [
     { id: "manches", nom: "Manches", valeurs: [3, 5, 8], defaut: 3 },
     { id: "indices", nom: "Indices", valeurs: [{ v: "voix", nom: "À voix haute" }, { v: "ecrit", nom: "Écrits" }], defaut: "voix" },
@@ -18,8 +18,8 @@ const salle = creerSalle({
     { id: "debat", nom: "Débat", valeurs: [{ v: 40, nom: "Court" }, { v: 60, nom: "Normal" }, { v: 100, nom: "Long" }], defaut: 60 }
   ],
   sur: {
-    lancer(joueurs, options) { ouvrir(R.creerPartie(joueurs.map((j) => j.cle), options)); },
-    reprendre(joueurs, options, m) { ouvrir(R.creerPartie(joueurs.map((j) => j.cle), options, m)); },
+    lancer(joueurs, options) { ouvrir(R.creerPartie(joueurs.map((j) => j.cle), options, { utilises: dejaVus() })); },
+    reprendre(joueurs, options, m) { if (joueurs.length < 3) { salle.finir(); return salle.annonce("Il faut être au moins 3 pour reprendre"); } ouvrir(R.creerPartie(joueurs.map((j) => j.cle), options, m)); },
     message(j, m) {
       if (!E) return; const r = R.message(E, j.cle, m);
       if (r === "contient") return salle.envoyer(j, { t: "contient" });
@@ -28,7 +28,7 @@ const salle = creerSalle({
       if (m.t === "accuse" && m.pour) salle.son("clic", salle.joueur(m.pour).numero); else if (m.t === "mimique") salle.son("clic", m.v === "louche" ? -5 : 4); else if (m.t !== "pret" || m.v !== false) salle.son("point", j.numero % 8);
       salle.vue(j, vue(j)); majSieges(); majCentre(); verifier();
     },
-    arrivee(j) { salle.annonce(j.nom + " est de retour"); majSieges(); }, depart(j) { salle.annonce(j.nom + " a perdu le réseau, sa place est gardée"); majSieges(); verifier(); },
+    arrivee(j) { salle.annonce(j.nom + " est de retour"); if (E && R.parleur(E) === j.cle) { clearTimeout(attente); attente = null; } majSieges(); verifier(); }, depart(j) { salle.annonce(j.nom + " a perdu le réseau, sa place est gardée"); majSieges(); verifier(); },
     retour() { fermer(); }
   }
 });
@@ -38,25 +38,29 @@ function vue(j) { const v = R.vuePour(E, j.cle, tempo ? tempo.fin : undefined); 
 
 /* ================= déroulé ================= */
 function ouvrir(partie) { E = partie; zone.hidden = false; batir(); if (E.phase === "fin") return terminer(); etape(); }
-function fermer() { clearTimeout(attente); attente = null; tempo = null; E = null; zone.hidden = true; zone.replaceChildren(); sieges.clear(); }
+function fermer() { retenir(); clearTimeout(attente); attente = null; tempo = null; E = null; zone.hidden = true; zone.replaceChildren(); sieges.clear(); }
 function etape() {
   clearTimeout(attente); attente = null; if (tempo) tempo.arreter(); depuis = performance.now();
   const s = R.duree(E), muet = E.phase === "projecteur"; tempo = null;
   if (muet) { const n = E.n; attente = setTimeout(() => { attente = null; if (E && E.n === n) suivant(); }, s * 1000); } else tempo = salle.minuteur(s, { fin: () => { tempo = null; suivant(); } });
   dessiner(); salle.vueTous(vue); ambiance(); verifier();
 }
-/* tout le monde a répondu : on laisse voir la dernière réponse, puis on avance */
+/* tout le monde a répondu, ou celui qu'on attend n'a plus de réseau : un court instant, puis on avance */
 function verifier() {
-  if (!E || attente || !R.complet(E, present)) return; const n = E.n, ecrit = E.phase === "parole";
-  attente = setTimeout(() => { attente = null; if (E && E.n === n && R.complet(E, present)) suivant(); }, ecrit ? Math.max(900, 3400 - (performance.now() - depuis)) : 800); // à l'écrit : le temps de lire l'indice précédent
+  if (!E || attente) return; const n = E.n, dans = R.patience(E, present, performance.now() - depuis); if (dans == null) return;
+  attente = setTimeout(() => { attente = null; if (E && E.n === n && R.patience(E, present) != null) suivant(); }, dans);
 }
 function suivant() {
   if (!E) return; const derniere = E.manche + 1 === E.total && ["verite", "regles", "reprise"].includes(E.phase);
   R.suite(E, Math.random, derniere && Math.random() < 0.3 ? paireDesMaries() : undefined);
   if (E.phase === "donne" || E.phase === "verite") salle.memoriser(R.memoire(E));
-  if (E.phase === "verite") for (const c of E.joueurs) salle.joueur(c).score = E.points[c];
+  if (E.phase === "verite") { retenir(); for (const c of E.joueurs) salle.joueur(c).score = E.points[c]; }
   E.phase === "fin" ? terminer() : etape();
 }
+/* les mots déjà joués sur cette télé : une soirée de plusieurs parties ne retombe pas dessus. Noté une fois la manche finie, jamais pendant. */
+const VUS = "villers-imposteur-deja";
+function dejaVus() { try { const l = JSON.parse(localStorage.getItem(VUS)); return Array.isArray(l) ? l.filter((x) => typeof x === "string") : []; } catch (e) { return []; } }
+function retenir() { if (E) try { localStorage.setItem(VUS, JSON.stringify(E.utilises)); } catch (e) { /* navigation privée */ } }
 /* clin d'œil privé : à la dernière manche, les deux mots peuvent être les prénoms du couple (commun/mariage.js, neutre sans .env) */
 function paireDesMaries() { const m = window.VILLERS_MARIAGE; return m && m.actif && m.prenoms.length === 2 ? { a: m.prenoms[0], b: m.prenoms[1], theme: "mariage" } : undefined; }
 function terminer() {
