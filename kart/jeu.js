@@ -549,7 +549,8 @@ async function prepareRace() {
     // tout rendre visible le temps d'un dessin : envoie au GPU les géométries et textures de toute la piste
     const saved = []; scene.traverse((o) => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); toutVisible(T);
     introCam(0);
-    if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cine), wait(6000)]);
+    // shaders : on attend qu'ils soient prêts (6 s au plus), sans compileAsync de three, qui plante si le circuit change et libère ses matières pendant l'attente
+    { const mats = renderer.compile(scene, cine), fin = performance.now() + 6000; while (id === G.raceId && G.loading && performance.now() < fin) { mats.forEach((m) => { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) mats.delete(m); }); if (!mats.size) break; await wait(10); } }
     if (id === G.raceId) { renderer.setScissorTest(true); renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, cine); }
     saved.forEach(([o, v, f]) => { o.visible = v; o.frustumCulled = f; });
     // on retire les exemplaires sans libérer leurs matériaux : les programmes compilés restent en cache pour la course
@@ -872,6 +873,7 @@ function stepKart(k, dt) {
   if (k.under) { if (k.v > MAXV * 0.9 && k.boost <= 0) k.v -= 6 * dt; if (Math.random() < 0.25) spark(k.x, k.y + 1.2, k.z, "#d8f3ff", (Math.random() - 0.5) * 2, 4 + Math.random() * 3, (Math.random() - 0.5) * 2, 0.25, 1.2); }
   if (k.glide && k.air) { k.vh -= 11 * dt; if (k.vh < -4) k.vh = -4; k.v = Math.max(k.v, MAXV * 0.92); const hw = T.halfAt(k.s) * 0.85; k.d = Math.max(-hw, Math.min(hw, k.d)); }
   else k.vh -= (k.under ? 22 : k.rampAir ? 40 : 60) * dt;
+  if (k.h > 4 && sousVoute(T, k.s, 40)) k.vh = Math.min(k.vh, -3 * (k.h - 4)); // en vol, on se pose avant la voûte
   k.h += k.vh * dt;
   // un kart trop lent pour décoller (tête-à-queue, départ arrêté) roule sur le tremplin au lieu de passer dedans
   const sol = k.vh <= 0 ? solTremplin(T, k) : 0;
@@ -1066,7 +1068,7 @@ function visual(k, dt) {
   m.position.set(k.x, k.y, k.z).addScaledVector(k.U, hopY);
   u.body.rotation.z = k.trick && k.air && !k.glide ? u.body.rotation.z + dt * 13 : 0;
   if (u.glider) { const want = k.glide && k.air ? 1 : 0; u.gl = (u.gl || 0) + (want - (u.gl || 0)) * Math.min(1, dt * 7); u.glider.visible = u.gl > 0.03; u.glider.scale.setScalar(Math.max(0.03, u.gl)); u.glider.rotation.x = -(k.steerS || 0) * 0.25 * u.gl; }
-  m.visible = !(k.inv > 0 && k.spin <= 0 && Math.floor(G.t * 16) % 2 === 0) || k.star > 0;
+  m.visible = true; // protégé après un choc : la carrosserie palpite en clair (plus bas), le kart reste toujours visible
   const sc = (k.shrink > 0 ? 0.55 : k.giant > 0 ? 1.8 : 1) * 0.88;
   u.body.rotation.x = (u.body.rotation.x || 0) + ((-(k.turnNow || 0) * 0.12 * Math.min(1, k.v / 20)) - (u.body.rotation.x || 0)) * Math.min(1, dt * 8); u.ech = (u.ech || sc) + (sc - (u.ech || sc)) * Math.min(1, dt * 8);
   { const h = Math.min(dt, 0.033); k.ecrV = (k.ecrV || 0) - ((k.ecr || 0) * 260 + (k.ecrV || 0) * 15) * h; k.ecr = Math.max(-0.32, Math.min(0.26, (k.ecr || 0) + k.ecrV * h)); m.scale.set(u.ech * (1 - k.ecr * 0.35 + (k.boost > 0 ? 0.03 : 0)), u.ech * (1 + k.ecr), u.ech * (1 - k.ecr * 0.35)); } // le kart s'écrase et se détend
@@ -1083,7 +1085,7 @@ function visual(k, dt) {
   if (u.rig) u.rig.drive(k, dt);
   if (u.cal && !u.rig) { const hello = G.phase === "count" || G.phase === "intro" || k.finished; u.cal.pose(hello ? "wave" : "drive", G.t, { steer: k.steerS || 0, seated: true }); }
   if (u.pil) pilotAnim(k, u, dt);
-  if (k.star > 0) { tmpC.set("#ffb01f").multiplyScalar((0.45 + 0.3 * Math.sin(G.t * 13)) * (k.star < 1.5 && Math.floor(G.t * 8) % 2 ? 0.3 : 1)); u.brillait = true; u.peintures.forEach((p) => p.emissive.copy(tmpC)); } else if (u.brillait) { u.brillait = false; u.peintures.forEach((p) => p.emissive.setRGB(0, 0, 0)); }
+  if (k.star > 0) { tmpC.set("#ffb01f").multiplyScalar((0.45 + 0.3 * Math.sin(G.t * 13)) * (k.star < 1.5 && Math.floor(G.t * 8) % 2 ? 0.3 : 1)); u.brillait = true; u.peintures.forEach((p) => p.emissive.copy(tmpC)); } else if (k.inv > 0 && k.spin <= 0) { tmpC.setScalar(0.3 + 0.28 * Math.sin(G.t * 26)); u.brillait = true; u.peintures.forEach((p) => p.emissive.copy(tmpC)); } else if (u.brillait) { u.brillait = false; u.peintures.forEach((p) => p.emissive.setRGB(0, 0, 0)); }
   u.flame.visible = k.boost > 0 || k.rocket > 0; if (u.flame.visible) { u.flame.scale.set(1, 0.8 + Math.random() * 0.6, 1); if (Math.random() < 0.85) { const p = m.position.clone().addScaledVector(b.F, -2.9).addScaledVector(b.U, 1).addScaledVector(b.Z, (Math.random() - 0.5) * 0.8); spark(p.x, p.y, p.z, Math.random() < 0.5 ? "#ffb02e" : "#ffe27a", b.F.x * k.v * 0.45, b.F.y * k.v * 0.45 + 1, b.F.z * k.v * 0.45, 0.22, 0.9, 1, 0); if (Math.random() < 0.5) spark(p.x, p.y, p.z, "#fff8e4", b.F.x * k.v * 0.5 + (Math.random() - 0.5) * 5, 2.5 + Math.random() * 3, b.F.z * k.v * 0.5 + (Math.random() - 0.5) * 5, 0.5, 0.42); } }
   if (k.rocket > 0 && !u.voile) { u.voile = voile(PBY[k.char].color); u.voile.position.set(u.rig ? -1.6 : -1.3, u.rig ? 2.6 : 0.9, 0); m.add(u.voile); } if (u.voile) { u.vl = (u.vl || 0) + ((k.rocket > 0 ? 1 : 0) - (u.vl || 0)) * Math.min(1, dt * 9); u.voile.visible = u.vl > 0.03; u.voile.scale.setScalar(Math.max(0.03, u.vl)); u.voile.rotation.set(Math.sin(G.t * 3) * 0.06, 0.28 + Math.sin(G.t * 2.3) * 0.1, 0); }
   if (k.spin <= 0 && k.spinRot) k.spinRot = 0;
@@ -1159,14 +1161,17 @@ function cameraFor(v, dt) {
   // la caméra recule un peu avec la vitesse (lissé) ; sa position est lissée PAR RAPPORT au kart : pas de retard qui varie d'une image à l'autre
   const recul = Math.max(0, Math.min(k.v, 50)) * 0.085 * Math.cos(v.psi || 0); v.recul = v.recul == null ? recul : v.recul + (recul - v.recul) * (1 - Math.exp(-dt * 3));
   const turbo = k.boost > 0 || k.rocket > 0; v.elan = (v.elan || 0) + ((turbo ? 1.1 + 2.1 * (k.coupAv || 0) : 0) - (v.elan || 0)) * (1 - Math.exp(-dt * (turbo ? 7 : 2.6))); // le kart prend de l'avance au départ du turbo, la caméra le rattrape
-  const large = views.length === 2 ? 1 : 0, back = ((8.7 + large * 0.6 + v.elan) * (k.giant > 0 ? 1.4 : 1) + tallK * 1.6 + v.recul) * (1 - 0.18 * (v.tour || 0)), upH = 3.45 * (k.giant > 0 ? 1.4 : 1) + tallK * 2.2;
+  const large = views.length === 2 ? 1 : 0, back = ((8.7 + large * 0.6 + v.elan) * (k.giant > 0 ? 1.4 : 1) + tallK * 1.6 + v.recul) * (1 + 0.12 * (v.tour || 0)), upH = 0.5 * (v.tour || 0) + 3.45 * (k.giant > 0 ? 1.4 : 1) + tallK * 2.2;
   // cap de caméra lissé : on suit la direction du kart sans tourbillonner (dérapage, tête-à-queue)
   // après l'arrivée, elle tourne autour du kart et vient se placer devant lui
-  const face = k.finished && !k.air && Math.abs(k.d) < 40; v.tour = Math.max(0, Math.min(1, (v.tour || 0) + (face ? dt / 1.7 : -dt))); const de = v.tour * v.tour * (3 - 2 * v.tour);
-  const tgtPsi = k.spin > 0 ? (v.psi0 || 0) : k.psi * 0.85 - v.der * 0.5; v.psi0 = (v.psi0 == null ? tgtPsi : v.psi0 + (tgtPsi - v.psi0) * (1 - Math.exp(-dt * 4))); v.psi = v.psi0 + de * (k.d > 0 ? 2.75 : -2.75);
-  const T0 = G.T, sC = k.s - back * Math.cos(v.psi), lim = T0.BARAt(T0.wrapS(sC)) - 0.8;
+  const T0 = G.T, face = k.finished && !k.air && Math.abs(k.d) < 40; v.tour = Math.max(0, Math.min(1, (v.tour || 0) + (face ? dt / 1.7 : -dt))); const de = v.tour * v.tour * (3 - 2 * v.tour);
+  const tgtPsi = k.spin > 0 ? (v.psi0 || 0) : k.psi * 0.85 - v.der * 0.5; v.psi0 = (v.psi0 == null ? tgtPsi : v.psi0 + (tgtPsi - v.psi0) * (1 - Math.exp(-dt * 4))); const tourne = T0.closed ? 2.75 : 1.5; v.psi = v.psi0 + de * (k.d > 0 ? tourne : -tourne); // piste ouverte : vue de côté, la route s'arrête juste après la ligne
+  const sC = k.s - back * Math.cos(v.psi), lim = T0.BARAt(T0.wrapS(sC)) - 0.8;
   const dC = Math.max(-lim, Math.min(lim, k.d - back * Math.sin(v.psi)));
-  const pied = T0.posAt(k.s, k.d, 0), want = T0.posAt(sC, dC, upH + Math.max(0, k.h) * 0.8);
+  const pied = T0.posAt(k.s, k.d, 0), want = T0.posAt(sC, dC, upH + Math.max(0, k.h) * 0.8 + (v.leve || 0));
+  // un obstacle entre la caméra et le kart (pile de caisses…) : elle passe au-dessus
+  const gene = T0.obstacles.some((o) => { const a = relS(o.s, sC); return a > -4 && a < back + 1 && Math.abs(o.d - (dC + (k.d - dC) * a / back)) < (o.r || 2) + 1.2; }); v.leve = (v.leve || 0) + ((gene ? 3.6 : 0) - (v.leve || 0)) * (1 - Math.exp(-dt * (gene ? 9 : 2.5)));
+  if (sousVoute(T0, sC, 32)) { const fr = T0.frame(T0.wrapS(sC)), up = want.clone().sub(fr.p).dot(fr.U); if (up > 6.5) want.addScaledVector(fr.U, 6.5 - up); } // on entre en volant dans un tunnel : la caméra passe sous le linteau
   // sous la voûte du château, la caméra reste basse
   { const zi = T0.wrapS(sC) / (T0.LL / T0.N); if ((T0.zones || []).some(([z, a2, b2]) => z === "chateau" && zi > a2 - 4 && zi < b2 + 4)) { const fr = T0.frame(T0.wrapS(sC)), up = want.clone().sub(fr.p).dot(fr.U); if (up > 9) want.addScaledVector(fr.U, 9 - up); } }
   const f = 1 - Math.exp(-dt * (k.spin > 0 ? 3 : 7));
@@ -1178,10 +1183,16 @@ function cameraFor(v, dt) {
   k.secousse = Math.max(0, (k.secousse || 0) - dt * 3.6); const se = k.secousse * k.secousse * 0.16; cam.position.copy(v.cp).addScaledVector(b.U, Math.sin(G.t * 61) * se).addScaledVector(b.Z, Math.sin(G.t * 47) * se * 0.6);
   const pen = k.fall > 0 || k.spin > 0 || k.air && !k.glide ? 0 : -(k.driftDir ? k.driftDir * 0.055 : (k.steerS || 0) * 0.035) * Math.min(1, Math.abs(k.v) / 25); v.pen = (v.pen || 0) + (pen - (v.pen || 0)) * (1 - Math.exp(-dt * 4.5));
   cam.up.copy(v.cu).addScaledVector(b.Z, -v.pen).normalize();
-  cam.lookAt(new V3(k.x, k.y, k.z).addScaledVector(b.F, 11 * (1 - de)).addScaledVector(b.U, 1.75 + 0.35 * de));
   const fov = (large ? 56 : 66) + (turbo ? 11 + 3 * (k.coupAv || 0) : 0) + Math.max(0, Math.min(1, k.v / MAXV)) * 6;
   if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * (fov > cam.fov ? 6 : 2.2))); cam.updateProjectionMatrix(); } // s'ouvre vite, se referme doucement
+  // regard : 11 m devant le kart ; s'il allait sortir de l'image (virage relevé, caméra rapprochée par un mur), on vise plus près de lui
+  const viser = (d) => { cam.lookAt(vA.set(k.x, k.y, k.z).addScaledVector(b.F, d * (1 - de)).addScaledVector(b.U, 1.75 + 0.35 * de)); cam.updateMatrixWorld(); let e = 0;
+    for (const [x, y, z] of CADRE) { vB.set(k.x, k.y, k.z).addScaledVector(b.F, x).addScaledVector(b.U, y).addScaledVector(b.Z, z).project(cam); e = Math.max(e, Math.abs(vB.x), Math.abs(vB.y)); } return e; };
+  let vise = Math.min(11, (v.vise == null ? 11 : v.vise) + dt * 9); while (viser(vise) > 0.93 && vise > 0) vise = Math.max(0, vise - 1); v.vise = vise;
+  for (let i = 0; i < 4 && viser(vise) > 0.95; i++) cam.position.addScaledVector(vA.copy(cam.position).sub(k).normalize(), 1.2); // encore trop près : un pas en arrière
 }
+const sousVoute = (T, s, av = 6) => { /* av : mètres annoncés avant l'entrée */ if (!T.galeries) return false; const i = T.wrapS(s) / (T.LL / T.N); return T.galeries.tunnels.some((g) => (g.a <= g.b ? i > g.a - av / (T.LL / T.N) && i < g.b + 3 : i > g.a - av / (T.LL / T.N) || i < g.b + 3)); };
+const CADRE = [[2.4, 0, 1.2], [2.4, 0, -1.2], [-2.4, 0, 1.2], [-2.4, 0, -1.2], [-0.5, 3.3, 0]];
 
 /* ---------- interface de course ---------- */
 const ord = (n) => (n === 1 ? "er" : "e");
@@ -1341,19 +1352,19 @@ function loop(now) {
   lots(dt); fans(dt); etincelles.avancer(dt);
   // rendu des vues
   renderer.setScissorTest(true);
-  const H = innerHeight, loin = scene.fog.far, pr = renderer.getPixelRatio(), part = views.length >= 3 ? 0.55 : views.length === 2 ? 0.75 : 1; // écran partagé : la brume se rapproche, chaque petite vue dessine moins de décor lointain
+  const H = innerHeight, loin = scene.fog.far, pr = renderer.getPixelRatio(), part = views.length >= 3 ? 0.5 : views.length === 2 ? 0.75 : 1; // écran partagé : la brume se rapproche, chaque petite vue dessine moins de décor lointain
   if (G.phase === "intro") { introCam(G.introT); const haut = G.introT < 2.8 ? 2.4 : 1; scene.fog.near = 70 * haut; scene.fog.far = loin * haut; visibles(G.T, cine, loin * haut, 200); etincelles.vue(H * pr, cine.fov); halos.vue(H * pr, cine.fov); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.setScissor(0, 0, innerWidth, innerHeight); G.karts.forEach((o) => { o.mesh.userData.sprite.visible = true; if (o.mesh.userData.lod) o.mesh.userData.lod.visible = false; if (o.mesh.userData.tag) o.mesh.userData.tag.visible = true; }); renderer.render(scene, cine); scene.fog.near = 70; scene.fog.far = loin; hud(dt); retablir(); return; }
-  const vis = G.karts.map((o) => o.mesh.visible), petit = (views.length >= 3 ? 75 : views.length === 2 ? 110 : 165) * qualite.echelle; scene.fog.near = 70 * part; scene.fog.far = loin * part;
+  const vis = G.karts.map((o) => o.mesh.visible), petit = (views.length >= 3 ? 50 : views.length === 2 ? 95 : 165) * qualite.echelle; scene.fog.near = 70 * part; scene.fog.far = loin * part;
   views.forEach((v) => {
     cameraFor(v, dt);
     v.k.mesh.userData.tag && (v.k.mesh.userData.tag.visible = false);
-    G.karts.forEach((o) => { const u = o.mesh.userData; if (o !== v.k) { const d2 = (o.x - v.cam.position.x) ** 2 + (o.y - v.cam.position.y) ** 2 + (o.z - v.cam.position.z) ** 2; const far = u.lod && d2 > LOD2 * (views.length >= 3 ? 0.4 : views.length === 2 ? 0.7 : 1); o.mesh.visible = vis[o.n] && d2 > 42 && !masque(v, o); u.sprite.visible = !far; if (u.lod) u.lod.visible = far; detail(u, d2 > (views.length >= 3 ? 270 : views.length === 2 ? 480 : 900)); } else { detail(o.mesh.userData, false); o.mesh.visible = vis[o.n]; u.sprite.visible = true; if (u.lod) u.lod.visible = false; } });
+    G.karts.forEach((o) => { const u = o.mesh.userData; if (o !== v.k) { const d2 = (o.x - v.cam.position.x) ** 2 + (o.y - v.cam.position.y) ** 2 + (o.z - v.cam.position.z) ** 2; const far = u.lod && d2 > LOD2 * (views.length >= 3 ? 0.22 : views.length === 2 ? 0.45 : 0.9); o.mesh.visible = vis[o.n] && d2 > 60 && !masque(v, o); u.sprite.visible = !far; if (u.lod) u.lod.visible = far; detail(u, d2 > (views.length >= 3 ? 130 : views.length === 2 ? 260 : 500)); } else { detail(o.mesh.userData, false); o.mesh.visible = vis[o.n]; u.sprite.visible = true; if (u.lod) u.lod.visible = false; } });
     views.forEach((o) => { if (o !== v && o.k.mesh.userData.tag) o.k.mesh.userData.tag.visible = true; });
     const r = v.rect; renderer.setViewport(r.x, H - r.y - r.h, r.w, r.h); renderer.setScissor(r.x, H - r.y - r.h, r.w, r.h);
     // caméra sous l'eau : brume bleue
     let uw = false; const cp = v.cam.position; if (G.T.waters) for (const w of G.T.waters) { if (w.kind !== "lake") continue; const al = (cp.x - w.x) * w.ax + (cp.z - w.z) * w.az, ac = (cp.x - w.x) * -w.az + (cp.z - w.z) * w.ax; if (Math.abs(al) < w.hl + 6 && Math.abs(ac) < w.hw + 6 && cp.y < w.wy) uw = true; }
     if (uw) { if (!G.fog0) G.fog0 = { c: scene.fog.color.clone(), n: scene.fog.near, f: scene.fog.far }; scene.fog.color.set("#1d6f9a"); scene.fog.near = 4; scene.fog.far = 95; }
-    visibles(G.T, v.cam, scene.fog.far, petit, Math.min(scene.fog.far, (views.length >= 3 ? 120 : views.length === 2 ? 190 : 330) * qualite.echelle)); etincelles.vue(r.h * pr, v.cam.fov); halos.vue(r.h * pr, v.cam.fov);
+    visibles(G.T, v.cam, scene.fog.far, petit, Math.min(scene.fog.far, (views.length >= 3 ? 80 : views.length === 2 ? 140 : 230) * qualite.echelle), (views.length >= 3 ? 14 : views.length === 2 ? 24 : 30) * qualite.echelle); etincelles.vue(r.h * pr, v.cam.fov); halos.vue(r.h * pr, v.cam.fov);
     renderer.render(scene, v.cam);
     if (uw && G.fog0) { scene.fog.color.copy(G.fog0.c); scene.fog.near = G.fog0.n; scene.fog.far = G.fog0.f; }
   });
@@ -1385,7 +1396,7 @@ window.VK = G; // pour les tests
 window.VILLERS_ETAT = () => G.phase === "lobby" ? "salle" : G.phase === "select" || G.phase === "results" || G.pause ? "menu" : "jeu";
 window.VK_start = startRace; window.VK_kb = addKeyboard; window.VK_want = setWant;
 /* simulation accélérée (tests) */
-window.VK_sim = (sec) => {
+window.VK_sim = (sec, suivre) => { // suivre : caméras et pilotes suivent pendant la dernière seconde (captures justes dès l'image suivante)
   G.loading = false; $("#charge").classList.remove("show"); window.VK_simule = true;
   if (G.phase === "intro" || G.phase === "count") { if (G.phase === "intro") endIntro(); G.phase = "race"; $("#count").textContent = ""; $("#lights").classList.remove("show"); }
   const n = Math.round(sec / STEP); G.karts.forEach((k) => { k.av = null; });
@@ -1393,7 +1404,7 @@ window.VK_sim = (sec) => {
     G.raceT += STEP; G.t += STEP; G.T.update(G.t);
     G.karts.forEach((k) => stepKart(k, STEP)); collide(); stepObjs(STEP);
     G.T.boxes.forEach((b, i) => { if (!b.alive) { b.t -= STEP; if (b.t <= 0) { b.alive = true; G.boxMeshes[i].visible = true; } } });
-    rankKarts(); if (window.VK_camHook) window.VK_camHook(STEP);
+    rankKarts(); if (window.VK_camHook) window.VK_camHook(STEP); if (suivre && s > n - 90) { G.karts.forEach((k) => visual(k, STEP)); views.forEach((v) => cameraFor(v, STEP)); }
   }
   window.VK_simule = false;
   return G.karts.map((k) => ({ c: k.char, h: k.human, lap: k.lapShown, fin: k.finished ? k.finishTime.toFixed(1) : null, d: Math.round(k.dist), v: Math.round(k.v), it: k.item, sp: +k.spin.toFixed(1), nan: isNaN(k.x + k.z + k.y) }));

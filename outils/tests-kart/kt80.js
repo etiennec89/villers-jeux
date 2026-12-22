@@ -5,7 +5,7 @@ const DECOUPE = require('./decoupe.js');
 const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null;
 (async () => { const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 320, height: 200 } })).newPage(); p.on('pageerror', e => console.log('ERR', e.message));
-  await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800); await p.evaluate(() => { window.VK_sansFusion = true; VK_want(1); VK_kb(); }); // décor non regroupé : on retrouve chaque pièce par son nom
+  await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800); await p.evaluate(() => (window.VK_modeles ? VK_modeles().then(() => 1) : 1)); /* décor des abords chargé */  await p.evaluate(() => { window.VK_sansFusion = true; VK_want(1); VK_kb(); }); // décor non regroupé : on retrouve chaque pièce par son nom
   await p.evaluate(DECOUPE);
   const nT = await p.evaluate(async () => (await import('./tracks.js')).TRACKS.length);
   for (let ti = 0; ti < nT; ti++) { if (only && !only.includes(ti)) continue;

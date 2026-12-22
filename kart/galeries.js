@@ -101,7 +101,7 @@ export function galeries(K) {
   zones.filter((z) => z[0] === "tunnel").forEach(([, a0, b0], zi) => {
     const th = TUNNELS[(def.tunnel && (def.tunnel[zi] || def.tunnel[0])) || "roche"] || TUNNELS.roche, kind = th.deco, R = rnd(a0 * 7 + 11);
     const a = a0 - 2, b = b0 + 2, Hh = 10.5, wid = (j) => HB[j] + 1.2;
-    const rm = rockTex(th.name, th.wall, th.dark, kind), wall = L("#ffffff", { map: rm, side: THREE.DoubleSide, emissive: new THREE.Color(th.lamp).lerp(new THREE.Color("#ffffff"), 0.35).multiplyScalar(0.95), emissiveMap: rm }); // les lampes teintent la voûte
+    const rm = rockTex(th.name, th.wall, th.dark, kind), wall = L("#ffffff", { map: rm, side: THREE.DoubleSide, emissive: new THREE.Color(th.lamp).lerp(new THREE.Color("#ffffff"), 0.35).multiplyScalar(def.night ? 0.42 : 0.76), emissiveMap: rm }); // les lampes teintent la voûte
     const tube = shell(K, a, b, wid, Hh, kind === "metro", wall); tube.userData.tunnel = true; group.add(tube); out.camCols.push(tube);
     out.tunnels.push({ a: J(a), b: J(b), Hh });
     // la colline au-dessus du tunnel (maillage à part : le sol reste sous la route)

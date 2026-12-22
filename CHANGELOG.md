@@ -8,7 +8,12 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 
 ## En cours (branche `contributions`, pas encore sur `main`)
 
+### Mieux
+- **Kart, la course** : peloton plus serré et plus de dépassements ; les vitesses s'appellent Brise, Bon vent, Grand vent et Tempête. *(Aurel, 22/12)*
+- **Kart, l'image** : décor et karts allégés de loin en écran partagé, port et tunnels plus clairs, vignettes des 12 circuits refaites. *(Aurel, 22/12)*
+
 ### Corrigé
+- **Kart, la caméra** : le kart reste entier à l'écran dans les virages relevés, à l'arrivée et derrière les obstacles ; après un choc il palpite au lieu de disparaître ; plus d'erreur quand on change vite de circuit. *(Aurel, 22/12)*
 - **Blind test** : une petite coupure de YouTube ne fait plus sauter le morceau, titres en japonais ou en russe trouvables, lecteur toujours visible, textes longs jamais coupés. *(Aurel, 22/12)*
 - **Grand Quiz** : les réponses de la dernière seconde comptent, ex æquo justes au podium, touches affichées pour miser et parier au clavier, 9 s pour les vrai ou faux. *(Aurel, 22/12)*
 - **L'Imposteur** : double appui sans effet, indice et vote envoyés à la fin du minuteur, orateur sans réseau vite passé, mots jamais répétés dans la soirée. *(Aurel, 22/12)*

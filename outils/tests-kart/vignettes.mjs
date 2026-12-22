@@ -2,7 +2,7 @@
 import { ouvrir, wait, args, pistes, SORTIE, RACINE } from "./outil.mjs"; import { copyFileSync } from "node:fs"; import { join } from "node:path";
 const VUE = { 7: [0.985, 45, 26, 22] }; // réglages par circuit : [fraction du tour, recul, côté, hauteur]
 Object.assign(VUE, JSON.parse(process.env.VUE || "{}"));
-const nav = await ouvrir(), tv = await nav.onglet("kart/index.html", { l: 560, h: 420 }); await tv.attendre(() => !!window.VK_kb); await tv.ev(() => { VK_want(1); VK_kb(); window.VK_autopilot = true; });
+const nav = await ouvrir(), tv = await nav.onglet("kart/index.html", { l: 560, h: 420 }); await tv.attendre(() => !!window.VK_kb); await tv.ev(() => VK_modeles().then(() => 1)); await tv.ev(() => { VK_want(1); VK_kb(); window.VK_autopilot = true; });
 for (const t of pistes(args[0])) {
   await tv.ev((t) => { VK.track = t; VK_start(true); }, t); await tv.attendre(() => !VK.loading, undefined, 60000);
   await tv.ev((v) => { VK_sim(0.2); ["#hud", "#titlecard", "#lights", "#skip", "#count", "#status", "#mute"].forEach((q) => { const e = document.querySelector(q); if (e) e.style.visibility = "hidden"; }); document.querySelectorAll("a, button").forEach((e) => (e.style.visibility = "hidden"));

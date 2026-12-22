@@ -4,7 +4,7 @@ const { chromium } = require('./navigateur.js');
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   p.on('pageerror', e => console.log('ERR', e.message));
-  await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800);
+  await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800); await p.evaluate(() => (window.VK_modeles ? VK_modeles().then(() => 1) : 1)); /* décor des abords chargé */ 
   await p.evaluate(() => { VK_want(1); VK_kb(); });
   const list = (process.argv[2] || '0,1,2,3,4,5,6,7,8,9,10,11').split(',').map(Number);
   for (const t of list) {

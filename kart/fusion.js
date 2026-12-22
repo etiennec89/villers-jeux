@@ -106,22 +106,38 @@ export function fusionnerDecor(T, opt = {}) {
     const x = new Morceau(!b.cl); b.q.forEach(([g, m, c, gr, plat]) => x.ajouter(g, m, c, gr, 0, plat));
     if (!x.k) continue; const geo = x.geometrie(); if (!b.cl && !b.m.vertexColors) geo.deleteAttribute("color");
     const mat = b.cl ? matiereCommune(b.m, b.cl.cle) : b.m, me = new THREE.Mesh(geo, mat); me.renderOrder = b.ordre; me.userData.fusion = b.zone + " " + b.taille;
-    nouveaux.push([b.an, me]); if (b.an === racine && b.zone !== "grand") morceaux.push({ m: me, c: geo.boundingSphere.center, r: geo.boundingSphere.radius, petit: b.taille === "petit" });
+    nouveaux.push([b.an, me]); if (b.an === racine && b.zone !== "grand") morceaux.push({ m: me, c: geo.boundingSphere.center, r: geo.boundingSphere.radius, petit: b.taille === "petit", tri: mat.transparent ? null : trier(geo) });
   }
   const geos = new Set(); aRetirer.forEach((o) => { geos.add(o.geometry); if (o.children.length || mobiles.has(o)) { o.geometry = VIDE; o.layers.disableAll(); } else o.parent.remove(o); }); // les animations tiennent les objets mobiles par référence : on les garde, sans dessin
   nouveaux.forEach(([an, me]) => an.add(me)); geos.forEach((g) => g.dispose());
   // les groupes restés vides disparaissent
   const vider = (o) => { [...o.children].forEach(vider); if (o !== racine && !o.children.length && !estObjet(o) && !mobiles.has(o) && o.type === "Group" && o.parent) o.parent.remove(o); }; vider(racine);
   racine.updateMatrixWorld(true); let apres = 0; racine.traverse((o) => { if (estObjet(o)) apres++; });
+  const sols = []; racine.traverse((o) => { if (o.isMesh && o.userData.terrain && o.geometry.index && !o.children.length && !liste(o.material)[0].transparent && !mobiles.has(o)) sols.push(o); }); sols.forEach(decouperSol);
   T.morceaux = morceaux; return { morceaux: morceaux.length, avant, apres };
+}
+/* grand terrain : 4 × 4 carreaux qui partagent les mêmes sommets ; ceux qui sont derrière la caméra ne coûtent plus rien */
+function decouperSol(o) {
+  const g = o.geometry, P = g.attributes.position, X = g.index.array, N = 4, b = new THREE.Box3().setFromBufferAttribute(P), t = b.getSize(new THREE.Vector3()), axes = ["x", "y", "z"].sort((u, v) => t[v] - t[u]).slice(0, 2).map((a) => [["x", "y", "z"].indexOf(a), b.min[a], t[a] || 1]), l = Array.from({ length: N * N }, () => []); if (X.length < 9000) return;
+  for (let i = 0; i < X.length; i += 3) { const [u, v] = axes.map(([k, m, w]) => Math.min(N - 1, Math.floor((P.array[X[i] * P.itemSize + k] - m) / w * N))); l[u * N + v].push(X[i], X[i + 1], X[i + 2]); }
+  l.forEach((ix) => { if (!ix.length) return; const q = new THREE.BufferGeometry(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(new THREE.BufferAttribute(new X.constructor(ix), 1)); const bx = new THREE.Box3(); ix.forEach((k) => bx.expandByPoint(V.fromBufferAttribute(P, k))); q.boundingBox = bx; q.boundingSphere = bx.getBoundingSphere(new THREE.Sphere());
+    const m = new THREE.Mesh(q, o.material); m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.renderOrder = o.renderOrder; m.receiveShadow = o.receiveShadow; m.castShadow = o.castShadow; m.name = o.name; Object.assign(m.userData, o.userData); o.parent.add(m); });
+  o.parent.remove(o);
 }
 const VIDE = new THREE.BufferGeometry(); VIDE.setAttribute("position", new THREE.Float32BufferAttribute([], 3)); VIDE.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0);
 
 /* ce qui est noyé dans la brume n'est pas dessiné ; les petits détails (fleurs, touffes) disparaissent plus tôt */
-export function visibles(T, cam, loin, petit, abord = loin) { // petit, abord : distances plus courtes pour les petites pièces et le décor de bord de piste
-  const p = cam.position; if (T.morceaux) for (const q of T.morceaux) q.m.visible = Math.hypot(q.c.x - p.x, q.c.y - p.y, q.c.z - p.z) - q.r < (q.petit ? petit : q.abord ? abord : loin);
+export function visibles(T, cam, loin, petit, abord = loin, fin = 60) { // petit, abord : distances plus courtes pour les petites pièces et le décor de bord de piste ; fin : au-delà, les menus détails ne sont plus dessinés
+  const p = cam.position; if (T.morceaux) for (const q of T.morceaux) { const d = Math.hypot(q.c.x - p.x, q.c.y - p.y, q.c.z - p.z) - q.r; if (!(q.m.visible = d < (q.petit ? petit : q.abord ? abord : loin)) || !q.tri) continue; const e = d + q.r * 0.35; q.m.geometry.drawRange.count = e > fin * 2.8 ? q.tri[0] : e > fin ? q.tri[1] : Infinity; }
 }
-export function toutVisible(T) { if (T.morceaux) for (const q of T.morceaux) q.m.visible = true; }
+export function toutVisible(T) { if (T.morceaux) for (const q of T.morceaux) { q.m.visible = true; if (q.tri) q.m.geometry.drawRange.count = Infinity; } }
+/* range les triangles du plus grand au plus petit (trois paquets : plus de 0,2 m², plus de 0,05 m², le reste) : de loin, on ne dessine que les premiers */
+export function trier(geo) {
+  const P = geo.attributes.position.array, X = geo.index.array, n = X.length, cl = new Uint8Array(n / 3), nb = [0, 0, 0];
+  for (let i = 0; i < n; i += 3) { const a = X[i] * 3, b = X[i + 1] * 3, c = X[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], s = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; nb[cl[i / 3] = s > 0.2 ? 0 : s > 0.05 ? 1 : 2]++; }
+  const o = [0, nb[0] * 3, (nb[0] + nb[1]) * 3], tri = [o[1], o[2]], Y = X.slice(); for (let i = 0; i < n; i += 3) { const k = cl[i / 3], j = o[k]; o[k] += 3; X[j] = Y[i]; X[j + 1] = Y[i + 1]; X[j + 2] = Y[i + 2]; }
+  return tri;
+}
 
 /* ---------- squelette rigide ---------- */
 const cleArt = (m) => m.type + "|" + (m.map ? m.map.uuid : "") + "|" + m.side + "|" + (m.transparent ? m.uuid : "") + "|" + hex(m.emissive) + "|" + (m.roughness != null ? Math.round(m.roughness * 4) + "," + Math.round((m.metalness || 0) * 4) : "");

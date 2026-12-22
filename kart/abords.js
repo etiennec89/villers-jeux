@@ -2,14 +2,14 @@
    grands arbres un peu plus loin, des guirlandes de fanions au-dessus de la route. Tout est immobile et sans collision.
 
    prechauffer(def)        commence à charger les modèles communs (commun/modeles/) dont ce circuit a besoin ; rend une promesse
-   garnirAbords(T, def)    à appeler après fusionnerDecor : pose les objets et les fond en un maillage par tronçon de 70 m (T.morceaux),
+   garnirAbords(T, def)    à appeler après fusionnerDecor : pose les objets et les fond en un maillage par tronçon de 45 m (T.morceaux),
                            pour que visibles() cache ce qui est loin. Les modèles pas encore chargés sont simplement laissés de côté.
 
    Ajouter un circuit : une entrée dans THEMES. suites = petites scènes d'environ 60 m tirées à tour de rôle, chacune une liste
    [objet, écart avec la rambarde, espace jusqu'au suivant, échelle] ; grands = objets de l'arrière-plan. */
 import * as THREE from "./vendor/three.module.min.js";
 import { charger, infos } from "../commun/modeles/catalogue.js";
-import { assembler } from "./fusion.js";
+import { assembler, trier } from "./fusion.js";
 
 const M4 = THREE.Matrix4, V3 = THREE.Vector3;
 /* ---------- petits objets fabriqués ici : [forme, x, y, z, couleur, (rx, ry, rz), (échelles)] ---------- */
@@ -110,7 +110,7 @@ export function garnirAbords(T, def) {
     const q = piece(id); if (!q) return false; const s0 = T.wrapS(s), i = ix(Math.floor(s0 / P)); if (non[i]) return false; const r = q.r * e, f = T.frame(s0), hb = T.BARAt(s0, side), d = side * (hb + 0.7 + Math.max(ecart, r * (grand ? 1 : 0.85)));
     const x = f.p.x + T.nx[i] * d, z = f.p.z + T.nz[i] * d; if (!loinRoute(x, z, r * 0.8 + 0.3) || mouille(x, z, r) || !libre(x, z, r * 0.8)) return false;
     let y; if (!def.ground) y = f.p.y + f.R.y * d - 0.4; else { let lo = Infinity, hi = -Infinity; for (const [a, b] of [[0, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) { const h = T.terrainH(x + a * r, z + b * r); lo = Math.min(lo, h); hi = Math.max(hi, h); } if (hi - lo > (grand ? 2.6 : 1.1 + r * 0.3) || lo < f.p.y - 14) return false; y = lo - 0.06; }
-    const bal = id === "fanions" || id === "lice" || id === "haie" || q.r > 3 ? 0 : (hasard() - 0.5) * 0.7; pris.push([x, z, r * 0.8]); poses.push({ id, q, x, y, z, a: Math.atan2(-T.nx[i] * side, -T.nz[i] * side) + bal + (id === "vache" || id === "mouton" ? 1 + hasard() * 1.5 : 0), e, t: Math.floor(s0 / 70), grand: grand || r > 2.6 }); return true; };
+    const bal = id === "fanions" || id === "lice" || id === "haie" || q.r > 3 ? 0 : (hasard() - 0.5) * 0.7; pris.push([x, z, r * 0.8]); poses.push({ id, q, x, y, z, a: Math.atan2(-T.nx[i] * side, -T.nz[i] * side) + bal + (id === "vache" || id === "mouton" ? 1 + hasard() * 1.5 : 0), e, t: Math.floor(s0 / 45), grand: grand || r > 2.6 }); return true; };
   // grands objets d'abord (ils prennent la meilleure place), puis la bordure rythmée
   if (Th.grands.length) for (const side of [-1, 1]) { let k = side > 0 ? 3 : 0; for (let s = 12; s < T.LL - 12; s += (Th.pasG || 17) + hasard() * 8) { const id = Th.grands[k++ % Th.grands.length]; poser(id, s, side, 6.5 + hasard() * 4, ((Th.ge && Th.ge[id]) || (infos(id) && infos(id).h < 6 ? 1.35 : 1)) * (0.92 + hasard() * 0.16), true); } }
   for (const side of [-1, 1]) for (let s = 4, u = side > 0 ? 1 : 0; s < T.LL - 6; u++) { const suite = Th.suites[u % Th.suites.length]; for (const fin = s + 48; s < fin && s < T.LL - 6;) for (const [id, ec, pas, e] of suite) { poser(id, s, side, ec, e || 1, false); s += pas * 1.12; if (s >= T.LL - 6) break; } }
@@ -118,7 +118,7 @@ export function garnirAbords(T, def) {
   const bacs = new Map(), cou = [0, 0, 0]; let tri = 0;
   poses.forEach((o) => { for (const l of nuit ? [0, 1] : [0]) { if (l && !o.q.l.some((x) => x)) continue; const k = o.t + (o.grand ? "g" : "f") + l; if (!bacs.has(k)) bacs.set(k, { l, grand: o.grand, o: [] }); bacs.get(k).o.push(o); } });
   const morceaux = T.morceaux || (T.morceaux = []), g = new THREE.Group(); g.name = "abords";
-  const ajouter = (geo, mat, petit) => { geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat); m.userData.garder = true; m.userData.abord = true; m.castShadow = mat === MAT; m.receiveShadow = mat === MAT; g.add(m); morceaux.push({ m, c: geo.boundingSphere.center, r: geo.boundingSphere.radius, petit, abord: true }); return m; };
+  const ajouter = (geo, mat, petit) => { geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat); m.userData.garder = true; m.userData.abord = true; m.castShadow = mat === MAT; m.receiveShadow = mat === MAT; g.add(m); morceaux.push({ m, c: geo.boundingSphere.center, r: geo.boundingSphere.radius, petit, abord: true, tri: trier(geo) }); return m; };
   for (const b of bacs.values()) { let nv = 0, ni = 0; const garde = b.o.map((o) => { const q = o.q; if (!nuit) return null; const s = []; for (let k = 0; k < q.i.length; k += 3) if (q.l[q.i[k]] === b.l) s.push(q.i[k], q.i[k + 1], q.i[k + 2]); return s; });
     b.o.forEach((o, j) => { nv += o.q.l.length; ni += garde[j] ? garde[j].length : o.q.i.length; }); if (!ni) continue;
     const po = new Float32Array(nv * 3), no = new Int8Array(nv * 4), co = new Float32Array(nv * 3), id = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let a = 0, c = 0;

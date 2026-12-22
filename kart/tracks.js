@@ -742,7 +742,7 @@ export function buildTrack(def, scene) {
         if (def.id !== "port") for (let k = -2; k <= 2; k++) { const b2 = add(new THREE.TorusGeometry(1.1, 0.35, 8, 16), lambert(k % 2 ? "#ffffff" : "#e63946"), k * S.L / 5, S.deck - hullH * 0.45, sd * (S.W / 2 + 0.3)); b2.rotation.y = 0; }
         [-0.3, 0.25].forEach((u, m) => { const mx = u * S.L, mz = sd * (S.W / 2 - 1.4), hM = 26 - m * 4;
           add(new THREE.CylinderGeometry(0.45, 0.6, hM, 8), lambert("#6b3d22"), mx, S.deck + hM / 2, mz);
-          const sail = add(new THREE.PlaneGeometry(10, 12), new THREE.MeshLambertMaterial({ color: "#fffdf5", side: THREE.DoubleSide }), mx, S.deck + hM * 0.62, mz - sd * 4.8); sail.rotation.y = Math.PI / 2;
+          const toile = canvasTex(128, 128, (c) => { c.fillStyle = "#fff6e2"; c.fillRect(0, 0, 128, 128); c.fillStyle = m ? "#2fb5c9" : "#e8472f"; for (let y = 10; y < 128; y += 40) c.fillRect(0, y, 128, 18); }); const sail = add(new THREE.PlaneGeometry(10, 12), new THREE.MeshLambertMaterial({ map: toile, emissive: new THREE.Color("#8c8a84"), emissiveMap: toile, side: THREE.DoubleSide }), mx, S.deck + hM * 0.62, mz - sd * 4.8); sail.rotation.y = Math.PI / 2;
           add(new THREE.BoxGeometry(0.3, 0.3, 11), lambert("#6b3d22"), mx, S.deck + hM * 0.62 + 6, mz - sd * 4.8);
           const flag = add(new THREE.PlaneGeometry(3, 1.8), new THREE.MeshLambertMaterial({ color: m ? "#ffd60a" : "#e63946", side: THREE.DoubleSide }), mx - 1.5, S.deck + hM + 0.6, mz); anim.push((t) => { flag.rotation.y = Math.sin(t * 3 + m) * 0.3; }); }); });
       add(new THREE.CylinderGeometry(2, 2.3, 8, 12), lambert("#e63946"), -S.L * 0.42, S.deck + 4, S.W / 2 - 3);
