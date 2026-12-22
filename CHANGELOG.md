@@ -8,6 +8,10 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 
 ## En cours (branche `contributions`, pas encore sur `main`)
 
+- Kart : un circuit dans les rues de Villers, puis relecture complète du kart. *(Aurel)*
+
+## 22/12/2026, au soir : relecture de tous les jeux
+
 ### Mieux
 - **Kart, la course** : peloton plus serré et plus de dépassements ; les vitesses s'appellent Brise, Bon vent, Grand vent et Tempête. *(Aurel, 22/12)*
 - **Kart, l'image** : décor et karts allégés de loin en écran partagé, port et tunnels plus clairs, vignettes des 12 circuits refaites. *(Aurel, 22/12)*
