@@ -1,0 +1,13 @@
+/* Les Jeux de la plage — téléphone (la charte et le stick viennent de commun/style.css) */
+.plage-regle { flex-direction:row !important; flex-wrap:wrap; gap:18px 28px !important; text-align:left !important; }
+.plage-regle .picto { font-size:clamp(76px, 24vmin, 130px); line-height:1; }
+.plage-regle .texte { flex:0 1 26em; min-width:min(17em, 80vw); }
+.plage-regle h2 { margin:0 0 .2em; font-size:clamp(24px, 7vmin, 34px); }
+.plage-regle p { margin:.25em 0; font-size:clamp(17px, 4.9vmin, 21px); font-weight:800; line-height:1.3; }
+.plage-regle .geste { font-size:clamp(15px, 4.2vmin, 18px); opacity:.85; }
+.plage-regle .v-bouton { margin-top:.5em; min-height:58px; width:100%; }
+.plage-regle .v-bouton.fait { --ombre-b:#176038; background:#1f7d4d; color:#fff; opacity:1; }
+.plage-regle .rang { display:grid; grid-auto-flow:column; place-content:center; align-items:start; width:clamp(110px, 34vmin, 160px); height:clamp(110px, 34vmin, 160px); border-radius:50%; background:#fff8e8; color:#14304f; font-family:var(--police-titre); font-size:clamp(60px, 19vmin, 90px); line-height:1; box-shadow:0 0 0 7px #1b6a97; }
+.plage-regle .rang.or { background:#ffc93a; box-shadow:0 0 0 7px #fff8e8; } .plage-regle .rang small { font-size:.36em; }
+.plage-regle .gain { font-family:var(--police-titre); font-size:clamp(26px, 8vmin, 40px); font-weight:400; }
+@media (orientation:portrait) { .plage-regle { flex-direction:column !important; text-align:center !important; } .plage-regle .texte { flex:none; width:100%; } }
