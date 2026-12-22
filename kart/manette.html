@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Manette · Villers Kart</title>
-<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html,body { margin:0; height:100%; overflow:hidden; font-family:"Nunito",system-ui,sans-serif; color:#fff; background:#1d3557; user-select:none; -webkit-user-select:none; touch-action:none; overscroll-behavior:none; }
@@ -218,6 +218,7 @@ function render() {
         h("div", null, h("div", { class: "F st", style: "font-size:30px" }, "Prêt ! ✓"), h("p", null, GARAGE.map(([k, , o]) => (o.find(([v]) => v === S.cfg[k]) || o[0])[1]).join(" · ")),
           h("p", { class: "F st", style: "font-size:18px" }, "On attend les autres joueurs…"),
           h("button", { class: "btn", style: "font-size:16px;padding:6px 14px", onclick: () => sendCfg(2) }, "Modifier mon kart"))),
+      L.chef && L.sans ? h("button", { class: "btn go", style: "min-height:48px;margin-top:12px", onclick: () => link.send({ t: "menu", a: "start" }, true) }, "Commencer sans attendre ▶") : null,
       h("p", { style: "font-size:13px;opacity:.8" }, "Astuce : pendant un saut, secoue le téléphone (ou appuie sur R) pour faire une figure !"),
       h("button", { class: "btn", style: "font-size:14px;padding:6px 12px", onclick: goFull }, "Plein écran")));
     return;
