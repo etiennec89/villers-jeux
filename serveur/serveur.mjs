@@ -153,7 +153,9 @@ function ouvrirNavigateur(url) {
   spawn(cmd, args, { stdio: "ignore", detached: true, windowsHide: true }).on("error", () => console.log("Ouvre cette adresse dans le navigateur : " + url)).unref();
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(await realpath(process.argv[1])).href) {
+// sous Windows, « c:\\ » et « C:\\ » désignent le même disque : on compare sans tenir compte de la casse
+const memeFichier = (a, b) => (process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b);
+if (process.argv[1] && memeFichier(import.meta.url, pathToFileURL(await realpath(process.argv[1])).href)) {
   const args = process.argv.slice(2), ouvrir = args.includes("--ouvrir"), port = +(args.find((a) => /^\d+$/.test(a)) || 8080);
   if (ouvrir) { // double-clic deux fois de suite : on rouvre la télé au lieu de lancer un second serveur
     const deja = await fetch(`http://127.0.0.1:${port}/api/villers`, { signal: AbortSignal.timeout(800) }).then((r) => r.json()).catch(() => null);
