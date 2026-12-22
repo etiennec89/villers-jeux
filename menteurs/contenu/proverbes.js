@@ -14,7 +14,7 @@ export default [
 ["Proverbe russe", "Le travail n'est pas un loup, ___.", "Il ne s'enfuira pas dans la forêt", "enfui|foret|sauv*|fui*|echapp", "Mais il a de grandes dents", "Il ne hurle pas la nuit", "La devise de ceux qui remettent tout à demain."],
 ["Proverbe russe", "Sans effort, on ne tire même pas ___.", "Un poisson de l'étang", "poisson|etang", "La langue à son voisin", "La couverture à soi"],
 ["Proverbe russe", "La première crêpe ___.", "Est toujours ratée", "rate|boule|louper|manque", "Est pour la grand-mère", "Se mange debout"],
-["Proverbe espagnol", "La crevette qui s'endort ___.", "Est emportée par le courant", "courant|emport", "Se réveille en salade", "Rêve d'être homard"],
+["Proverbe mexicain", "La crevette qui s'endort ___.", "Est emportée par le courant", "courant|emport", "Se réveille en salade", "Rêve d'être homard"],
 ["Proverbe espagnol", "Dans une bouche fermée ___.", "N'entrent pas les mouches", "mouche", "Dorment les bons secrets", "Le pain reste entier"],
 ["Proverbe espagnol", "Le diable sait beaucoup de choses parce qu'il est diable, mais plus encore parce qu'il est ___.", "Vieux", "vieux|age", "Bien marié", "Curieux"],
 ["Proverbe italien", "À table, on ne ___ pas.", "Vieillit", "vieil*", "Pleure", "Compte", "La meilleure excuse connue pour rester jusqu'au café."],

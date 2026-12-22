@@ -1,6 +1,6 @@
 // Règles du Dico des menteurs. node --test menteurs/tests/
 import test from "node:test"; import assert from "node:assert/strict";
-import * as R from "../regles.js"; import { ENTREES } from "../contenu/index.js";
+import * as R from "../regles.js"; import { ENTREES } from "../contenu/index.js"; import { AMORCES } from "../amorces.js";
 
 const hasard = (g) => () => ((g = (g * 16807) % 2147483647) - 1) / 2147483646;
 const E = { id: "x", cat: "rare", titre: "Machin", trou: false, vraie: "Petit bateau de pêche", cles: "bateau/barque pech*", leurres: ["Grand chapeau de paille", "Danse des moissons"] };
@@ -68,6 +68,21 @@ test("révélation à 16 : au plus 8 étapes, chaque réponse montrée une fois"
 });
 test("fin : égalités, un titre pour chacun, état sérialisable", () => {
   const p = jeu(5); Object.assign(p.scores, { j0: 300, j1: 300, j2: 100, j3: 0, j4: 0 }); p.stats.j1.pieges = 4; p.stats.j0.vraies = 3; p.stats.j2.vraies = 3; p.stats.j0.bravos = 9;
-  const t = R.titres(p); assert.equal(Object.keys(t).length, 5); assert.match(t.j1, /Maître des bobards : 4/); assert.match(t.j0, /Détecteur/); assert.match(t.j2, /Détecteur/); assert.notEqual(t.j3, t.j4);
-  assert.equal(R.titreFinal(p, (c) => c.toUpperCase()), "J1 et J0, menteurs ex æquo !"); assert.match(R.titreFinal(jeu(3), String), /honnêtes/); assert.deepEqual(JSON.parse(JSON.stringify(p)), p);
+  const t = R.titres(p); assert.equal(Object.keys(t).length, 5); assert.match(t.j1, /Fabrique à bobards : 4/); assert.match(t.j0, /Détecteur/); assert.match(t.j2, /Détecteur/); assert.notEqual(t.j3, t.j4);
+  assert.equal(R.titreFinal(p, (c) => c.toUpperCase()), "J1 et J0, as du mensonge !"); assert.match(R.titreFinal(jeu(3), String), /honnêtes/); assert.deepEqual(JSON.parse(JSON.stringify(p)), p);
+});
+test("phrase en l'air : un début de « Panne d'idée ? » jamais complété n'est pas une réponse, ni envoyé ni repris à la fin du temps", () => {
+  for (const l of Object.values(AMORCES)) for (const a of l) assert.ok(R.enSuspens(a), a);
+  for (const t of ["Danse des", "Un outil à", "Panier de l'"]) assert.ok(R.enSuspens(t), t); for (const t of ["Celui qui en a", "Peur de tout", "Un droit", "Gardien de nuit", "Là-bas", "Panier percé"]) assert.ok(!R.enSuspens(t), t);
+  const p = jeu(3); assert.equal(R.proposer(p, E, "j0", "Peur de "), "suspens"); assert.ok(!R.aEcrit(p, "j0")); R.brouillon(p, "j1", "Petit outil qui sert à "); R.brouillon(p, "j2", "Peur de la pluie"); R.preparerVote(p, E);
+  assert.deepEqual(p.options.filter((o) => o.genre === "mensonge").map((o) => o.texte), ["Peur de la pluie."]);
+});
+test("habiller : guillemets et parenthèses refermés après le nettoyage du bout", () => {
+  assert.equal(R.habiller("un récit avec des « si »", true), "Récit avec des « si »."); assert.equal(R.habiller("fromage (très vieux)", true), "Fromage (très vieux)."); assert.equal(R.habiller("« petit chapeau »", true), "Petit chapeau."); assert.equal(R.habiller("sourire :)", true), "Sourire.");
+});
+test("meneurs : personne à zéro, tous les ex æquo sinon", () => {
+  const p = jeu(4); assert.deepEqual(R.meneurs(p), []); p.scores.j1 = 50; assert.deepEqual(R.meneurs(p), ["j1"]); p.scores.j3 = 50; assert.deepEqual(R.meneurs(p), ["j1", "j3"]);
+});
+test("titres et mentions valables pour toutes et tous", () => {
+  const p = jeu(16), t = Object.values(R.titres(p)); assert.equal(new Set(t).size, 16); for (const x of [...t, R.titreFinal({ ...p, scores: { ...p.scores, j0: 9 } }, () => "Lucie")]) assert.ok(!/menteur\b|discret\b|inventeur|correcteur|conteur|baratineur|\bami\b/i.test(x), x);
 });

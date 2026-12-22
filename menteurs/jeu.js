@@ -20,7 +20,7 @@ const salle = creerSalle({
   options: [
     { id: "tours", nom: "Tours", valeurs: [4, 6, 10], defaut: 6 },
     { id: "ecrire", nom: "Pour écrire", valeurs: [{ v: 45, nom: "45 s" }, { v: 75, nom: "75 s" }, { v: 120, nom: "2 min" }], defaut: 75 },
-    { id: "theme", nom: "Thème", valeurs: [{ v: "tout", nom: "Mélange" }, { v: "normand", nom: "Normand" }, { v: "rare", nom: "Mots rares" }, { v: "anecdote", nom: "Insolite" }], defaut: "tout" }
+    { id: "theme", nom: "Thème", valeurs: [{ v: "tout", nom: "Mélange" }, { v: "normand", nom: "Normand" }, { v: "rare", nom: "Mots rares" }, { v: "oublie", nom: "Oubliés" }, { v: "anecdote", nom: "Insolite" }, { v: "proverbe", nom: "Proverbes" }], defaut: "tout" }
   ],
   sur: {
     lancer(joueurs, o) { options = o; P = R.creerPartie(joueurs.map((j) => j.cle), R.tirer(ENTREES, o.tours, { theme: o.theme, vus: lireVus() })); demarrer(); annonce(true); },
@@ -45,7 +45,8 @@ function arreter() { pas.forEach(clearTimeout); pas = []; suite = null; if (minu
 const dans = (ms, f) => { pas.push(setTimeout(f, ms * RYTHME)); };
 /* une scène : après « ms », ou tout de suite avec la flèche droite */
 function puis(ms, f) { let fait = false; suite = () => { if (fait) return; fait = true; arreter(); f(); }; dans(ms, suite); }
-function chrono(s, f) { minuteur = salle.minuteur(s, { fin: () => { const x = suite; if (x) x(); } }); let fait = false; suite = () => { if (fait) return; fait = true; arreter(); f(); }; return minuteur.fin; }
+/* « grace » : à zéro, on laisse arriver les dernières lettres tapées (le téléphone envoie son brouillon toutes les 0,9 s) */
+function chrono(s, f, grace = 0) { minuteur = salle.minuteur(s, { fin: () => { const x = suite; if (x) grace ? (ecran.fini && ecran.fini(), pas.push(setTimeout(x, grace))) : x(); } }); let fait = false; suite = () => { if (fait) return; fait = true; arreter(); f(); }; return minuteur.fin; }
 /* tout le monde a répondu : on n'attend pas la fin du minuteur */
 function verifier() { if (!P || !ecran.pret || !suite) return; const l = presents(); if (l.length && l.every(ecran.pret) && !ecran.boucle) { const s = suite; ecran.boucle = true; dans(900, () => { if (P && ecran.pret && presents().every(ecran.pret)) s(); else ecran.boucle = false; }); } }
 addEventListener("keydown", (e) => { if (P && salle.phase === "jeu" && e.code === "ArrowRight" && !e.repeat && suite && !document.querySelector(".v-voile")) { e.preventDefault(); suite(); } });
@@ -94,6 +95,9 @@ function ajuster() {
 addEventListener("resize", () => { if (!P || !zScene) return; zone.querySelectorAll(".option .texte, .sujet, .page h2").forEach((e) => { if (e.tagName !== "H2") e.style.fontSize = ""; }); ajuster(); });
 /* la fiche du mot : comme un article de dictionnaire dont la définition manque */
 const sujet = () => (E.trou ? el("div", null, phraseTrou(E.titre)) : [el("b", { class: "mot" }, E.titre), el("i", null, E.nature)]);
+/* la même, une fois la vérité connue : elle reste affichée pendant les applaudissements (et après une télé rechargée en pleine révélation) */
+const vraieDansPhrase = () => { const t = sansPoint(R.habiller(E.vraie, false)); return E.titre.startsWith("___") ? t : minuscule(t); };
+const sujetResolu = () => (E.trou ? el("div", null, phraseTrou(E.titre, vraieDansPhrase())) : [el("b", { class: "mot" }, E.titre), el("span", { class: "trou plein" }, R.habiller(E.vraie, true))]);
 function phraseTrou(t, rempli) { const [a, b] = t.split("___"); return [a, el("span", { class: "trou" + (rempli ? " plein" : "") }, rempli || "?"), b]; }
 function article(contenu) {
   const n = Array.from(E.titre).length, taille = E.trou ? (n > 110 ? 3 : n > 70 ? 3.4 : 4) : Math.max(4, Math.min(9, 100 / n));
@@ -131,7 +135,7 @@ const DEBUT = ["À vos crayons ! Plus c’est simple, plus c’est crédible.", 
 function ecrire() {
   arreter(); suitePhase("ecrire"); const t = THEMES[E.cat], C = cleTour(); ecran.etat = {}; ecran.essai = {}; ecran.pret = (c) => R.aEcrit(P, c);
   tete(); zScene.replaceChildren(el("div", { class: "duo" }, hote(auHasard(DEBUT), "malin"), article(el("div", { class: "consigne" }, el("strong", null, t.consigne), el("span", null, t.aide + " sur ton téléphone."))))); ajuster();
-  const fin = chrono(options.ecrire, clore); majGens();
+  ecran.fini = () => { zScene.querySelector(".bulle").textContent = "C’est fini ! Je ramasse les copies."; }; const fin = chrono(options.ecrire, clore, 1300); majGens();
   vues((c) => {
     const base = { cle: C, titre: E.titre, nature: E.nature, trou: E.trou, consigne: t.consigne, fin };
     if (R.aEcrit(P, c)) return { type: "ecrit", ...base, texte: R.habiller(P.textes[c], !E.trou), reste: presents().filter((x) => !R.aEcrit(P, x)).length };
@@ -148,7 +152,7 @@ function voter() {
   arreter(); suitePhase("voter"); const C = cleTour(); ecran.pret = (c) => P.votes[c] !== undefined;
   tete(sujet()); zScene.replaceChildren(el("p", { class: "question" }, "Une seule réponse est vraie. Laquelle ?"), grille(P.options, (o, i) => etiquette(o, i, i))); ajuster();
   const fin = chrono(Math.round(24 + P.options.length * 1.6), depouiller); majGens(); // le temps de tout lire
-  vues((c) => ({ type: "voter", cle: C, titre: E.titre, nature: E.nature, trou: E.trou, choix: R.choixPour(P, c).map((o) => ({ ...o, lettre: LETTRES[o.i] })), choisi: P.votes[c], fin })); salle.son("arrivee");
+  vues((c) => ({ type: "voter", cle: C, titre: E.titre, nature: E.nature, trou: E.trou, choix: R.choixPour(P, c).map((o) => ({ ...o, lettre: LETTRES[o.i] })), choisi: P.votes[c], mien: P.options.some((o) => o.auteurs.includes(c)), fin })); salle.son("arrivee");
 }
 
 /* ================= 4. révéler ================= */
@@ -167,7 +171,7 @@ function depouiller() {
   vues((c) => {
     const v = P.votes[c], mien = P.options.findIndex((o) => o.auteurs.includes(c)), o = P.options[v];
     if (mien >= 0 && ecran.montre === mien) { const n = P.options[mien].votes.length; return attends(n ? pluriel(n, "ami") + (n > 1 ? " piégés !" : " piégé !") : "Personne n’y a cru…", n ? "+" + n * R.POINTS.piege * f + " points" : "Le prochain sera plus sournois.", n ? "🤥" : "🍃", n ? "bien" : ""); }
-    if (v !== undefined && devoile.has(v)) return v === vraie ? attends("Bien vu !", "+" + R.POINTS.vraie * f + " points", "🔎", "bien") : attends("Piégé !", o.genre === "leurre" ? "C’était un mensonge du Dico." : "Signé " + noms(o.auteurs) + ".", "🪤", "rate");
+    if (v !== undefined && devoile.has(v)) return v === vraie ? attends("Bien vu !", "+" + R.POINTS.vraie * f + " points", "🔎", "bien") : attends("Dans le piège !", o.genre === "leurre" ? "C’était un mensonge du Dico." : "Signé " + noms(o.auteurs) + ".", "🪤", "rate");
     if (devoile.has(vraie)) return attends(v === undefined ? "Tu n’as pas voté" : "Voilà la vraie réponse", "Regarde la télé.", "📖");
     return attends("Les masques tombent", "Regarde la télé.", "🎭");
   });
@@ -189,10 +193,10 @@ function etape(etapes, k, devoile) {
   if (!bon) v.forEach((c, n) => dans(t0 + n * dt, () => { zV.append(el("span", { class: "prise v-saute" }, portrait(J(c)), el("small", null, J(c).nom))); salle.son("point", -n % 6); }));
   const t1 = bon ? 1300 : t0 + v.length * dt + 1000;
   dans(t1, () => {
-    zScene.querySelector(".question").textContent = bon ? (v.length ? "C’était bien ça !" : "Vous êtes tous tombés à côté !") : o.genre === "leurre" ? "Le Dico vous a bien eus !" : noms(o.auteurs) + (o.auteurs.length > 1 ? " ont piégé " : " a piégé ") + (v.length > 1 ? v.length + " amis !" : J(v[0]).nom + " !");
+    zScene.querySelector(".question").textContent = bon ? (v.length ? "C’était bien ça !" : Object.keys(P.votes).length ? "Vous êtes tous tombés à côté !" : "Personne n’a osé voter !") : o.genre === "leurre" ? "Le Dico vous a bien eus !" : noms(o.auteurs) + (o.auteurs.length > 1 ? " ont piégé " : " a piégé ") + (v.length > 1 ? v.length + " amis !" : J(v[0]).nom + " !");
     carte.classList.add("revele"); devoile.add(i); demasquer(i); ecran.montre = i; vues(ecran.vue); carte.firstChild.append(el("div", { class: "tampon" }, bon ? "Vérité" : "Mensonge"));
     if (bon) {
-      salle.son("bien"); if (E.trou) zA.append(el("div", { class: "phrase" }, phraseTrou(E.titre, E.titre.startsWith("___") ? sansPoint(o.texte) : minuscule(sansPoint(o.texte)))));
+      salle.son("bien"); if (E.trou) zA.append(el("div", { class: "phrase" }, phraseTrou(E.titre, vraieDansPhrase())));
       if (E.plus) zA.append(el("p", { class: "plus" }, E.plus));
       v.forEach((c, n) => dans(500 + n * dt * 0.7, () => { zV.append(el("span", { class: "prise v-saute" }, portrait(J(c)), el("small", null, J(c).nom))); salle.son("point", n % 9); }));
       if (!v.length) zV.append(el("strong", null, "Personne ne l’a trouvée !")); else zA.append(el("strong", { class: "gain" }, (v.length > 1 ? "Ils l’ont trouvée : +" : J(v[0]).nom + " l’a trouvée : +") + R.POINTS.vraie * f));
@@ -209,7 +213,7 @@ const sansPoint = (t) => t.replace(/\.$/, ""), minuscule = (t) => (/^\p{Lu}(?:\p
 
 /* ================= 5. applaudir : prix du plus beau mensonge ================= */
 function applaudir() {
-  arreter(); zScene.classList.remove("noir"); const l = R.mensonges(P); if (!l.length) return scores(); suitePhase("applaudir"); const C = cleTour(); tete(sujet());
+  arreter(); zScene.classList.remove("noir"); const l = R.mensonges(P); if (!l.length) return scores(); suitePhase("applaudir"); const C = cleTour(); tete(sujetResolu());
   ecran.pret = (c) => !R.peutApplaudir(P, c) || !R.bravosRestants(P, c);
   zScene.replaceChildren(el("p", { class: "question" }, "Le plus beau mensonge ? Applaudissez !"), grille(l, (o, k) => el("div", { class: "option mensonge v-entree", "data-i": o.i, style: { animationDelay: k * 0.05 + "s" } }, signature(o), el("span", { class: "texte" }, el("small", null, noms(o.auteurs)), el("span", { class: "dit2" }, o.texte)), el("b", { class: "bravos" }, "👏 ", el("span", null, o.bravos))))); ajuster();
   const fin = chrono(Math.round(13 + l.length * 0.5), prix); majGens();
@@ -228,11 +232,12 @@ function prix() {
 function scores() {
   arreter(); zScene.classList.remove("noir"); suitePhase("scores"); majGens(); tete(); if (R.dernier(P)) return fin();
   const l = R.classement(P), rang = (c) => 1 + l.filter((x) => P.scores[x] > P.scores[c]).length;
-  zScene.replaceChildren(el("div", { class: "duo" }, hote(auHasard(COMMENTAIRES)(J(l[0]).nom), "content"), el("div", { class: "tableau" + (l.length > 8 ? " deux" : ""), style: { "--lignes": Math.ceil(l.length / (l.length > 8 ? 2 : 1)) } },
+  zScene.replaceChildren(el("div", { class: "duo" }, hote(commentaire(), "content"), el("div", { class: "tableau" + (l.length > 8 ? " deux" : ""), style: { "--lignes": Math.ceil(l.length / (l.length > 8 ? 2 : 1)) } },
     l.map((c, k) => el("div", { class: "ligne v-entree" + (P.scores[c] && rang(c) === 1 ? " tete1" : ""), style: { animationDelay: k * 0.06 + "s" } }, el("b", null, rang(c) + "."), portrait(J(c)), el("span", { class: "nom" }, J(c).nom), P.gains[c] ? el("em", null, "+" + P.gains[c]) : null, el("strong", null, P.scores[c]))))));
-  vues((c) => ({ type: "regarde", icone: rang(c) === 1 && P.scores[c] ? "👑" : "📖", titre: rang(c) + (rang(c) === 1 ? "er" : "e") + " avec " + pluriel(P.scores[c], "point"), texte: P.gains[c] ? "+" + P.gains[c] + " à ce tour" : "Rien à ce tour, mais quelle dignité." })); salle.son("vague"); puis(6200, tourSuivant);
+  vues((c) => ({ type: "regarde", icone: rang(c) === 1 && P.scores[c] ? "👑" : "📖", titre: rang(c) + (rang(c) === 1 ? "re" : "e") + " place, " + pluriel(P.scores[c], "point"), texte: P.gains[c] ? "+" + P.gains[c] + " à ce tour" : "Rien à ce tour, mais quelle dignité." })); salle.son("vague"); puis(6200, tourSuivant);
 }
-const COMMENTAIRES = [(n) => n + " mène. Méfiez-vous de ce sourire.", (n) => "En tête : " + n + ". Je ne l’aurais jamais cru.", (n) => n + " a un vrai don. Je prends des notes.", (n) => "Tout le monde peut encore rattraper " + n + ".", (n) => "Ma moustache pousse à chaque ami piégé. Continuez !"];
+const COMMENTAIRES = [(n) => n + " mène. Méfiez-vous de ce sourire.", (n) => "En tête : " + n + ". Je ne l’aurais jamais cru.", (n) => n + " a un vrai don. Je prends des notes.", (n) => "Tout le monde peut encore rattraper " + n + ".", () => "Ma moustache pousse à chaque ami piégé. Continuez !"];
+function commentaire() { const l = R.meneurs(P); return !l.length ? "Zéro partout ! Je m’attendais à mieux, ou à pire." : l.length > 3 ? "Quel peloton de tête ! Quelqu’un ment sûrement." : l.length > 1 ? "Égalité en tête : " + noms(l) + ". Suspect." : auHasard(COMMENTAIRES)(J(l[0]).nom); }
 function tourSuivant() { if (R.suivant(P)) annonce(false); else fin(); }
 function fin() {
   arreter(); P.phase = "fin"; const t = R.titres(P), p = P;

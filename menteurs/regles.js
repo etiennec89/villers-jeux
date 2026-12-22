@@ -8,6 +8,7 @@
    - révéler   : +100 si on a trouvé la vraie, +50 par ami piégé (les co-auteurs d'un même mensonge touchent chacun les points)
    - applaudir : 5 bravos à répartir ; le plus applaudi gagne le prix du plus beau mensonge (+50)
    Le dernier tour compte double. */
+import { AMORCES } from "./amorces.js";
 export const POINTS = { vraie: 100, piege: 50, prix: 50 };
 export const MAX_TEXTE = 80, BRAVOS = 5, MIN_OPTIONS = 5;
 
@@ -56,13 +57,17 @@ export function nettoyer(texte) {
 }
 /* Même habit pour tout le monde, vraie réponse comprise : on ne doit rien deviner à la forme. */
 export function habiller(texte, definition) {
-  let t = nettoyer(texte).replace(/^[\s"«“'’(\-–—*.,:;!?…]+|[\s"»”(\-–—*.,:;!?…]+$/gu, "");
+  let t = nettoyer(texte).replace(/(?:\s*[:;=]-?[()]+)+$/, "").replace(/^[\s"«“'’(\-–—*.,:;!?…]+|[\s"»”(\-–—*.,:;!?…]+$/gu, "");
   const lettres = t.replace(/[^\p{L}]/gu, ""); if (lettres.length > 3 && lettres.replace(/[^\p{Lu}]/gu, "").length > lettres.length * 0.6) t = t.toLowerCase();
   t = t.replace(/[’`´]/g, "'").replace(/^(?:(?:je (?:crois|pense) que )?(?:c'est|ca veut dire|ça veut dire|cela veut dire|se dit)(?: quand on)?|définition) *:? +/iu, "");
   if (definition) t = t.replace(/^(?:(?:une?|des|les?|la) |l')(?=\p{L}{2})/iu, "");
   t = t.replace(/ *([,.;:!?])\1* */g, (x, p) => (p === "," || p === "." ? p + " " : " " + p + " ")).replace(/(\d)([,.]) (\d)/g, "$1$2$3").replace(/'/g, "’").replace(/\s+/g, " ").trim();
+  for (const [a, b, fin] of [["«", "»", " »"], ["(", ")", ")"], ["“", "”", "”"]]) if (t.split(a).length > t.split(b).length) t += fin; // le nettoyage du bout a pu emporter la fermeture
   return t ? t[0].toUpperCase() + t.slice(1) + "." : "";
 }
+/* phrase restée en l'air : un début de « Panne d'idée ? » jamais complété, ou un petit mot qui attend la suite */
+const DEBUTS = new Set(Object.values(AMORCES).flat().map((a) => decouper(a).join(" ")));
+export const enSuspens = (texte) => { const t = nettoyer(texte); return DEBUTS.has(decouper(t).join(" ")) || /(?:^|[\s'’])(?:de|du|des|à|au|aux|que|et|[ldn]['’])$/iu.test(t); };
 export const valable = (texte) => (nettoyer(texte).match(/[\p{L}\d]/gu) || []).length >= 2;
 
 /* ================= tirage ================= */
@@ -86,11 +91,12 @@ export const dernier = (p) => p.i === p.tours.length - 1;
 export const facteur = (p) => (dernier(p) && p.tours.length > 1 ? 2 : 1);
 const estDefinition = (e) => !e.trou;
 
-/* réponse envoyée : "ok" | "vide" | "proche" (de la vraie : refusée) | "doublon" (presque comme un ami : à garder ou à changer) */
+/* réponse envoyée : "ok" | "vide" | "suspens" (phrase pas finie) | "proche" (de la vraie : refusée) | "doublon" (presque comme un ami : à garder ou à changer) */
 export function proposer(p, e, cle, texte, garder = false) {
   if (p.phase !== "ecrire" || !p.joueurs.includes(cle)) return null;
   delete p.textes[cle]; const t = nettoyer(texte); p.brouillons[cle] = t;
   if (!valable(t) || !habiller(t, estDefinition(e))) return "vide";
+  if (enSuspens(t)) return "suspens";
   if (tropProche(t, e)) { p.brouillons[cle] = ""; return "proche"; }
   if (!garder && Object.keys(p.textes).some((c) => proches(p.textes[c], t))) return "doublon";
   p.textes[cle] = t; return "ok";
@@ -101,7 +107,7 @@ export const aEcrit = (p, cle) => !!p.textes[cle];
 
 /* fin de l'écriture : brouillons récupérés, doublons fusionnés, leurres ajoutés pour les petits groupes, le tout mélangé */
 export function preparerVote(p, e, alea = Math.random) {
-  for (const c of p.joueurs) if (!p.textes[c] && valable(p.brouillons[c] || "") && habiller(p.brouillons[c], estDefinition(e)) && !tropProche(p.brouillons[c], e)) p.textes[c] = p.brouillons[c];
+  for (const c of p.joueurs) if (!p.textes[c] && valable(p.brouillons[c] || "") && !enSuspens(p.brouillons[c]) && habiller(p.brouillons[c], estDefinition(e)) && !tropProche(p.brouillons[c], e)) p.textes[c] = p.brouillons[c];
   const o = []; const option = (genre, texte, auteurs) => ({ genre, texte: habiller(texte, estDefinition(e)), auteurs, votes: [], bravos: 0 });
   for (const c of p.joueurs) { if (!p.textes[c]) continue; const x = o.find((y) => proches(y.texte, p.textes[c])); if (x) x.auteurs.push(c); else o.push(option("mensonge", p.textes[c], [c])); }
   for (const l of melanger(e.leurres, alea)) if (o.length + 1 < MIN_OPTIONS && !o.some((y) => proches(y.texte, l))) o.push(option("leurre", l, []));
@@ -152,6 +158,9 @@ export function remettrePrix(p) {
   p.phase = "prix"; return p.laureats;
 }
 
+/* ce que dit Maître Bobard au tableau des scores : jamais « X mène » si personne n'a de points ou s'ils sont plusieurs en tête */
+export function meneurs(p) { const m = Math.max(0, ...p.joueurs.map((c) => p.scores[c])); return m ? p.joueurs.filter((c) => p.scores[c] === m) : []; }
+
 /* tour suivant ; false si la partie est finie */
 export function suivant(p) { if (dernier(p)) { p.phase = "fin"; return false; } p.i++; viderTour(p); p.phase = "annonce"; return true; }
 
@@ -159,12 +168,12 @@ export function suivant(p) { if (dernier(p)) { p.phase = "fin"; return false; } 
 export const classement = (p) => p.joueurs.slice().sort((a, b) => p.scores[b] - p.scores[a] || p.stats[b].prix - p.stats[a].prix || p.stats[b].pieges - p.stats[a].pieges);
 /* un titre pour chacun : d'abord les records (partagés en cas d'égalité), puis une mention sympathique */
 const RECORDS = [
-  ["pieges", (n) => "Maître des bobards : " + n + (n > 1 ? " amis piégés" : " ami piégé")],
+  ["pieges", (n) => "Fabrique à bobards : " + n + (n > 1 ? " amis piégés" : " ami piégé")],
   ["vraies", (n) => "Détecteur de mensonges : " + n + (n > 1 ? " vérités trouvées" : " vérité trouvée")],
   ["bravos", (n) => "Chouchou du public : " + n + (n > 1 ? " bravos" : " bravo")],
   ["pieds", (n) => "Cœur confiant : " + n + (n > 1 ? " bobards gobés" : " bobard gobé") + " avec le sourire"]
 ];
-const MENTIONS = ["Menteur en apprentissage", "Baratineur de compagnie", "Trop honnête pour ce jeu", "Conteur du dimanche", "Bluffeur discret", "Poète de la définition", "Agent double du dictionnaire", "Raconteur d’histoires de marins", "Témoin peu fiable", "Académicien de comptoir", "Expert en à-peu-près", "Philosophe des Planches", "Inventeur de vocabulaire", "Grand témoin de rien", "Ami de la vérité", "Correcteur distrait"];
+const MENTIONS = ["Bluff en apprentissage", "Baratin de compagnie", "Trop honnête pour ce jeu", "Légende du dimanche", "Bluff tout en discrétion", "Poète de la définition", "Agent double du dictionnaire", "Réserve d’histoires de marins", "Témoin peu fiable", "Académie de comptoir", "Spécialiste de l’à-peu-près", "Philosophe des Planches", "Fabrique de vocabulaire", "Moustache d’honneur du Dico", "Amour secret de la vérité", "Virgule de haute précision"]; // valables pour une femme comme pour un homme
 export function titres(p) {
   const t = {}, libre = () => p.joueurs.filter((c) => !t[c]);
   for (const [k, f] of RECORDS) { const l = libre(), m = Math.max(0, ...p.joueurs.map((c) => p.stats[c][k])); if (m) for (const c of l) if (p.stats[c][k] === m) t[c] = f(m); }
@@ -173,5 +182,5 @@ export function titres(p) {
 export function titreFinal(p, nom) {
   const l = classement(p), m = l.length ? p.scores[l[0]] : 0, g = l.filter((c) => p.scores[c] === m).map(nom);
   if (!m) return "Que des gens honnêtes !";
-  return g.length === 1 ? g[0] + ", menteur en chef !" : g.length <= 3 ? g.slice(0, -1).join(", ") + " et " + g[g.length - 1] + ", menteurs ex æquo !" : "Bande de menteurs !";
+  return g.length <= 3 ? (g.length > 1 ? g.slice(0, -1).join(", ") + " et " : "") + g[g.length - 1] + ", as du mensonge !" : "Bande de menteurs !";
 }

@@ -1,8 +1,8 @@
 // Captures de l'écran télé avec de faux joueurs, sans téléphone. Lance son propre serveur local.
 // node menteurs/outils/captures.mjs <dossier> [joueurs=6] [largeur=1920] [hauteur=1080] [thème=tout] [identifiant d'entrée]
-import { page, wait, fermerTout } from "../../boum/outils/chrome.mjs"; import { creerServeur } from "../../serveur/serveur.mjs";
+import { page, wait, fermerTout } from "../../boum/outils/chrome.mjs"; import { creerServeur } from "../../serveur/serveur.mjs"; import { mkdirSync } from "node:fs";
 const [dir = ".", nb = "6", L = "1920", H = "1080", theme = "tout", entree = ""] = process.argv.slice(2), n = +nb, s = await creerServeur({ port: 0 });
-const tv = await page("about:blank", { dir }), nom = (x) => `tv_${n}j_${L}_${x}.png`;
+mkdirSync(dir, { recursive: true }); const tv = await page("about:blank", { dir }), nom = (x) => `tv_${n}j_${L}_${x}.png`;
 await tv.send("Emulation.setDeviceMetricsOverride", { width: +L, height: +H, deviceScaleFactor: 1, mobile: false });
 await tv.send("Page.navigate", { url: `http://127.0.0.1:${s.port}/menteurs/` });
 const attendre = async (x, ms = 25000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await tv.ev(x).catch(() => 0)) return true; await wait(80); } console.log("DÉLAI dépassé", x); return false; };
