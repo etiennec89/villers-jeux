@@ -61,6 +61,5 @@ Les prénoms, la date et le lieu ne sont **plus dans le code**, car le dépôt e
 
 ## Encore en chantier
 
-- Kart : fluidité à 2 et 4 joueurs.
-- Relecture de la balade, de Boum et du kart : Aurel continue sur la branche `contributions`.
-- Un circuit de kart dans les rues de Villers.
+- Kart : fluidité à 4 joueurs (40 à 50 images par seconde sur le PC d'Aurel).
+- Un essai en vrai, à plusieurs, pour régler la difficulté, les durées et le volume.

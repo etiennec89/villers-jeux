@@ -4,7 +4,7 @@
      lieu   : id d'un lieu de la ville (LIEUX de villers/plan.js), que la caméra va voir quand la tuile est choisie
      vue    : [angle en degrés, distance, hauteur] de la caméra autour de ce lieu (0 = vu du sud, 90 = vu de l'est) */
 window.VILLERS_JEUX = [
-  { id: "kart", nom: "Villers Kart", accroche: "Douze circuits, des dérapages et des coups bas entre amis.", joueurs: "1 à 4 joueurs + robots", duree: "3 min la course", famille: "Vitesse", couleur: "#ffc933", lieu: "garage", vue: [-126, 30, 8], pret: true },
+  { id: "kart", nom: "Villers Kart", accroche: "Treize circuits, des dérapages et des coups bas entre amis.", joueurs: "1 à 4 joueurs + robots", duree: "3 min la course", famille: "Vitesse", couleur: "#ffc933", lieu: "garage", vue: [-126, 30, 8], pret: true },
   { id: "boum", nom: "Villers Boum !", accroche: "Pose, cours, planque-toi. Le dernier debout a gagné.", joueurs: "2 à 32 joueurs + robots", duree: "2 min la manche", famille: "Réflexes", couleur: "#ff7b54", lieu: "chateaux", vue: [20, 26, 10], pret: true },
   { id: "bagarre", nom: "La Bagarre des Cabines", accroche: "Frite, ballon et seau d'eau : trempe-les, puis pousse-les à la mer !", joueurs: "2 à 8 joueurs + robots", duree: "3 min le match", famille: "Réflexes", couleur: "#59b3c6", lieu: "ponton", vue: [35, 22, 8], pret: true },
   { id: "quiz", nom: "Le Grand Quiz de la Digue", accroche: "Huit épreuves, un goéland et des buzzers. Seul ou en équipe.", joueurs: "2 à 24 joueurs", duree: "8 à 22 min", famille: "Méninges", couleur: "#8fcf7a", lieu: "mairie", vue: [-46, 30, 9], pret: true },

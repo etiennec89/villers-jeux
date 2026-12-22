@@ -8,7 +8,18 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 
 ## En cours (branche `contributions`, pas encore sur `main`)
 
-- Kart : un circuit dans les rues de Villers, puis relecture complète du kart. *(Aurel)*
+Rien pour l'instant.
+
+## 22/12/2026, dans la nuit : le kart dans Villers
+
+### Nouveau
+- **Kart, « Tour de Villers »** : 13e circuit, dans la ville (église, digue, casino, plage, Vaches Noires, marais), avec sa musique et un raccourci par le sable à marée basse. *(Aurel, 22/12)*
+
+### Mieux
+- **Kart, les décors** : manège, phare, belvédères, dinosaure et marché couvert sur Plage, Falaises et Haras ; les enseignes des tunnels se lisent enfin. *(Aurel, 22/12)*
+
+### Corrigé
+- **Kart** : si la carte graphique décroche, la course se met en pause et repart seule au lieu de continuer sur un écran blanc. *(Aurel, 22/12)*
 
 ## 22/12/2026, au soir : relecture de tous les jeux
 
