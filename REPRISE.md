@@ -1,6 +1,6 @@
-# Reprise de la branche `contributions`
+# Reprise du projet, pour Etienne
 
-Salut Etienne ! Cette branche contient tout le travail d'Aurel. Elle part de ton dernier `main` (`5fd9720`) : rien de ton travail n'est perdu, et la fusion se fait sans conflit tant que `main` n'a pas bougé. État au 22/12/2026.
+Salut Etienne ! Tout le travail d'Aurel est maintenant sur `main`. Il part de ton dernier commit (`5fd9720`) : rien de ton travail n'est perdu. État au 22/12/2026.
 
 ## En bref
 
@@ -18,28 +18,20 @@ Rien n'est supprimé, tes modèles et tes portraits sont toujours là.
 - Pour essayer : menu, bouton **« Personnages »**, puis « anciens », pour tous ou ami par ami.
 - Pour l'imposer à tout le monde : écrire `PAR_DEFAUT = "anciens"` dans [commun/avatars/choix.js](commun/avatars/choix.js).
 
-## Voir la branche avant de décider
-
-```bash
-git fetch origin
-git checkout contributions
-git pull
-```
-
-Double-clique ensuite sur `serveur/Lancer Villers Jeux.bat` (il faut [Node.js](https://nodejs.org), gratuit). Le menu s'ouvre et les téléphones du même Wi-Fi peuvent jouer. Le site en ligne ne change pas.
-
-## Mettre la branche sur `main`
-
-Cela **publie le site**. À faire une fois que tout te convient :
+## Récupérer le projet
 
 ```bash
 git checkout main
 git pull
-git merge --ff-only contributions
-git push origin main
 ```
 
-Si Git refuse avec « Not possible to fast-forward », c'est que `main` a avancé entre-temps. Fais `git merge contributions`, ou demande à Claude Code de fusionner.
+Si tu as des changements pas encore envoyés, fais d'abord un commit, puis `git pull --no-rebase`. En cas de conflit, demande à Claude Code de fusionner en gardant les deux.
+
+Pour jouer chez toi, double-clique sur `serveur/Lancer Villers Jeux.bat` (il faut [Node.js](https://nodejs.org), gratuit). Le menu s'ouvre et les téléphones du même Wi-Fi peuvent jouer.
+
+## Revenir à l'ancien site
+
+L'ancienne version complète est le commit `5fd9720`. Si quelque chose ne va pas, demande à Claude Code : « remets le site comme au commit 5fd9720, avec un nouveau commit, sans effacer l'historique ». On pourra ainsi retrouver la nouvelle version ensuite. Jamais de `git push --force`.
 
 L'adresse du site, le QR code, Supabase et les `config.js` n'ont pas changé.
 
@@ -70,5 +62,5 @@ Les prénoms, la date et le lieu ne sont **plus dans le code**, car le dépôt e
 ## Encore en chantier
 
 - Kart : fluidité à 2 et 4 joueurs, cadrage de la caméra pendant les dérapages.
-- Relecture du quiz, de tous les nouveaux jeux et de Boum.
+- Relecture du quiz, de tous les nouveaux jeux et de Boum : Aurel continue sur la branche `contributions`.
 - Ensuite : un circuit de kart dans les rues de Villers.

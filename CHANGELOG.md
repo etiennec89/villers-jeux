@@ -8,6 +8,10 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 
 ## En cours (branche `contributions`, pas encore sur `main`)
 
+- Kart : caméra en dérapage et fluidité à plusieurs. Relecture des nouveaux jeux.
+
+## 22/12/2026
+
 ### Nouveau
 - **Les Jeux de la plage** : un tournoi de huit épreuves (marée, course en sac, chars à voile, ricochets…) ; 1 à 20 joueurs et robots. *(Aurel, 22/12)*
 - **Balade à Villers** : la ville en 3D à plusieurs, à pied ou à vélo ; un vote ouvre le jeu de chaque lieu ; chasse au trésor (12 parcours, 40 énigmes), 30 ammonites cachées ; 1 à 16 joueurs. *(Aurel, 22/12)*

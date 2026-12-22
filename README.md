@@ -52,7 +52,7 @@ python -m http.server 8000        # suffit pour regarder les pages
 | À lire | Pour |
 |---|---|
 | [CHANGELOG.md](CHANGELOG.md) | savoir ce qui a changé |
-| [REPRISE.md](REPRISE.md) | reprendre la branche `contributions` et la mettre sur `main` |
+| [REPRISE.md](REPRISE.md) | récupérer le projet, revenir en arrière, ce qui a changé dans le code |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | comprendre les dossiers et le réseau, ajouter un jeu |
 | [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md) | règles du projet, pour les personnes comme pour les agents |
 | [outils/README.md](outils/README.md) | fabriquer personnages et décors, tester le kart |
