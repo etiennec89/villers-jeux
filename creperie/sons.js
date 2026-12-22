@@ -1,0 +1,25 @@
+/* Coup de feu à la crêperie — bruits de cuisine en synthèse, doux ; musique : thèmes du kart (window.Sound, kart/music.js), très en retrait.
+   Suit le bouton « Son » de la salle d'attente. */
+import { sons as kit } from "../commun/kit/sons.js";
+let ctx = null, bus = null, bruit = null; const dernier = {};
+function pret() {
+  if (kit.muet()) return false; const So = window.Sound; if (!So) return false; if (ctx) return ctx.state === "running";
+  try { So.init(); const A = So._A && So._A(); if (!A || !A.ctx) return false; ctx = A.ctx; } catch (e) { return false; }
+  bus = ctx.createGain(); bus.gain.value = 0.15; const f = ctx.createBiquadFilter(), c = ctx.createDynamicsCompressor(); f.type = "lowpass"; f.frequency.value = 6000; bus.connect(f); f.connect(c); c.connect(ctx.destination);
+  bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return ctx.state === "running";
+}
+function ton(t, f0, f1, d, v, type = "triangle") { const o = ctx.createOscillator(), g = ctx.createGain(), T = ctx.currentTime + t; o.type = type; o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(f1, T + d); g.gain.setValueAtTime(1e-4, T); g.gain.exponentialRampToValueAtTime(v, T + 0.012); g.gain.exponentialRampToValueAtTime(1e-4, T + d); o.connect(g); g.connect(bus); o.start(T); o.stop(T + d + 0.03); }
+function souffle(t, d, v, f0, f1, q = 0.8) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), T = ctx.currentTime + t; s.buffer = bruit; s.loop = true; f.type = "bandpass"; f.Q.value = q; f.frequency.setValueAtTime(f0, T); f.frequency.exponentialRampToValueAtTime(f1, T + d); g.gain.setValueAtTime(1e-4, T); g.gain.exponentialRampToValueAtTime(v, T + Math.min(0.04, d / 3)); g.gain.exponentialRampToValueAtTime(1e-4, T + d); s.connect(f); f.connect(g); g.connect(bus); s.start(T); s.stop(T + d + 0.03); }
+const cloche = (t, f, v = 0.5) => { ton(t, f, f * 0.998, 0.7, v, "sine"); ton(t, f * 2.76, f * 2.75, 0.3, v * 0.35, "sine"); };
+const JEU = {
+  prendre: () => ton(0, 420, 620, 0.07, 0.3), poser: () => ton(0, 260, 170, 0.07, 0.4), verser: () => { souffle(0, 0.5, 0.45, 2400, 900); ton(0, 300, 160, 0.18, 0.3, "sine"); }, garnir: () => { ton(0, 660, 880, 0.08, 0.35); ton(0.07, 880, 1100, 0.09, 0.3); },
+  cuite: () => { cloche(0, 1050, 0.35); }, fume: () => { ton(0, 740, 740, 0.09, 0.3); ton(0.14, 740, 740, 0.09, 0.3); }, brulee: () => { souffle(0, 0.6, 0.5, 900, 300); ton(0, 300, 110, 0.4, 0.35); }, plier: () => { souffle(0, 0.14, 0.4, 700, 1700); ton(0.05, 520, 780, 0.12, 0.3); }, couper: () => { for (let i = 0; i < 3; i++) ton(i * 0.07, 340, 180, 0.05, 0.45); }, laver: () => { souffle(0, 0.25, 0.35, 1400, 2800); ton(0.12, 1200, 1700, 0.12, 0.25, "sine"); },
+  servir: (v) => { const h = 2 ** (Math.min(8, v.serie || 0) / 12); cloche(0, 784 * h, 0.55); cloche(0.1, 1047 * h, 0.5); ton(0.22, 1318 * h, 1318 * h, 0.2, 0.25); }, refus: () => { ton(0, 250, 200, 0.12, 0.4); ton(0.13, 200, 150, 0.16, 0.4); }, rien: () => ton(0, 190, 150, 0.08, 0.25), jeter: () => souffle(0, 0.16, 0.35, 500, 220), lancer: () => souffle(0, 0.16, 0.35, 500, 1500), rattraper: () => ton(0, 520, 780, 0.09, 0.4), passer: () => ton(0, 480, 640, 0.08, 0.35), tombe: () => ton(0, 200, 90, 0.12, 0.4), glisse: () => souffle(0, 0.12, 0.2, 900, 1600),
+  commande: () => { ton(0, 880, 880, 0.08, 0.3); ton(0.09, 1175, 1175, 0.12, 0.3); }, partie: () => { ton(0, 330, 262, 0.2, 0.4); ton(0.2, 247, 196, 0.32, 0.4); }, sale: () => cloche(0, 1500, 0.12), car: () => { [0, 0.22].forEach((t) => { ton(t, 392, 392, 0.16, 0.4); ton(t, 494, 494, 0.16, 0.35); }); },
+  mouette: () => { [0, 0.24, 0.42].forEach((t) => ton(t, 1250, 820, 0.18, 0.35)); }, ouste: () => { ton(0, 1500, 900, 0.14, 0.35); souffle(0, 0.3, 0.3, 700, 1800); }, vol: () => { ton(0, 900, 1400, 0.12, 0.35); ton(0.14, 1300, 700, 0.3, 0.35); }, alerte: () => { ton(0, 587, 587, 0.13, 0.35); ton(0.18, 698, 698, 0.13, 0.35); }, vent: () => souffle(0, 1.9, 0.75, 350, 1100, 1.4), coupe: () => souffle(0, 1.4, 0.65, 300, 800), relie: () => ton(0, 440, 660, 0.18, 0.3), plouf: () => souffle(0, 0.35, 0.5, 1500, 400), emporte: () => { souffle(0, 0.5, 0.6, 1600, 400); ton(0, 500, 900, 0.3, 0.3, "sine"); }, rallumer: () => souffle(0, 0.35, 0.5, 300, 1400), protege: () => ton(0, 520, 700, 0.15, 0.3), envoi: () => { [0, 0.16].forEach((t) => ton(t, 1200, 1500, 0.12, 0.3)); }, virage: () => souffle(0, 0.7, 0.25, 260, 500)
+};
+export const sons = {
+  evenements(ev) { if (!ev.length || !pret()) return; const T = ctx.currentTime; let n = 0; for (const v of ev) { if (!JEU[v.n] || T - (dernier[v.n] || -1) < 0.06 || n > 4) continue; dernier[v.n] = T; n++; JEU[v.n](v); } },
+  musique(nom) { if (!pret()) return; try { window.Sound.play(nom); window.Sound.musicVol(0.08); } catch (e) { /* */ } },
+  presse(o) { try { window.Sound.fast(!!o); } catch (e) { /* */ } }, stop() { try { window.Sound.stop(); } catch (e) { /* */ } }
+};

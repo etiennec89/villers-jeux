@@ -1,0 +1,5 @@
+// Contenu affiché : chaque ingrédient a son pictogramme, chaque cuisine son texte, et rien de trop long pour l'écran.
+import test from "node:test"; import assert from "node:assert/strict"; import { existe } from "../icones.js"; import { NIVEAUX, DUELS } from "../niveaux.js"; import { INGREDIENTS } from "../regles.js";
+test("chaque ingrédient a un nom et un pictogramme", () => { for (const k in INGREDIENTS) { assert.ok(existe(k), k); assert.ok(INGREDIENTS[k].nom); } });
+test("les gestes et les signaux ont leur pictogramme", () => { for (const k of ["crepe", "pate", "assiette", "sales", "plier", "couper", "laver", "rallumer", "eteint", "alerte", "brulee", "servir", "mouette", "car", "etoile", "etoileVide"]) assert.ok(existe(k), k); });
+test("chaque cuisine est présentée : nom, lieu, astuce courts, décor et heure connus", () => { for (const N of [...NIVEAUX, ...DUELS]) { assert.ok(N.nom.length <= 28 && N.lieu.length <= 28 && N.astuce.length <= 90, N.id); assert.ok(["digue", "quai", "ponton", "place", "camion"].includes(N.decor), N.id); assert.ok(["matin", "midi", "soir", "nuit", "vent"].includes(N.heure), N.id); } });
