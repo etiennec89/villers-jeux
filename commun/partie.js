@@ -49,6 +49,7 @@ export function creerSalle(opt) {
   const { jeu, titre, accroche = "", min = 1, max = 20, bots = false, enCours = false } = opt, sur = opt.sur || {};
   preparerPage("v-tele");
   const code = (window.VillersSalon && window.VillersSalon.code()) || Array.from({ length: 4 }, () => LETTRES[Math.floor(Math.random() * LETTRES.length)]).join("");
+  const balade = !!(window.VillersSalon && window.VillersSalon.retour && window.VillersSalon.retour() === "villers" && jeu !== "villers"), rentrer = () => { if (balade) window.VillersSalon.rentrer(); else location.href = accueil; };   // jeu ouvert depuis la balade : on y retourne
   const accueil = new URL("../", import.meta.url).href, CLE = "villers_partie_" + jeu + "_" + code;
   const ecran = Math.random().toString(36).slice(2, 10); // identifie ce chargement de la télé : les téléphones savent qu'elle a redémarré
   const J = [];                       // tous les joueurs de la salle
@@ -98,7 +99,7 @@ export function creerSalle(opt) {
 
   /* ================= mémoire de la télé (page rechargée, ou retour depuis un autre jeu) ================= */
   let sauverT = null;
-  function sauverVite() { clearTimeout(sauverT); sauverT = null; stockage.ecrire(CLE, { t: Date.now(), joueurs: J.map((j) => ({ cle: j.cle, type: j.type, char: j.char, nom: j.nom, numero: j.numero, score: j.score })), options, phase, actifs: actifs.map((j) => j.cle), sauvegarde }); }
+  function sauverVite() { clearTimeout(sauverT); sauverT = null; stockage.ecrire(CLE, { t: Date.now(), joueurs: J.map((j) => ({ cle: j.cle, type: j.type, char: j.char, nom: j.nom, numero: j.numero, score: j.score })), options, phase: reprise ? "jeu" : phase, actifs: reprise ? reprise.cles : actifs.map((j) => j.cle), sauvegarde: reprise ? reprise.objet : sauvegarde }); /* une reprise proposée mais pas encore acceptée survit à un nouveau rechargement */ }
   function sauver() { if (!sauverT) sauverT = setTimeout(sauverVite, 200); }
   function restaurer() {
     const s = stockage.lire(CLE); if (!s || Date.now() - s.t > GARDE) return;
@@ -200,7 +201,7 @@ export function creerSalle(opt) {
     else if (m.t === "option") regler(m.id, m.i);
     else if (m.t === "rejouer" && phase === "resultats") rejouer();
     else if (m.t === "salle" && phase === "resultats") finir();
-    else if (m.t === "menu" && phase !== "jeu") location.href = accueil;
+    else if (m.t === "menu" && phase !== "jeu") rentrer();
   }
   function rejoindre(pid, j, m) {
     const char = AMI[m.char] ? m.char : null, autre = char && J.find((x) => x.char === char && x.cle !== pid);
@@ -400,7 +401,7 @@ export function creerSalle(opt) {
       el("div", { class: "haut" }, el("h1", { class: "v-titre gros" }, resultat.titre), r && r.texte ? el("p", null, r.texte) : null),
       el("div", { class: "v-podium" }, el("div", { class: "v-marches" }, [1, 0, 2].map((i) => { const l = lignes[i]; return l && el("div", { class: "v-marche r" + Math.min(3, l.rang) }, carte(l.j), l.note ? el("div", { class: "note" }, l.note) : null, el("div", { class: "bloc" }, el("span", null, rangTexte(l.rang)), l.points != null ? el("small", null, nbPts(l)) : null)); })),
         reste.length ? el("div", { class: "v-suite" + (serre ? " serre" : "") + (reste.length > 18 ? " foule" : ""), style: { "--lignes": serre ? Math.max(9, Math.ceil(reste.length / 2)) : 6 } }, reste.map((l) => el("div", { class: "v-ligne" }, el("span", { class: "r" }, l.rang + "."), portrait(l.j), el("span", { class: "nom" }, l.j.nom), l.points != null ? el("span", null, typeof l.points === "number" ? l.points.toLocaleString("fr-FR") : l.points) : null))) : null),
-      el("div", { class: "v-planches" }, el("button", { class: "v-bouton grand rouge principal", id: "v-rejouer", onclick: rejouer }, "Rejouer"), el("button", { class: "v-bouton blanc", id: "v-retour", onclick: finir }, "Salle d'attente"), el("button", { class: "v-bouton blanc", id: "v-menu", onclick: () => { location.href = accueil; } }, "Changer de jeu")));
+      el("div", { class: "v-planches" }, el("button", { class: "v-bouton grand rouge principal", id: "v-rejouer", onclick: rejouer }, "Rejouer"), el("button", { class: "v-bouton blanc", id: "v-retour", onclick: finir }, "Salle d'attente"), el("button", { class: "v-bouton blanc", id: "v-menu", onclick: rentrer }, balade ? "Retour à la balade" : "Changer de jeu")));
     document.body.append(vRes); sons.jouer("podium"); sauver(); toutPousser();
     ajuster(vRes.querySelector(".gros"), innerWidth * 0.94);
   }
@@ -431,7 +432,7 @@ export function creerSalle(opt) {
 
   const salle = {
     get joueurs() { return J; }, actifs: () => actifs.slice(), vue, vueTous, envoyer, vibrer, get phase() { return phase; }, resultats, finir, chef,
-    options, code, joueur, fiches: (l) => (l || actifs).map((x) => fiche(joueur(x))), son: (nom, h) => sons.jouer(nom, h), minuteur, annonce, memoriser, lancer, carte
+    options, code, joueur, fiches: (l) => (l || actifs).map((x) => fiche(joueur(x))), son: (nom, h) => sons.jouer(nom, h), minuteur, annonce, memoriser, lancer, reprendre: () => (reprise ? (reprendre(), true) : false), carte
   };
   window.VILLERS_SALLE = Object.assign(Object.create(salle), { hub, ajouterBot, ajouterClavier, demanderArret }); // accès console et tests
   return salle;

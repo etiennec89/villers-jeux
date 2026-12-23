@@ -115,7 +115,7 @@ function majVote() {
   if (!G.vote) return; const presents = humains().map((m) => m.cle), r = etatVote(G.vote, presents, G.t); if (!r) return dessinerVote(presents); const v = G.vote; G.vote = null; zVote.hidden = true;
   if (r === "non") { G.repos[v.lieu] = G.t + 12; dire("Pas maintenant, on continue la balade.", 4); toutDire(); return; }
   if (v.jeu === "chasse") { lancerChasse(humains().length > 3 ? "equipes" : "ensemble", salle.options.tresor, false); toutDire(); return; }
-  G.depart = 1; salle.son("lancer"); sauver(); zVote.hidden = false; zVote.className = "b-vote part"; zVote.replaceChildren(el("span", { class: "ic" }, JEUX[v.jeu][2]), el("div", null, el("b", null, "En route !"), el("span", null, v.nom))); setTimeout(() => { sauver(); if (window.VILLERS_ESSAI) window.VILLERS_ESSAI(v.jeu); else window.VillersSalon.aller(v.jeu); }, 1900);
+  G.depart = 1; salle.son("lancer"); sauver(); zVote.hidden = false; zVote.className = "b-vote part"; zVote.replaceChildren(el("span", { class: "ic" }, JEUX[v.jeu][2]), el("div", null, el("b", null, "En route !"), el("span", null, v.nom))); setTimeout(() => { sauver(); if (window.VILLERS_ESSAI) window.VILLERS_ESSAI(v.jeu); else window.VillersSalon.aller(v.jeu, "villers"); }, 1900);
 }
 function dessinerVote(presents) {
   const v = G.vote, { oui, non } = compter(v, presents), qui = M.de(v.par); zVote.hidden = false; zVote.className = "b-vote";
@@ -189,6 +189,8 @@ function clinsDoeil(h) {
 function image(n) { requestAnimationFrame(image); const dt = Math.min(0.05, (n - avant) / 1000); avant = n; if (!G || salle.phase !== "jeu" || window.VILLERS_FIGE) return; pas(dt); if (G && salle.phase === "jeu") peindre(dt); }
 function sauver() { if (!G || salle.phase !== "jeu") return; G.saufA = G.t; salle.memoriser({ t: G.t, heure: ville.heure(), unique: G.unique, ou: Object.fromEntries(M.liste.map((m) => [m.cle, [+m.x.toFixed(1), +m.z.toFixed(1)]])), chasses: G.chasses.filter((e) => e.c.phase !== "fini") }); }
 addEventListener("pagehide", () => sauver());
+// retour d'un jeu ouvert depuis la balade : on repart tout de suite de là où l'on était
+if (Q.has("suite")) { history.replaceState(null, "", location.pathname + (Q.has("salle") ? "?salle=" + Q.get("salle") : "")); prete.then(() => setTimeout(() => { if (salle.phase === "salle") salle.reprendre(); }, 600)); }
 
 /* ================= ce que voient les téléphones ================= */
 function ath(m) {

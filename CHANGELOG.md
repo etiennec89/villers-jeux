@@ -6,7 +6,17 @@ Ce qui change pour les joueurs et pour ceux qui codent, du plus récent au plus 
 
 Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À savoir**
 
-## En cours (branche `contributions`, pas encore sur `main`)
+## En cours (branche `villers-reel`, pas encore sur `main`)
+
+### Nouveau
+- **Bouton « maison » sur tous les téléphones** : on revient au menu des jeux sans aller à l'ordinateur. Une confirmation évite de couper une partie par mégarde. *(Etienne, 23/12)*
+- **Retour à la balade** : un jeu ouvert depuis la Balade à Villers y ramène, à l'endroit exact où l'on était, sur la télé comme sur le téléphone. *(Etienne, 23/12)*
+
+### Corrigé
+- **Reprise d'une partie** : si la télé rechargeait la page deux fois de suite, la partie interrompue était perdue. *(23/12)*
+
+### Technique
+- Les tests de navigateur marchent aussi avec Edge, sans installer Chrome. *(23/12)*
 
 ## 23/12/2026 : pétanque avec le bras, bouclier et BAM !, kart plus maniable
 

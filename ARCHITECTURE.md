@@ -26,6 +26,7 @@ Des clins d'œil privés (fête, mariage) sont cachés dans les jeux. **Prénoms
 | `commun/net2.js` | réseau : `Net2Hub` (télé), `Net2Link` (téléphone) ; transport serveur local, Supabase ou BroadcastChannel |
 | `index.html`, `accueil/` | le menu ; `accueil/jeux.js` est la **seule liste des jeux** (nom, joueurs, lieu de la ville, `pret`) |
 | `commun/salon.js` | un seul scan pour la soirée ; tables `PAGES` et `ECRANS` ; télécommande du menu ; la télé envoie son choix de visages aux téléphones |
+| `accueil/retour.mjs` | essai du bouton « maison » des téléphones et du retour à la balade (`VillersSalon.rentrer()`, `aller(jeu, "villers")`) |
 | `commun/menu.js` | bouton « Menu des jeux » sur la télé ; le jeu définit `window.VILLERS_ETAT` |
 | `commun/partie.js` | kit **télé** : salle d'attente, joueurs, reconnexion, bots |
 | `commun/manette-kit.js` | kit **téléphone** : code, choix du personnage, reconnexion, affichage des vues, stick |

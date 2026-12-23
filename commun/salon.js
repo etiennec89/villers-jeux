@@ -67,27 +67,35 @@
     try { if (tous || Object.keys(amis).length) localStorage.setItem(CLE_VISAGES, JSON.stringify({ tous, amis })); else localStorage.removeItem(CLE_VISAGES); } catch (e) { /* navigation privée */ }
   }
 
+  // ---- d'où vient-on ? Un jeu ouvert depuis la balade y ramène (bouton de la télé et des téléphones), au lieu du menu.
+  const CLE_RETOUR = "villers_retour";
+  const lireRetour = () => { try { return sessionStorage.getItem(CLE_RETOUR) === "villers" ? "villers" : "menu"; } catch (e) { return "menu"; } };
+  const noterRetour = (v) => { try { v === "villers" ? sessionStorage.setItem(CLE_RETOUR, v) : sessionStorage.removeItem(CLE_RETOUR); } catch (e) { /* navigation privée */ } };
+  /** Revenir d'où l'on vient. « menu » force le menu des jeux. */
+  function rentrer(ou) { const v = ou || lireRetour(); location.href = racine + (v === "villers" ? "villers/?suite=1" : ""); }
+
   // ---- écran (télé) : annonce le jeu affiché ----
   // etat() facultatif : ce que le téléphone doit savoir du menu (jeu choisi, liste), joint à chaque annonce
   function ecran(jeu, etat) {
-    const c = code(), id = Math.random().toString(36).slice(2, 8);
-    const annonce = () => { let e = {}; try { e = etat ? etat() : {}; } catch (x) { /* menu pas encore prêt */ } ch.send({ ...e, t: "jeu", jeu, ecran: id, visages: visages() }); };
-    const ch = canal(c, (m) => { if (m && m.t === "ou") annonce(); if (m && m.t === "tel") document.dispatchEvent(new CustomEvent("villers-telecommande", { detail: { geste: m.geste, jeu: m.jeu } })); }, annonce, "ecran");
+    const c = code(), id = Math.random().toString(36).slice(2, 8); if (jeu === "menu" || jeu === "villers") noterRetour(null);
+    const annonce = () => { let e = {}; try { e = etat ? etat() : {}; } catch (x) { /* menu pas encore prêt */ } ch.send({ ...e, t: "jeu", jeu, ecran: id, visages: visages(), retour: lireRetour() }); };
+    const ch = canal(c, (m) => { if (m && m.t === "ou") annonce(); if (m && m.t === "tel" && m.geste === "accueil" && jeu !== "menu") return rentrer(m.jeu === "menu" ? "menu" : jeu === "villers" ? "menu" : null); if (m && m.t === "tel") document.dispatchEvent(new CustomEvent("villers-telecommande", { detail: { geste: m.geste, jeu: m.jeu } })); }, annonce, "ecran");
     setInterval(annonce, 4000);
     const urlManette = () => urlPublique(PAGES.menu + "?r=" + c);
     if (serveur()) window.VillersReseau.surAdresses(() => document.dispatchEvent(new CustomEvent("villers-adresse", { detail: { urlManette: urlManette() } })));
     return { code: c, annoncer: annonce, get urlManette() { return urlManette(); } };
   }
 
-  function aller(jeu) { if (!(jeu in ECRANS)) return false; location.href = racine + ECRANS[jeu]; return true; }
+  function aller(jeu, depuis) { if (!(jeu in ECRANS)) return false; noterRetour(depuis); location.href = racine + ECRANS[jeu]; return true; }
 
   // ---- téléphone : suit la télé ----
   function manette(jeu, c) {
     if (!/^[A-Z]{4}$/.test(c || "")) return null;
-    let parti = false;
+    let parti = false, retour = "menu"; if (jeu !== "menu") boutonAccueil(() => retour, (ou) => ch.send({ t: "tel", geste: "accueil", jeu: ou }), jeu);
     const signal = (detail) => document.dispatchEvent(new CustomEvent("villers-salon", { detail })); // pour la page « salon » du téléphone
     const ch = canal(c, (m) => {
       if (m && m.t === "jeu" && "visages" in m) garderVisages(m.visages);
+      if (m && m.t === "jeu") retour = m.retour === "villers" ? "villers" : "menu";
       if (m && m.t === "jeu") signal({ etat: "jeu", jeu: m.jeu, choix: m.choix, jeux: m.jeux });
       if (!m || m.t !== "jeu" || parti || m.jeu === jeu || !(m.jeu in PAGES)) return;
       parti = true; // la télé a changé de jeu : on ouvre la bonne manette, avec le même code
@@ -98,7 +106,28 @@
     return { code: c, telecommande: (geste, choix) => ch.send({ t: "tel", geste, jeu: choix }) }; // menu : « choisir » ou « lancer » un jeu
   }
 
-  window.VillersSalon = { code, ecran, manette, aller, urlPublique, PAGES, ECRANS };
+  /** Téléphone : petit bouton « maison », toujours là, qui ramène la télé au menu (ou à la balade). On confirme, pour ne pas couper une partie par mégarde. */
+  function boutonAccueil(retour, envoyer, jeu) {
+    const css = document.createElement("style");
+    css.textContent = "#vs-maison{position:fixed;z-index:9990;top:max(6px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));width:48px;height:48px;padding:0;border:2px solid rgba(255,255,255,.75);border-radius:16px;background:rgba(16,36,62,.72);color:#fff;font:700 24px/1 system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#vs-maison.dans{position:static;flex:none}#vs-maison:active{transform:scale(.94)}"
+      + "#vs-voile{position:fixed;inset:0;z-index:9991;display:flex;align-items:center;justify-content:center;background:rgba(10,22,40,.72);padding:16px}#vs-voile[hidden]{display:none}#vs-voile div{display:flex;flex-direction:column;gap:12px;width:min(420px,92vw);max-height:92vh;overflow:auto;padding:20px;border-radius:22px;background:#fffdf6;color:#14304f;font:700 18px/1.3 system-ui,sans-serif;text-align:center}#vs-voile p{margin:0 0 4px}"
+      + "#vs-voile button{min-height:54px;padding:10px 16px;border:0;border-radius:16px;background:#e6edf3;color:#14304f;font:800 18px/1.2 system-ui,sans-serif;cursor:pointer}#vs-voile button.fort{background:#cf2f3b;color:#fff}";
+    const b = document.createElement("button"); b.id = "vs-maison"; b.type = "button"; b.textContent = "⌂"; b.setAttribute("aria-label", "Changer de jeu"); if (jeu === "kart") { b.style.top = "auto"; b.style.bottom = "max(6px,env(safe-area-inset-bottom))"; } // le haut de l'écran sert à piloter
+    const v = document.createElement("div"); v.id = "vs-voile"; v.hidden = true; v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Changer de jeu");
+    const fermer = () => { v.hidden = true; }, ligne = (texte, fort, f) => { const x = document.createElement("button"); x.type = "button"; x.textContent = texte; if (fort) x.className = "fort"; x.addEventListener("click", () => { fermer(); f(); }); return x; };
+    b.addEventListener("click", () => {
+      const c = document.createElement("div"), p = document.createElement("p"); p.textContent = "Quitter " + (jeu === "villers" ? "la balade" : "ce jeu") + " pour tout le monde ?";
+      c.append(p, ...(retour() === "villers" ? [ligne("🚶 Retour à la balade", true, () => envoyer("villers")), ligne("⌂ Menu des jeux", false, () => envoyer("menu"))] : [ligne("⌂ Menu des jeux", true, () => envoyer("menu"))]), ligne("Rester ici", false, () => {}));
+      v.replaceChildren(c); v.hidden = false;
+    });
+    v.addEventListener("click", (e) => { if (e.target === v) fermer(); });
+    document.head.append(css); document.body.append(b, v);
+    // manettes du kit commun : le bouton prend sa place dans le bandeau, à côté du menu « ⋯ » ; ailleurs, il reste dans le coin
+    const ranger = () => { const h = document.querySelector("header.bandeau"), m = document.getElementById("v-reglages"); if (h && m && b.nextSibling !== m) { h.insertBefore(b, m); b.className = "dans"; } };
+    ranger(); new MutationObserver(ranger).observe(document.body, { childList: true, subtree: true });
+  }
+
+  window.VillersSalon = { rentrer, retour: lireRetour, code, ecran, manette, aller, urlPublique, PAGES, ECRANS };
   const jeuManette = script && script.dataset.manette;
   if (jeuManette) {
     const r = (new URLSearchParams(location.search).get("r") || "").toUpperCase();

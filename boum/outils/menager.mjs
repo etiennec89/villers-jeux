@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs"; import { join } from "node:path";
+import { readFileSync, existsSync } from "node:fs"; import { join } from "node:path";
 /* Ménage l'ordinateur pendant les tests : on attend un peu de mémoire libre avant d'ouvrir un Chrome,
    et il tourne en priorité basse pour que la machine reste utilisable. */
 import { freemem, setPriority, constants } from "node:os";
@@ -14,3 +14,6 @@ export async function portChrome(profil, secondes = 30) {
   for (let i = 0; i < secondes * 10; i++) { try { const p = +readFileSync(join(profil, "DevToolsActivePort"), "utf8").split("\n")[0]; if (p) return p; } catch { /* pas encore écrit */ } await new Promise((r) => setTimeout(r, 100)); }
   throw new Error("Chrome n'a pas démarré en " + secondes + " s");
 }
+
+/** Le navigateur des tests : variable CHROME, sinon Chrome, sinon Edge (même moteur, déjà installé sous Windows). */
+export const NAVIGATEUR = process.env.CHROME || ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe"].find((f) => existsSync(f)) || "chrome";
