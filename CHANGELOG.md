@@ -8,6 +8,25 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 
 ## En cours (branche `contributions`, pas encore sur `main`)
 
+## 23/12/2026 : pétanque avec le bras, bouclier et BAM !, kart plus maniable
+
+### Nouveau
+- **Pétanque, lancer avec le bras** : le pouce posé sur l'écran, on tourne le téléphone pour viser et on balance le bras pour lancer, les yeux sur la télé. La boule part toute seule en fin d'élan : garder le téléphone bien en main ! Le jeu apprend l'élan habituel de chacun. *(Aurel, 23/12)*
+- **Pétanque, trois façons de lancer** au choix sur chaque téléphone : Bras, Glisser (un coup sec du doigt vers le haut, sans regarder) ou Précis (le plan du terrain, comme avant). *(Aurel, 23/12)*
+- **Les Jeux de la plage, épreuves « Au choix »** : on touche celles qu'on veut, dans l'ordre où on veut les jouer, sur la télé ou sur le téléphone du premier joueur. *(Aurel, 23/12)*
+- **Bagarre, un bouton Bouclier** : on le garde appuyé, un grand parasol aux couleurs du joueur le protège et rétrécit en s'usant. Au clavier : Retour arrière (flèches) ou C (ZQSD). *(Aurel, 23/12)*
+- **Bagarre, « BAM ! »** : un vrai coup sur une « éponge » (9 gouttes) fige l'image et l'expédie hors de l'écran. Seuls le bouclier et l'esquive en protègent. *(Aurel, 23/12)*
+
+### Mieux
+- **Kart, conduite** : direction plus calme, et dérapage qui épouse le virage. Plus besoin de contre-braquer pour ne pas partir à angle droit. *(Aurel, 23/12)*
+
+### Corrigé
+- **Salles d'attente** : le compte à rebours passait sous les réglages dans cinq jeux (Balade, pétanque, Imposteur, crêperie, menteurs). Il se pose maintenant toujours au-dessus, et les portraits rétrécissent quand la place manque. *(Aurel, 23/12)*
+
+### Technique
+- **Kit des salles** : une option peut accepter plusieurs valeurs (`plusieurs: true`) et n'apparaître que dans certains cas (`si`). Exemple dans `plage/jeu.js`. *(Aurel, 23/12)*
+- **Tests** : `node accueil/salles.mjs` vérifie que rien ne se recouvre dans les salles d'attente ; `outils/tests-kart/conduite.mjs` mesure la maniabilité du kart. *(Aurel, 23/12)*
+
 ## 23/12/2026 : six circuits redessinés
 
 ### Nouveau

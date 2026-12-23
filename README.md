@@ -8,7 +8,7 @@ Des jeux de soirée à jouer à plusieurs : le jeu s'affiche sur un **grand écr
 |---|---|---|
 | 🏎️ [**Villers Kart**](kart/) | 1 à 4, plus des robots | Course en 3D sur six circuits normands, des rues de Villers au Mont-Saint-Michel, objets de la plage normande, dérapages et turbos |
 | 💣 [**Villers Boum !**](boum/) | 2 à 32, plus des robots | Arène à bombes : six décors, équipes, couronne, et les éliminés reviennent en crabes |
-| 🥊 [**La Bagarre des Cabines**](bagarre/) | 2 à 8, plus des robots | On se trempe à coups de frite et de seau d'eau, puis on se pousse à la mer |
+| 🥊 [**La Bagarre des Cabines**](bagarre/) | 2 à 8, plus des robots | On se trempe à coups de frite et de seau d'eau, on s'abrite derrière son bouclier, et BAM ! à la mer |
 | 🎓 [**Le Grand Quiz de la Digue**](quiz/) | 2 à 24 | Huit épreuves, 420 questions, seul ou en équipe |
 | ☕ [**Le Plus probable**](probable/) | 3 à 20 | « Qui est le plus susceptible de… ? » : votes, paris et duels |
 | 🎨 [**L'Atelier de Villers**](atelier/) | 2 à 20 | Un mot, tout le monde dessine, puis on note |
@@ -16,9 +16,9 @@ Des jeux de soirée à jouer à plusieurs : le jeu s'affiche sur un **grand écr
 | 🎺 [**Blind test de la plage**](musique/) | 2 à 24 | YouTube, vos fichiers, le fredonnage ou des airs classiques |
 | 🎭 [**L'Imposteur**](imposteur/) | 3 à 16 | Tout le monde a le même mot, sauf un |
 | 📖 [**Le Dico des menteurs**](menteurs/) | 3 à 16 | Inventer une fausse réponse et la faire croire aux autres |
-| 🎯 [**Pétanque sur la digue**](petanque/) | 1 à 12, plus des robots | On lance la boule du doigt, la tribune parie |
+| 🎯 [**Pétanque sur la digue**](petanque/) | 1 à 12, plus des robots | On lance avec le bras, téléphone en main, ou d'un geste du doigt ; la tribune parie |
 | 🥞 [**Coup de feu à la crêperie**](creperie/) | 1 à 8, plus des robots | Tous en cuisine, avec la marée et les mouettes |
-| 🏖️ [**Les Jeux de la plage**](plage/) | 1 à 20, plus des robots | Un tournoi de huit petites épreuves sur le sable |
+| 🏖️ [**Les Jeux de la plage**](plage/) | 1 à 20, plus des robots | Un tournoi de petites épreuves sur le sable, au hasard ou au choix parmi huit |
 | 💐 [**Les Mariés**](maries/) | 4 à 24 | Un duo vedette répond en secret, les invités parient |
 | 🔔 [**La cérémonie**](ceremonie/) | jusqu'à 34 invités | Un mariage à l'église en trois minutes, avec livre d'or |
 

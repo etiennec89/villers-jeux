@@ -122,6 +122,7 @@ Données de rues : © les contributeurs d'OpenStreetMap (ODbL), à créditer dan
 | Quoi | Commande | Durée |
 |---|---|---|
 | Règles d'un jeu | `node --test <jeu>/tests/*.test.js` (`*.test.mjs` pour la crêperie et le serveur, `npm test` dans `boum/`) | quelques secondes |
+| Rien ne se recouvre dans les salles d'attente | `node accueil/salles.mjs <dossier>` | environ 1 min |
 | Un jeu en entier, télé et téléphones simulés | `node <jeu>/tests/e2e.mjs` (`villers/tests/e2e-balade.mjs` pour la balade) | environ 1 min |
 | Les cas limites d'un jeu (double appui, noms hostiles, minuteur à zéro, télé rechargée, salle pleine) | `node <jeu>/tests/limites.mjs` quand il existe (`quiz/tests/e2e-limites.mjs`, `musique/tests/e2e-autres.mjs`) | 1 à 2 min |
 | Le menu | `node accueil/essai.mjs` | 1 min |
