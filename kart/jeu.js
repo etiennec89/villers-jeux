@@ -1173,7 +1173,7 @@ function cameraFor(v, dt) {
   // après l'arrivée, elle tourne autour du kart et vient se placer devant lui
   const T0 = G.T, face = k.finished && !k.air && Math.abs(k.d) < 40; v.tour = Math.max(0, Math.min(1, (v.tour || 0) + (face ? dt / 1.7 : -dt))); const de = v.tour * v.tour * (3 - 2 * v.tour);
   const tgtPsi = k.spin > 0 ? (v.psi0 || 0) : k.psi * 0.85 - v.der * 0.5; v.psi0 = (v.psi0 == null ? tgtPsi : v.psi0 + (tgtPsi - v.psi0) * (1 - Math.exp(-dt * 4))); const tourne = T0.closed ? 2.75 : 1.5; v.psi = v.psi0 + de * (k.d > 0 ? tourne : -tourne); // piste ouverte : vue de côté, la route s'arrête juste après la ligne
-  const sC = k.s - back * Math.cos(v.psi), lim = T0.BARAt(T0.wrapS(sC)) - 0.8;
+  const sC = k.s - back * Math.cos(v.psi), lim = T0.BARAt(T0.wrapS(sC)) - 3.4; // jamais contre le mur : stores, enseignes et talus cacheraient le kart
   const dC = Math.max(-lim, Math.min(lim, k.d - back * Math.sin(v.psi)));
   const pied = T0.posAt(k.s, k.d, 0), want = T0.posAt(sC, dC, upH + Math.max(0, k.h) * 0.8 + (v.leve || 0));
   // un obstacle entre la caméra et le kart (pile de caisses…) : elle passe au-dessus

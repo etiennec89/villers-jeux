@@ -50,4 +50,4 @@ Chaque circuit du menu a son fichier ici (`honfleur.js`, `bocage.js`, `neiges.js
 ## Vérifier
 
 Depuis `outils/tests-kart/`, avec `GPU=1` (et `CARTE=forte` sur un PC à deux cartes graphiques) ; `<nom>` = nom du circuit :
-`vues.mjs <nom> ciel 0 0.25 0.5 0.75`, `moments.mjs <nom>:1:course:20`, `kt80.js <nom>` (rien en travers), `kt58.js <nom>` (décor), `kt81.js <nom>` (huit trajectoires), `kt2.js <nom>` (durée), `kt52.js <nom>` (caméra), `fluidite.mjs <nom> 4` (temps par image).
+`vues.mjs <nom> ciel 0 0.25 0.5 0.75`, `moments.mjs <nom>:1:course:20`, `kt80.js <nom>` (rien en travers), `kt58.js <nom>` (décor), `kt81.js <nom>` (huit trajectoires), `kt2.js <nom>` (durée), `kt52.js <nom>` (caméra), `bords.mjs <nom>` (caméra le long des murs), `fluidite.mjs <nom> 4` (temps par image).

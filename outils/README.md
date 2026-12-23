@@ -39,7 +39,7 @@ Astuce couleurs de cheveux : le script éclaircit la couleur (×1,3). Pour un bl
 
 - `kquick.sh id1,id2,…` : tests rapides en parallèle (`kq_phone.js` manette + course, `kmine.js` pilotes en jeu caméra rapprochée, `kstand.js` Boum debout/marche, `katl.js` atelier, `npm test` de Boum).
 - `kturn.js` (rotation 8 angles), `kclose.js` (gros plans de la tête), `kgal.js` (galerie).
-- Tests complets : `kt52` caméra, `kt58` incohérences, `kt80` balayage géométrique, `kt81` pilotes par voie, `kt2` courses, `kt65` tenue/volume, `kshot` captures (`AER=1` vue aérienne), `kperf` coût d'une image.
+- Tests complets : `kt52` caméra, `bords.mjs` caméra quand le kart longe les murs, `kt58` incohérences, `kt80` balayage géométrique, `kt81` pilotes par voie, `kt2` courses, `kt65` tenue/volume, `kshot` captures (`AER=1` vue aérienne), `kperf` coût d'une image.
 - `moments.mjs 0:1:course,9:1:derapage` : captures de moments choisis (circuit:joueurs:moment).
 - **Circuits** : par numéro du menu ou par nom (`honfleur`, `bocage`…) ; `TOUS=1` ajoute la réserve. `CARTE=forte` : la carte graphique puissante d'un PC qui en a deux (sans cela, Chrome prend la petite, celle qu'il faut pour juger de la fluidité chez les autres).
 - `mesures.mjs` : dépassements, écarts et durée des courses, au hasard fixé. `fluidite.mjs` : temps d'une image à 1, 2 et 4 joueurs.

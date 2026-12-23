@@ -20,6 +20,7 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 
 ### Corrigé
 - **Kart, le portique** de départ et d'arrivée : son texte se lit enfin, il était collé sur les côtés. *(Aurel, 23/12)*
+- **Kart, la caméra** : quand on longe un mur, un store, une enseigne ou un talus de neige ne cache plus le kart. *(Aurel, 23/12)*
 
 ### Technique
 - **Kart** : un fichier par circuit dans `kart/circuits/` (mode d'emploi : `A-LIRE.md`) ; les images du menu portent le nom du circuit. *(Aurel, 23/12)*

@@ -65,7 +65,7 @@ Fichiers : `kart/persos/<id>.webp` (buste détouré 622×680), `atelier/persos/<
 - Serveur local : `node serveur/serveur.mjs 8765` puis `http://localhost:8765` ; il remplace Supabase, aucune config à changer.
 - **Après tout changement dans `commun/`** : `node accueil/tournee.mjs` (chaque jeu s'ouvre, un téléphone suit). Tableau complet des tests dans `ARCHITECTURE.md`.
 - **Tests rapides** quand on ajoute seulement des personnages ou qu'on touche à la manette : `outils/tests-kart/kquick.sh id1,id2,...` (manette + course, pilotes en jeu, Boum debout/marche + `npm test`, atelier), en parallèle, ~1 min 30.
-- **Tests complets** seulement quand on touche aux circuits ou aux règles : caméra (`kt52`), incohérences (`kt58`), balayage géométrique (`kt80`), pilotes test par voie (`kt81`), durée des courses (`kt2`), raccourci de la baie (`raccourci.mjs`), volume (`kt65`). Un circuit se donne par son nom (`node kt80.js honfleur`) ; `TOUS=1` ajoute la réserve.
+- **Tests complets** seulement quand on touche aux circuits ou aux règles : caméra (`kt52`, et `bords.mjs` le long des murs), incohérences (`kt58`), balayage géométrique (`kt80`), pilotes test par voie (`kt81`), durée des courses (`kt2`), raccourci de la baie (`raccourci.mjs`), volume (`kt65`). Un circuit se donne par son nom (`node kt80.js honfleur`) ; `TOUS=1` ajoute la réserve.
 - Crochets de test dans le jeu : `VK_want`, `VK_kb`, `VK_start`, `VK_sim(secondes)`, `VK.aerial` (caméra forcée), `VK_lanes`.
 
 ## En attente / idées

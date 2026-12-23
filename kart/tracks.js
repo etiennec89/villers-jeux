@@ -484,6 +484,11 @@ export function buildTrack(def, scene) {
     const pa = geo.attributes.position, cols = new Float32Array(pa.count * 3), hs = new Float32Array(pa.count);
     const c0 = new THREE.Color(def.ground[0]), c1 = new THREE.Color(def.ground[1]), rock = new THREE.Color("#6b6258"), snowC = new THREE.Color("#ffffff"), tmp = new THREE.Color();
     for (let v = 0; v < pa.count; v++) { const x = pa.getX(v), z = pa.getZ(v), rr = Math.hypot(x - ccx, z - ccz) / ext; hs[v] = terrainH(x, z); if (rr > 0.7) hs[v] = groundY - 30 + (hs[v] - groundY + 30) * Math.max(0, 1 - (rr - 0.7) / 0.3); pa.setY(v, hs[v]); }
+    // les mailles du sol sont larges : dans un lacet serré, elles pouvaient recouvrir le bas-côté. On rabaisse celles qui dépassent.
+    if (VV) for (let tour = 0; tour < 2; tour++) for (let i = 0; i < n; i++) { const hl = Math.hypot(rx[i], rz[i]); if (uy[i] < 0.6 || hl < 0.5) continue;
+      for (let o = -HB[i]; o <= HB[i] + 0.01; o += HB[i] / 5) { const X = (px[i] + nx[i] * o - ccx + ext) / cell, Z = (pz[i] + nz[i] * o - ccz + ext) / cell, ix = Math.floor(X), iz = Math.floor(Z); if (ix < 0 || iz < 0 || ix >= G || iz >= G) continue;
+        const u = X - ix, w = Z - iz, a = iz * (G + 1) + ix, b = a + G + 1, c = b + 1, d = a + 1, ici = u + w <= 1 ? hs[a] + u * (hs[d] - hs[a]) + w * (hs[b] - hs[a]) : hs[c] + (1 - u) * (hs[b] - hs[c]) + (1 - w) * (hs[d] - hs[c]), trop = ici - (py[i] + ry[i] / hl * o - 0.4);
+        if (trop > 0) for (const q of u + w <= 1 ? [a, b, d] : [c, b, d]) pa.setY(q, hs[q] -= trop); } }
     for (let v = 0; v < pa.count; v++) {
       const gx = v % (G + 1), gz = Math.floor(v / (G + 1)); const hx = hs[v + (gx < G ? 1 : -1)], hz = hs[v + (gz < G ? G + 1 : -(G + 1))];
       const slope = Math.min(1, Math.hypot(hx - hs[v], hz - hs[v]) / cell / 1.2);
