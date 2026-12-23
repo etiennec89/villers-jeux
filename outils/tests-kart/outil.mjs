@@ -72,8 +72,9 @@ export async function kart(nav, o = {}) {
 // répartit une liste sur n onglets, chacun à son rythme
 export async function enParallele(liste, n, faire) { const q = [...liste], res = new Map(); await Promise.all(Array.from({ length: Math.min(n, q.length) }, async (_, i) => { while (q.length) { const x = q.shift(); res.set(x, await faire(x, i)); } })); return liste.map((x) => res.get(x)); }
 // circuits demandés, par numéro ou par nom (« honfleur,2 ») ; sans rien, tous ceux du menu. TOUS=1 : la réserve aussi (kart/?tous=1).
-const MENU = (() => { try { return JSON.parse(readFileSync(join(RACINE, "kart/tracks.js"), "utf8").match(/AU_MENU = (\[[^\]]*\])/)[1]); } catch { return ["villers"]; } })();
-export const pistes = (s) => (s ? String(s).split(",").map((x) => (/^\d+$/.test(x) ? +x : MENU.indexOf(x))) : MENU.map((_, i) => i));
+const MENU = (() => { try { const t = readFileSync(join(RACINE, "kart/tracks.js"), "utf8"), m = JSON.parse(t.match(/AU_MENU = (\[[^\]]*\])/)[1]);
+  return process.env.TOUS ? [...new Set([...m, ...[...t.slice(0, t.indexOf("AU_MENU")).matchAll(/\bid: "(\w+)"/g)].map((x) => x[1])])] : m; } catch { return ["villers"]; } })();
+export const pistes = (s) => (s ? String(s).split(",").map((x) => { const n = /^\d+$/.test(x) ? +x : MENU.indexOf(x); if (n < 0) throw new Error("circuit inconnu : " + x + " (en réserve ? ajouter TOUS=1)"); return n; }) : MENU.map((_, i) => i));
 export const RESERVE = process.env.TOUS ? "?tous=1" : "";
 // fin commune : bilan, code de sortie
 export async function bilan(nav, pb = [], t0) { await nav.fermer(); const l = pb.concat(nav.erreurs.map((e) => "erreur : " + e)); console.log(l.length ? "ÉCHEC\n - " + l.join("\n - ") : "OK", t0 ? "(" + ((Date.now() - t0) / 1000).toFixed(0) + " s)" : ""); process.exit(l.length ? 1 : 0); }
