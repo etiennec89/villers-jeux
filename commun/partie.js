@@ -8,6 +8,8 @@
 
    Précisions sur le contrat
    - options : { id, nom, valeurs: [5, 10] ou [{ v: 5, nom: "Court" }], defaut } ; true / false s'affichent « Oui » / « Non ».
+     plusieurs: true → plusieurs valeurs à la fois : l'option vaut un tableau, dans l'ordre où elles ont été touchées (vide au départ).
+     si: (options) => booléen → le réglage n'apparaît que dans ce cas (exemple : plage/jeu.js, « Au choix »).
      sur.lancer reçoit { [id]: valeur } (aussi dans salle.options).
    - sur.lancer remet score à 0 et d à {} avant l'appel. « Rejouer » appelle sur.retour() puis sur.lancer().
    - e = { x, y, a, b, ta, tb } : x de -1 (gauche) à 1 (droite), y de -1 (haut) à 1 (BAS, comme z dans la ville) ;
@@ -60,9 +62,10 @@ export function creerSalle(opt) {
 
   /* ================= options ================= */
   const nomValeur = (v) => (v === true ? "Oui" : v === false ? "Non" : String(v));
-  const OPTIONS = (opt.options || []).map((o) => ({ id: o.id, nom: o.nom, defaut: o.defaut, valeurs: o.valeurs.map((v) => (v && typeof v === "object" ? { v: v.v, nom: v.nom || nomValeur(v.v) } : { v, nom: nomValeur(v) })) }));
-  const options = Object.fromEntries(OPTIONS.map((o) => [o.id, o.defaut !== undefined ? o.defaut : o.valeurs[0].v]));
-  function regler(id, i) { const o = OPTIONS.find((x) => x.id === id); if (phase !== "salle" || !o || !o.valeurs[i]) return; options[id] = o.valeurs[i].v; sons.jouer("clic", i); dessinerReglages(); sauver(); toutPousser(); }
+  const OPTIONS = (opt.options || []).map((o) => ({ id: o.id, nom: o.nom, defaut: o.defaut, plusieurs: !!o.plusieurs, si: o.si, valeurs: o.valeurs.map((v) => (v && typeof v === "object" ? { v: v.v, nom: v.nom || nomValeur(v.v) } : { v, nom: nomValeur(v) })) }));
+  const options = Object.fromEntries(OPTIONS.map((o) => [o.id, o.plusieurs ? (o.defaut || []).slice() : o.defaut !== undefined ? o.defaut : o.valeurs[0].v]));
+  const reglables = () => OPTIONS.filter((o) => !o.si || o.si(options)), rang = (o, v) => (o.plusieurs ? options[o.id].indexOf(v.v) + 1 : 0); // rang : 1 pour la première touchée
+  function regler(id, i) { const o = OPTIONS.find((x) => x.id === id); if (phase !== "salle" || !o || !o.valeurs[i]) return; const v = o.valeurs[i].v; options[id] = !o.plusieurs ? v : options[id].includes(v) ? options[id].filter((x) => x !== v) : [...options[id], v]; sons.jouer("clic", i); dessinerReglages(); sauver(); toutPousser(); }
 
   /* ================= joueurs ================= */
   const fiche = (j) => ({ cle: j.cle, type: j.type, char: j.char, nom: j.nom, couleur: j.couleur, numero: j.numero, score: j.score });
@@ -99,7 +102,7 @@ export function creerSalle(opt) {
   function sauver() { if (!sauverT) sauverT = setTimeout(sauverVite, 200); }
   function restaurer() {
     const s = stockage.lire(CLE); if (!s || Date.now() - s.t > GARDE) return;
-    for (const o of OPTIONS) if (s.options && o.valeurs.some((v) => v.v === s.options[o.id])) options[o.id] = s.options[o.id];
+    for (const o of OPTIONS) { const x = s.options && s.options[o.id]; if (o.plusieurs) { if (Array.isArray(x)) options[o.id] = [...new Set(x)].filter((y) => o.valeurs.some((v) => v.v === y)); } else if (s.options && o.valeurs.some((v) => v.v === x)) options[o.id] = x; }
     for (const x of s.joueurs || []) {
       if (x.type !== "tel" && !bots) continue;
       const j = creerJoueur(x.cle, x.type, x.char, x.nom, x.numero); j.score = x.score || 0;
@@ -123,7 +126,7 @@ export function creerSalle(opt) {
   function etat(j) {
     const c = chef();
     return { t: "etat", e: ecran, titre, phase, moi: Object.assign(fiche(j), { chef: c === j, actif: actifs.includes(j) }), pris: pris().filter((x) => x !== j.char),
-      salle: phase === "jeu" ? null : { reprise: !!reprise, nb: presents().length, min, max, chef: c ? c.nom : null, options: OPTIONS.map((o) => ({ id: o.id, nom: o.nom, valeurs: o.valeurs.map((v) => v.nom), i: o.valeurs.findIndex((v) => v.v === options[o.id]) })) },
+      salle: phase === "jeu" ? null : { reprise: !!reprise, nb: presents().length, min, max, chef: c ? c.nom : null, options: reglables().map((o) => ({ id: o.id, nom: o.nom, valeurs: o.valeurs.map((v) => v.nom), rangs: o.plusieurs ? o.valeurs.map((v) => rang(o, v)) : undefined, i: o.valeurs.findIndex((v) => v.v === options[o.id]) })) },
       vue: vueDe(j) };
   }
   /* Chaque état porte un numéro que le téléphone confirme : tant qu'il ne l'a pas fait, on renvoie. Les changements d'un même
@@ -221,7 +224,7 @@ export function creerSalle(opt) {
     if (p.q != null) { const dq = (q - p.q) & 255; if (dq === 0 || dq > 127) return; da = (a - p.a) & 255; db = (b - p.b) & 255; if (da > 127) da = 0; if (db > 127) db = 0; } // en retard ou en double : ignoré
     p.q = q; p.a = a; p.b = b;
     if (!j.connecte) revenir(j);
-    if (phase === "jeu" && actifs.includes(j)) appeler("entree", j, { x: borne(m.x), y: borne(m.y), a: da, b: db, ta: !!(m.k & 1), tb: !!(m.k & 2) });
+    if (phase === "jeu" && actifs.includes(j)) appeler("entree", j, { x: borne(m.x), y: borne(m.y), a: da, b: db, ta: !!(m.k & 1), tb: !!(m.k & 2), k: m.k & 255 });
   }
 
   /* ================= clavier ================= */
@@ -329,11 +332,16 @@ export function creerSalle(opt) {
       el("div", { class: "murs" }, el("div", { class: "porte" }, el("div", { class: "aide" }, "Scanne pour jouer"), zQr, el("div", { class: "code" }, "code ", el("b", { id: "v-code" }, code)), zUrl)))),
     zJoueurs, zMariage,
     el("div", { class: "v-planches" }, zReglages, el("div", { class: "v-lancer" }, bLancer, zInfo)));
-  /* beaucoup de réglages : la cabine et les joueurs remontent au-dessus des planches, le QR code reste entier */
+  /* portraits : la plus grande taille qui tient entre le titre et les planches */
+  function tasser() {
+    const l = zJoueurs.children, n = l.length; if (!n) return; const T = ["", " n11", " n19", " n22"]; let i = n > 21 ? 3 : n > 18 ? 2 : n > 10 ? 1 : 0;
+    for (; ; i++) { zJoueurs.className = "joueurs" + T[i]; const d = l[n - 1]; if (i === 3 || d.offsetTop + d.offsetHeight - l[0].offsetTop <= zJoueurs.clientHeight + 1) return; }
+  }
+  /* beaucoup de réglages : la cabine, les joueurs, le fanion et les annonces remontent au-dessus des planches (--bas), le QR code reste entier */
   { const bas = vSalle.querySelector(".v-planches"), cabine = vSalle.querySelector(".gauche"), ajuster = () => {
-      const u = bas.offsetWidth / 100 || 1, place = bas.offsetTop - cabine.offsetTop - u * 0.8, k = Math.min(1, place / (cabine.offsetHeight || 1)); if (bas.offsetTop <= 0 || !(k > 0.3)) return;
-      cabine.style.transform = k < 1 ? `scale(${k.toFixed(3)})` : ""; zJoueurs.style.bottom = bas.offsetHeight > u * 13.6 ? bas.offsetHeight + u * 1.2 + "px" : ""; };
-    if (window.ResizeObserver) { const o = new ResizeObserver(ajuster); o.observe(bas); o.observe(cabine); o.observe(vSalle); } }
+      const u = cabine.offsetWidth / 25 || 1, place = bas.offsetTop - cabine.offsetTop - u * 0.8, k = Math.min(1, place / (cabine.offsetHeight || 1)); if (bas.offsetTop <= 0 || !(k > 0.3)) return;
+      cabine.style.transform = k < 1 ? `scale(${k.toFixed(3)})` : ""; document.documentElement.style.setProperty("--bas", bas.offsetHeight + "px"); zJoueurs.style.bottom = bas.offsetHeight > u * 11.7 ? bas.offsetHeight + u * (zMariage.hidden ? 1.2 : 3.6) + "px" : ""; tasser(); };
+    if (window.ResizeObserver) { const o = new ResizeObserver(ajuster); o.observe(bas); o.observe(cabine); o.observe(vSalle); o.observe(zMariage); } }
 
   function dessinerQr() {
     const u = adresse + "?r=" + code; zQr.innerHTML = window.VillersQR.svg(u, { marge: 3 }); zQr.dataset.url = u;
@@ -349,8 +357,7 @@ export function creerSalle(opt) {
   const cartes = new Map(); // cle → { sig, e } : on ne refait que les cartes qui changent, sinon l'animation d'arrivée se rejouerait
   function majSalle() {
     if (phase !== "salle") return;
-    const c = chef(), vides = Math.max(0, min - J.length), n = J.length + vides;
-    zJoueurs.className = "joueurs" + (n > 21 ? " n22" : n > 18 ? " n19" : n > 10 ? " n11" : "");
+    const c = chef(), vides = Math.max(0, min - J.length);
     for (const [cle, x] of cartes) if (!J.some((j) => j.cle === cle)) { x.e.remove(); cartes.delete(cle); }
     J.forEach((j) => {
       const sig = JSON.stringify([j.numero, j.char, j.nom, j.connecte, j === c]), x = cartes.get(j.cle); if (x && x.sig === sig) return;
@@ -360,7 +367,7 @@ export function creerSalle(opt) {
     });
     const trous = [...zJoueurs.querySelectorAll(".vide")]; for (let i = trous.length; i > vides; i--) trous[i - 1].remove();
     for (let i = trous.length; i < vides; i++) zJoueurs.append(el("div", { class: "v-joueur vide" }, el("div", { class: "rond" }, "?"), el("div", { class: "plaque" }, "place libre")));
-    majInfo();
+    tasser(); majInfo();
   }
   function majInfo() {
     if (!zInfo) return; const n = presents().length, c = chef();
@@ -369,7 +376,7 @@ export function creerSalle(opt) {
     zInfo.textContent = statut && statut !== "SUBSCRIBED" ? "Connexion à la salle…" : reprise ? "la partie interrompue (Entrée)" : manque > 0 ? (n ? "Encore " + pluriel(manque, "joueur") + " pour commencer" : "En attente des téléphones") : pluriel(n, "joueur") + " · " + (c ? "Entrée, ou " + c.nom : "touche Entrée");
   }
   function dessinerReglages() {
-    zReglages.replaceChildren(...[...OPTIONS.map((o) => el("div", { class: "v-option" }, el("span", null, o.nom), el("div", { class: "v-segments", role: "group", "aria-label": o.nom }, o.valeurs.map((v, i) => el("button", { "aria-pressed": String(v.v === options[o.id]), onclick: () => regler(o.id, i) }, v.nom))))),
+    zReglages.replaceChildren(...[...reglables().map((o) => el("div", { class: "v-option" }, el("span", null, o.nom), el("div", { class: "v-segments" + (o.plusieurs ? " plusieurs" : ""), role: "group", "aria-label": o.nom }, o.valeurs.map((v, i) => el("button", { "aria-pressed": String(o.plusieurs ? rang(o, v) > 0 : v.v === options[o.id]), "data-rang": rang(o, v) || null, onclick: () => regler(o.id, i) }, v.nom))))),
       ...(bots ? [el("div", { class: "v-option" }, el("button", { class: "v-bouton petit blanc", id: "v-bot", onclick: ajouterBot }, "+ robot"), el("button", { class: "v-bouton petit blanc", id: "v-clavier", onclick: ajouterClavier }, "+ clavier"))] : []),
       reprise ? el("button", { class: "v-bouton petit blanc", id: "v-nouvelle", onclick: lancer }, "Nouvelle partie") : null,
       el("button", { class: "v-bouton petit blanc", id: "v-son", onclick: () => { if (sons.pret()) sons.basculer(); dessinerReglages(); sons.jouer("clic"); } }, sons.muet() ? "🔇 Son coupé" : sons.pret() ? "🔊 Son" : "🔈 Activer le son")].filter(Boolean));

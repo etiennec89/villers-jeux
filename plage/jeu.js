@@ -2,7 +2,7 @@
    La logique est dans regles.js et epreuves.js (sans DOM, testées), le rendu dans scene.js.
    Adresse, pour les essais : ?epreuves=maree,sac (impose la liste)  ?vite=1 (épreuves courtes)  ?graine=7  */
 import { creerSalle, el, portrait, encre } from "../commun/partie.js";
-import { EPREUVES, EPREUVE, tirer, adapter, points, classer, rangs } from "./regles.js";
+import { EPREUVES, EPREUVE, tirer, jouables, adapter, points, classer, rangs } from "./regles.js";
 import { creer, avancer, piloter, resultat, valeurs, DT, EAU_MAX, CHAR, SAC } from "./epreuves.js";
 import { musique } from "./sons.js";
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), VITE = Q.get("vite") === "1";
@@ -12,7 +12,8 @@ const TEMPS = VITE ? { regle: 20, regleMin: 0.4, compte: 1.5, fin: 0.8, scores: 
 
 const salle = creerSalle({
   jeu: "plage", titre: "Les Jeux de la plage", accroche: "Un tournoi de mini-épreuves sur le sable, tous en même temps !", min: 1, max: 20, bots: true,
-  options: [{ id: "epreuves", nom: "Épreuves", valeurs: [{ v: 3, nom: "3" }, { v: 5, nom: "5" }, { v: 8, nom: "Toutes" }], defaut: 5 }],
+  options: [{ id: "epreuves", nom: "Épreuves", valeurs: [{ v: 3, nom: "3" }, { v: 5, nom: "5" }, { v: 8, nom: "Toutes" }, { v: "choix", nom: "Au choix" }], defaut: 5 },
+    { id: "liste", nom: "Touche-les dans l'ordre", plusieurs: true, si: (o) => o.epreuves === "choix", valeurs: EPREUVES.map((e) => ({ v: e.id, nom: e.picto + " " + e.nom })) }],
   sur: {
     lancer(joueurs, options) { demarrer(joueurs, options, null); },
     reprendre(joueurs, options, m) { demarrer(joueurs, options, m); },
@@ -29,8 +30,9 @@ document.addEventListener("villers-mariage", banderole);
 /* ================= le tournoi ================= */
 function demarrer(joueurs, options, reprise) {
   arreter(); const L = joueurs;
-  const graine = +Q.get("graine") || (Math.random() * 1e9) | 0, demande = (Q.get("epreuves") || "").split(",").filter((id) => EPREUVE[id] && L.length >= EPREUVE[id].min);
-  G = { J: L, graine: reprise ? reprise.graine : graine, liste: reprise ? adapter(reprise.liste, L.length) : demande.length ? demande : tirer(options.epreuves || 5, L.length, graine), k: reprise ? reprise.k : 0, T: L.map((j) => (reprise && reprise.T[j.cle]) || { total: 0, victoires: 0 }), etape: "charge", t: 0, E: null, prets: new Set(), infos: 0, num: 0 };
+  const graine = +Q.get("graine") || (Math.random() * 1e9) | 0, voulues = Q.get("epreuves") ? Q.get("epreuves").split(",") : options.epreuves === "choix" ? options.liste : [], demande = jouables(voulues, L.length);
+  if (!reprise && voulues.length > demande.length && !Q.get("epreuves")) salle.annonce("La bulle géante se joue à deux au moins : elle attendra", 5000);
+  G = { J: L, graine: reprise ? reprise.graine : graine, liste: reprise ? adapter(reprise.liste, L.length) : demande.length ? demande : tirer(+options.epreuves || 5, L.length, graine), k: reprise ? reprise.k : 0, T: L.map((j) => (reprise && reprise.T[j.cle]) || { total: 0, victoires: 0 }), etape: "charge", t: 0, E: null, prets: new Set(), infos: 0, num: 0 };
   G.J.forEach((j) => { j.score = G.T[G.J.indexOf(j)].total; }); zone.hidden = false; const moi = G; $("scores").hidden = $("regle").hidden = true; $("rangs").replaceChildren(); $("nom").replaceChildren(); $("chrono").hidden = true;
   const at = el("div", { id: "attente" }, "On étale les serviettes…"); zone.append(at); salle.vueTous({ type: "attente", titre: "On étale les serviettes…", icone: "🏖️" });
   charger().then((s) => Promise.race([s.personnages(L), new Promise((r) => setTimeout(r, 15000))])).then(() => { at.remove(); if (G !== moi) return; avant = 0; if (G.k >= G.liste.length) return podium(); presenter(); cancelAnimationFrame(raf); raf = requestAnimationFrame(image); }).catch((e) => { console.error("[plage] décor :", e); at.textContent = "La plage n'a pas pu s'afficher (3D indisponible sur cet écran)."; });

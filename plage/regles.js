@@ -25,6 +25,9 @@ export function tirer(k, n, graine = 1) {
   return R;
 }
 
+/* épreuves choisies à la main : l'ordre est gardé ; celles qui demandent plus de joueurs sont passées */
+export const jouables = (liste, n) => [...new Set(liste || [])].filter((id) => EPREUVE[id] && n >= EPREUVE[id].min);
+
 /* partie reprise après un rechargement de la télé : si des joueurs manquent, une épreuve devenue injouable laisse sa place */
 export const adapter = (liste, n) => { const L = liste.filter((id) => EPREUVE[id]); return L.map((id) => (n >= EPREUVE[id].min ? id : (EPREUVES.find((e) => n >= e.min && !L.includes(e.id)) || EPREUVES[0]).id)); };
 

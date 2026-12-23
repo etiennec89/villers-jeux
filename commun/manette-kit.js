@@ -253,7 +253,7 @@ export function creerManette(opt) {
     const m = S.etat, s = m.salle, assez = s.nb >= s.min; z.classList.add("milieu");
     z.append(...[portrait(m.moi, "geant"), el("h1", null, "Tu es dans la partie !"),
       el("p", null, m.moi.chef ? (assez ? pluriel(s.nb, "joueur") + " dans la salle. C'est toi qui lances." : "Encore " + pluriel(s.min - s.nb, "joueur") + " et tu pourras lancer.") : (s.chef || "Quelqu'un") + " lance la partie dès que tout le monde est là."),
-      m.moi.chef && s.options.length ? el("div", { class: "v-options-tel v-carte" }, s.options.map((o) => el("div", { class: "v-option" }, el("span", null, o.nom), el("div", { class: "v-segments", role: "group" }, o.valeurs.map((v, i) => el("button", { "aria-pressed": String(i === o.i), onclick: () => { vibrer(10); commande({ t: "option", id: o.id, i }); } }, v)))))) : null,
+      m.moi.chef && s.options.length ? el("div", { class: "v-options-tel v-carte" }, s.options.map((o) => el("div", { class: "v-option" }, el("span", null, o.nom), el("div", { class: "v-segments" + (o.rangs ? " plusieurs" : ""), role: "group" }, o.valeurs.map((v, i) => el("button", { "aria-pressed": String(o.rangs ? o.rangs[i] > 0 : i === o.i), "data-rang": (o.rangs && o.rangs[i]) || null, onclick: () => { vibrer(10); commande({ t: "option", id: o.id, i }); } }, v)))))) : null,
       m.moi.chef ? el("button", { class: "v-bouton grand rouge", id: "v-lancer", disabled: !assez && !s.reprise, onclick: () => { if (paysage) pleinEcran(); vibrer(20); commande({ t: "go" }); } }, s.reprise ? "Reprendre la partie" : "Lancer") : null,
       el("button", { class: "v-bouton petit blanc", id: "v-changer", onclick: () => { S.choisir = true; dessiner(); } }, "Changer de personnage")].filter(Boolean));
   }
