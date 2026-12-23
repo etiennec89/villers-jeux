@@ -1,7 +1,7 @@
 // node --test bagarre/tests/
 import { test } from "node:test"; import assert from "node:assert/strict";
 import { creerPartie, avancer, regleLatence, toucher, horsJeu } from "../sim.js"; import { creerBot } from "../bots.js"; import { SCENES } from "../scenes.js";
-import { STYLES, TOL, RETOUR, TREMPE_MAX, classer, medailles, repartir, gouttes, etatTrempe, compensation, allongement, NIVEAUX } from "../regles.js";
+import { STYLES, BAM, GARDE, TOL, RETOUR, TREMPE_MAX, classer, medailles, repartir, gouttes, etatTrempe, compensation, allongement, NIVEAUX } from "../regles.js";
 import { bord, garde } from "../outils/latence.mjs"; import { tournoi } from "../outils/equilibre.mjs";
 const e = (o) => ({ x: 0, y: 0, s: 0, t: 0, a: 0, sh: false, ah: false, ...o });
 const partie = (n = 2, o = {}) => { const E = creerPartie({ joueurs: Array.from({ length: n }, (_, i) => ({ cle: "j" + i, style: "costaud", equipe: i % 2 })), scene: "digue", compte: 0, objets: false, ...o }); avancer(E, []); return E; };
@@ -36,12 +36,24 @@ test("on traverse une planche par en dessous et on en redescend", () => {
 });
 test("plus on est trempé, plus on part loin", () => {
   const dist = (trempe) => { const E = partie(), g = E.F[1]; g.x = -8; g.trempe = trempe; toucher(E, 1, coup); let m = -9; tics(E, 60, () => { m = Math.max(m, g.x); return []; }); return m + 8; };
-  assert.ok(dist(60) > dist(0) * 1.4); assert.ok(dist(120) > dist(60) * 1.2); const E = partie(); for (let i = 0; i < 60; i++) { E.F[1].etat = "libre"; toucher(E, 1, coup); } assert.equal(E.F[1].trempe, TREMPE_MAX);
+  assert.ok(dist(60) > dist(0) * 1.4); assert.ok(dist(120) > dist(60) * 1.2); const E = partie(); for (let i = 0; i < 60; i++) { E.F[1].etat = "libre"; E.F[1].invul = 0; toucher(E, 1, coup); } assert.equal(E.F[1].trempe, TREMPE_MAX);
 });
 test("la garde protège, la garde parfaite renvoie, la garde trop longue casse", () => {
   const E = partie(), g = E.F[1]; E.F[0].x = -9; avancer(E, [null, e({ a: 1, ah: true })]); assert.equal(g.etat, "garde"); assert.equal(toucher(E, 1, coup), "garde"); assert.equal(g.trempe, 0);
   g.gel = 0; assert.ok(tics(E, 400, () => [null, e({ ah: true })]).some((v) => v.t === "casse"));
   const P = partie(), [f, h] = P.F; h.style = "defenseur"; f.x = 0; h.x = 1.6; f.dir = 1; avancer(P, [e({ t: 1, x: 1 })]); let n = 0; while (!P.evts.some((v) => v.t === "garde") && n++ < 60) avancer(P, [null, e({ a: n === 13 ? 1 : 0, ah: n >= 13 })]); assert.ok(P.evts.some((v) => v.parfaite)); assert.ok(f.trempe > 0, "le défenseur éclabousse");
+});
+test("bouclier : il s'ouvre même avec un objet en main, en courant ou dès l'atterrissage, et se ferme quand on lâche", () => {
+  const E = partie(), f = E.F[0], tenir = (o) => e({ bh: true, ...o }); E.F[1].x = 9; f.x = -6; f.objet = "bombe"; tics(E, 12, () => [e({ x: 1 })]); avancer(E, [tenir({ a: 1, x: 1 })]); assert.equal(f.etat, "garde"); assert.equal(f.objet, "bombe", "l'objet reste en main");
+  tics(E, 30, () => [tenir({ x: 1 })]); assert.equal(f.etat, "garde", "stick resté poussé : pas de roulade surprise"); assert.equal(toucher(E, 0, { ...coup, par: 1 }), "garde"); tics(E, 8, () => [tenir()]); avancer(E, [tenir({ x: 1 })]); assert.equal(f.etat, "roule", "nouveau coup de stick : roulade");
+  tics(E, 45, () => [tenir()]); assert.equal(f.etat, "garde", "tenu : il se rouvre"); tics(E, 3, () => [e({})]); assert.equal(f.etat, "libre");
+  f.objet = null; avancer(E, [e({ s: 1, sh: true })]); tics(E, 60, () => [tenir({ sh: true })]); assert.equal(f.etat, "garde", "rouvert à l'atterrissage");
+});
+test("BAM : une éponge part bien plus loin, une petite tape ne suffit pas, le bouclier protège", () => {
+  const vol = (trempe, c = coup) => { const E = partie(), g = E.F[1]; g.trempe = trempe; g.x = -8; toucher(E, 1, c); const b = E.evts.some((v) => v.t === "bam"), gel = g.gel; g.gel = 1; avancer(E, []); return { b, gel, v: Math.hypot(g.vx, g.vy) }; };
+  const avant = vol(TREMPE_MAX * .78), bam = vol(TREMPE_MAX * .85); assert.equal(avant.b, false); assert.equal(bam.b, true); assert.ok(bam.v > avant.v * 1.4 && bam.v >= BAM.min - 2, avant.v + " / " + bam.v); assert.equal(bam.gel, BAM.gel);
+  assert.equal(vol(TREMPE_MAX, { ...coup, base: 4.6, gain: .022, eau: 4 }).b, false); const E = partie(), g = E.F[1]; g.trempe = TREMPE_MAX; avancer(E, [null, e({ a: 1, bh: true })]); tics(E, 12, () => [null, e({ bh: true })]); assert.equal(toucher(E, 1, coup), "garde"); assert.ok(!E.evts.some((v) => v.t === "bam")); assert.ok(g.garde < GARDE.max);
+  const P = partie(), h = P.F[1]; h.x = 0; h.trempe = 170; toucher(P, 1, coup); assert.ok(tics(P, 150).some((v) => v.t === "ploufGeant" && v.par === 0), "du milieu de la digue jusqu'à la mer");
 });
 test("une garde en retard de la latence du joueur annule le coup, pas une garde très en retard", () => {
   const essai = (ms, retard) => { const E = partie(), g = E.F[1]; E.F[0].x = -9; regleLatence(E, 1, ms); toucher(E, 1, { ...coup, eau: 20 }); tics(E, retard); avancer(E, [null, e({ a: 1, ah: true })]); return g.trempe; };
@@ -75,7 +87,7 @@ test("8 bots, 5 scènes, 3 niveaux : aucun nombre invalide, tout le monde agit, 
     assert.equal(E.phase, "fini"); assert.ok(E.F.every((f) => f.stats.coups > 3)); const m = medailles(E); assert.equal(m.length, 8); assert.ok(m.every(Boolean)); assert.equal(classer(E).length, 8);
   }
 });
-test("les bots forts battent les bots faibles", () => { let g = 0; for (let m = 0; m < 14; m++) { const E = creerPartie({ joueurs: [{ cle: "a", style: STYLES[m % 6].id }, { cle: "b", style: STYLES[m % 6].id }], scene: SCENES[m % 5].id, mode: "vies", vies: 2, duree: 200, graine: m + 1, compte: 0 }), B = [creerBot("redoutable", m + 1), creerBot("tranquille", m + 50)]; while (E.phase !== "fini") avancer(E, B.map((b, i) => b.penser(E, i))); const r = classer(E); if (r[0].i === 0 && r[1].rang === 2) g++; } assert.ok(g >= 11, g + "/14"); });
+test("les bots forts battent les bots faibles", () => { let g = 0; for (let m = 0; m < 30; m++) { const E = creerPartie({ joueurs: [{ cle: "a", style: STYLES[m % 6].id }, { cle: "b", style: STYLES[m % 6].id }], scene: SCENES[m % 5].id, mode: "vies", vies: 2, duree: 200, graine: m + 1, compte: 0 }), B = [creerBot("redoutable", m + 1), creerBot("tranquille", m + 50)]; while (E.phase !== "fini") avancer(E, B.map((b, i) => b.penser(E, i))); const r = classer(E); if (r[0].i === 0 && r[1].rang === 2) g++; } assert.ok(g >= 24, g + "/30"); });
 test("latence : agréable à 60 ms, jouable à 150 ms", () => { assert.ok(bord(60, true, 120) >= 0.95); assert.ok(garde(60, true, 120) >= 0.85); assert.ok(bord(150, true, 120) >= 0.9); assert.ok(garde(150, true, 120) >= 0.7); });
 test("équilibre : 200 matchs par style (600 duels), chacun gagne entre 40 et 60 %", () => { const r = tournoi(600, 1); for (const s of STYLES) assert.ok(r.taux[s.id] >= 0.4 && r.taux[s.id] <= 0.6, s.nom + " : " + (r.taux[s.id] * 100).toFixed(1) + " %"); });
 test("coups échangés dans le même tic : les deux volent pareil, quel que soit leur numéro", () => {

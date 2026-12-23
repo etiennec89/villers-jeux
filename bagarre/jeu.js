@@ -6,7 +6,7 @@ import { creerPartie, avancer, regleLatence, horsJeu } from "./sim.js";
 import { creerBot } from "./bots.js";
 import { creerRendu } from "./rendu.js";
 import { sons } from "./sons.js";
-import { DT, TICS, STYLES, STYLE, EQUIPES, OBJETS, allongement, repartir, couleursDistinctes, gouttes, etatTrempe, points, formerStick, separer, tableau } from "./regles.js";
+import { DT, TICS, STYLES, STYLE, EQUIPES, OBJETS, allongement, repartir, couleursDistinctes, gouttes, etatTrempe, points, formerStick, separer, TENU_BOUCLIER, tableau } from "./regles.js";
 import { SCENES, SCENE } from "./scenes.js";
 
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), racine = $("bagarre"), zNoms = $("noms"), zAth = $("ath");
@@ -39,7 +39,7 @@ function ouvrir(joueurs, options) {
   G.equipes = options.equipes && joueurs.length >= 2 ? attribuer(joueurs) : null;
   const teintes = couleursDistinctes(joueurs.map((j) => j.couleur));
   G.infos = joueurs.map((j, i) => ({ cle: j.cle, char: j.char, nom: j.nom, numero: j.numero, couleur: G.equipes ? EQUIPES[G.equipes[i]].couleur : teintes[i], type: j.type }));
-  joueurs.forEach((j) => { j.d.e = { x: 0, y: 0, s: 0, t: 0, a: 0, sh: false, ah: false }; });
+  joueurs.forEach((j) => { j.d.e = { x: 0, y: 0, s: 0, t: 0, a: 0, sh: false, ah: false, bh: false }; });
   racine.hidden = false; zAth.replaceChildren(); poserNoms(); avant = performance.now(); if (!boucle) boucle = requestAnimationFrame(image); window.dispatchEvent(new Event("resize"));
 }
 /* équipes mélangées à chaque match : sinon les mêmes amis jouent toujours ensemble */
@@ -75,7 +75,7 @@ function dessinerPrep() {
   zAth.replaceChildren(el("div", { class: "b-prep" },
     el("div", { class: "tete" }, el("h1", { class: "v-titre" }, "Choisis ton style"), el("p", null, "Plus tu es trempé, plus tu voles loin. Tombé à l'eau : ", el("b", null, G.options.partie[0] === "v" ? "une vie en moins." : "un point en moins, et un point pour celui qui t'a poussé."))),
     el("div", { class: "b-scenes" }, SCENES.map((s) => el("div", { class: "b-scene" + (s.id === tete ? " oui" : "") }, el("span", null, s.nom), !aVote && s.id === tete ? el("span", null, "🎲") : null, votes(s.id).map((j) => portrait(j))))),
-    el("div", { class: "b-choix" + huit }, G.joueurs.map((j, i) => { const s = STYLE[j.d.style]; return el("div", { class: "b-style" + (j.d.pret ? " pret" : ""), style: { "--c": G.infos[i].couleur } }, el("div", { class: "qui" }, portrait({ ...j, couleur: G.infos[i].couleur }), el("span", null, j.nom)), el("b", null, s.nom), el("p", null, j.type === "clavier" ? (j.cle === "clavier0" ? "← → choisir, Espace : prêt. Parasol : Entrée" : "Q D choisir, E : prêt. Parasol : F") : s.plus.charAt(0).toUpperCase() + s.plus.slice(1)), j.d.pret && j.type !== "bot" ? el("span", { class: "ok" }, "Prêt") : null); }))));
+    el("div", { class: "b-choix" + huit }, G.joueurs.map((j, i) => { const s = STYLE[j.d.style]; return el("div", { class: "b-style" + (j.d.pret ? " pret" : ""), style: { "--c": G.infos[i].couleur } }, el("div", { class: "qui" }, portrait({ ...j, couleur: G.infos[i].couleur }), el("span", null, j.nom)), el("b", null, s.nom), el("p", null, j.type === "clavier" ? (j.cle === "clavier0" ? "← → choisir, Espace : prêt. Bouclier : Retour arrière" : "Q D choisir, E : prêt. Bouclier : C") : s.plus.charAt(0).toUpperCase() + s.plus.slice(1)), j.d.pret && j.type !== "bot" ? el("span", { class: "ok" }, "Prêt") : null); }))));
 }
 function choisir(j, m) {
   if (m.t === "style" && STYLE[m.style] && !j.d.pret) { j.d.style = m.style; styles.set(j.cle, m.style); salle.son("clic", j.numero); }
@@ -97,7 +97,7 @@ function combattre(E, scene) {
   G.E = E || creerPartie({ joueurs: G.joueurs.map((j, i) => ({ cle: j.cle, style: j.d.style, equipe: G.equipes ? G.equipes[i] : 0 })), scene, mode: genre === "v" ? "vies" : "temps", vies: nb, duree: genre === "v" ? 300 : nb, equipes: !!G.equipes, graine: (Math.random() * 1e9) | 0 });
   E = G.E; if (repris) { G.joueurs.forEach((j, i) => { j.d.style = E.F[i].style; styles.set(j.cle, E.F[i].style); }); if (E.equipes) { G.equipes = E.F.map((f) => f.eq); G.infos.forEach((n, i) => { n.couleur = EQUIPES[G.equipes[i]].couleur; }); poserNoms(); } if (E.phase === "combat") { E.phase = "compte"; E.compte = 180; } }
   derniereScene = E.scene; G.vitrine = null; G.acc = 0; G.finT = 0; G.bots = G.joueurs.map((j, i) => creerBot(j.type === "bot" ? G.options.robots : "malin", E.graine + i * 977)); G.prec = E.F.map((f) => [f.x, f.y]);
-  G.joueurs.forEach((j) => { j.d.vu = performance.now(); Object.assign(j.d.e, { x: 0, y: 0, s: 0, t: 0, a: 0, sh: false, ah: false }); });
+  G.joueurs.forEach((j) => { j.d.vu = performance.now(); Object.assign(j.d.e, { x: 0, y: 0, s: 0, t: 0, a: 0, sh: false, ah: false, bh: false }); });
   rendu.preparer(E, G.infos); dessinerAth(); mesurerLatence(); sons.musique(THEME[E.scene] || "plage"); sons.presse(false);
   salle.vueTous((j) => { const i = G.joueurs.indexOf(j); return { type: "bagarre", cle: "m" + numero, couleur: G.infos[i].couleur, style: E.F[i].style, scene: SCENE[E.scene].nom, vivant: SCENE[E.scene].vivant, mode: E.mode, vies: E.mode === "vies" ? nb : 0, equipe: E.equipes ? E.F[i].eq : null }; });
 }
@@ -106,17 +106,17 @@ const enPause = () => !!document.querySelector(".v-voile");
 function entree(j, e) {
   if (!G) return; const d = j.d; if (!d.e) return;
   if (G.prep) return clavierPrep(j, e); d.vu = performance.now();
-  if (enPause()) { d.e.x = d.e.y = 0; d.e.sh = d.e.ah = false; return; } // les appuis faits pendant la pause ne partent pas tous d'un coup à la reprise
-  const p = d.e, b = j.type === "tel" ? separer(e.b) : { t: e.b, a: 0 }; Object.assign(p, formerStick(e.x, e.y)); p.s += e.a; p.t += b.t; p.a += b.a; d.recus = (d.recus || 0) + e.a + b.t + b.a; p.sh = !!e.ta; if (j.type === "tel") p.ah = !!e.tb;
+  if (enPause()) { d.e.x = d.e.y = 0; d.e.sh = d.e.ah = d.e.bh = false; return; } // les appuis faits pendant la pause ne partent pas tous d'un coup à la reprise
+  const p = d.e, b = j.type === "tel" ? separer(e.b) : { t: e.b, a: 0 }; Object.assign(p, formerStick(e.x, e.y)); p.s += e.a; p.t += b.t; p.a += b.a; d.recus = (d.recus || 0) + e.a + b.t + b.a; p.sh = !!e.ta; if (j.type === "tel") { p.ah = !!e.tb; p.bh = !!(e.k & TENU_BOUCLIER); }
 }
 function clavierPrep(j, e) { // au clavier : gauche / droite = style, haut / bas = scène, bouton = prêt
   const d = j.d, h = Math.abs(e.x) > 0.5 ? Math.sign(e.x) : 0, v = Math.abs(e.y) > 0.5 ? Math.sign(e.y) : 0, tour = (l, id, s) => l[(l.findIndex((x) => x.id === id) + s + l.length) % l.length].id;
   if (h && h !== d.h) choisir(j, { t: "style", style: tour(STYLES, d.style, h) }); if (v && v !== d.v) choisir(j, { t: "scene", scene: tour(SCENES, d.scene || meilleure(), v) }); d.h = h; d.v = v; if (e.a || e.b) choisir(j, { t: "pret", oui: !d.pret });
 }
-/* troisième touche du clavier (parasol, roulade, objet) : Entrée côté flèches, F côté ZQSD */
-const TOUCHES = { Enter: "clavier0", NumpadEnter: "clavier0", KeyF: "clavier1" };
-addEventListener("keydown", (e) => { const j = G && G.E && salle.phase === "jeu" && !e.repeat && !e.defaultPrevented && TOUCHES[e.code] && G.joueurs.find((x) => x.cle === TOUCHES[e.code]); if (j && !enPause()) { e.preventDefault(); j.d.e.a++; j.d.e.ah = true; } });
-addEventListener("keyup", (e) => { const j = G && G.E && TOUCHES[e.code] && G.joueurs.find((x) => x.cle === TOUCHES[e.code]); if (j) j.d.e.ah = false; });
+/* au clavier. Action (roulade, objet) : Entrée côté flèches, F côté ZQSD. Bouclier : Retour arrière ou 0 du pavé, C côté ZQSD */
+const TOUCHES = { Enter: "clavier0", NumpadEnter: "clavier0", KeyF: "clavier1", Backspace: "clavier0", Numpad0: "clavier0", KeyC: "clavier1" }, tenue = (code) => (/^(Backspace|Numpad0|KeyC)$/.test(code) ? "bh" : "ah");
+addEventListener("keydown", (e) => { const j = G && G.E && salle.phase === "jeu" && !e.repeat && !e.defaultPrevented && TOUCHES[e.code] && G.joueurs.find((x) => x.cle === TOUCHES[e.code]); if (j && !enPause()) { e.preventDefault(); j.d.e.a++; j.d.e[tenue(e.code)] = true; } });
+addEventListener("keyup", (e) => { const j = G && G.E && TOUCHES[e.code] && G.joueurs.find((x) => x.cle === TOUCHES[e.code]); if (j) j.d.e[tenue(e.code)] = false; });
 
 function mesurerLatence() {
   const E = G.E, hub = window.VILLERS_SALLE.hub, l = [];
@@ -129,8 +129,8 @@ function tic() {
   avancer(E, G.joueurs.map((j, i) => {
     /* un téléphone parle au moins 4 fois par seconde : muet depuis 0,8 s, on lâche son stick (il ne court pas à l'eau tout seul) ; depuis 3 s, un robot tient sa place */
     const muet = j.type === "tel" ? avant - (j.d.vu || avant) : 0, qui = j.type === "bot" || !j.connecte || muet > 3000 ? "robot" : muet > 800 ? "personne" : "joueur"; j.d.pilote = qui;
-    if (qui === "robot") return G.bots[i].penser(E, i); if (qui === "personne") { Object.assign(j.d.e, { x: 0, y: 0, sh: false, ah: false }); }
-    const p = j.d.e, e = { x: p.x, y: p.y, s: p.s > 0 ? 1 : 0, t: p.t > 0 ? 1 : 0, a: p.a > 0 ? 1 : 0, sh: p.sh, ah: p.ah }; if (p.s) p.s--; if (p.t) p.t--; if (p.a) p.a--; return e;
+    if (qui === "robot") return G.bots[i].penser(E, i); if (qui === "personne") { Object.assign(j.d.e, { x: 0, y: 0, sh: false, ah: false, bh: false }); }
+    const p = j.d.e, e = { bh: !!p.bh, x: p.x, y: p.y, s: p.s > 0 ? 1 : 0, t: p.t > 0 ? 1 : 0, a: p.a > 0 ? 1 : 0, sh: p.sh, ah: p.ah }; if (p.s) p.s--; if (p.t) p.t--; if (p.a) p.a--; return e;
   }));
   if (E.evts.length) { rendu.evenements(E); sons.evenements(E.evts); E.evts.forEach(raconter); }
 }
@@ -198,6 +198,7 @@ function raconter(e) {
     case "tic": if (e.n <= 5) gros(String(e.n), "petit part", 800); break;
     case "annonce": alerte({ vague: e.cote > 0 ? "🌊 Grande vague par la gauche !" : "Grande vague par la droite ! 🌊", cabine: "Une cabine va descendre !", houle: "🌊 Grosse houle !", cloche: "🔔 La cloche va sonner !", ammonite: "Une ammonite géante arrive !" }[e.quoi]); break;
     case "touche": if (e.a >= 0 && e.force > 9 && duo(J[e.a], J[e.v])) rendu.mot("SMACK !", e.x, e.y + 2.1, "#ff7ac0", 3); secouer(e.v); salle.vibrer(J[e.v], Math.round(20 + Math.min(70, e.force * 2.4))); if (e.a >= 0 && e.force > 14) salle.vibrer(J[e.a], 14); break;
+    case "bam": salle.vibrer(J[e.v], [140, 50, 220]); if (e.a >= 0) salle.vibrer(J[e.a], [30, 40, 60]); fait(...(e.a >= 0 ? [p(e.a), "BAM !", p(e.v)] : ["BAM !", p(e.v)])); { const o = rendu.ecran(e.v, 1) || { x: 0.5, y: 0.5 }, x = el("div", { class: "b-eclair", style: { "--x": o.x * 100 + "%", "--y": o.y * 100 + "%" } }); zAth.prepend(x); setTimeout(() => x.remove(), 620); } break;
     case "garde": if (e.i != null && e.parfaite) salle.vibrer(J[e.i], [15, 25, 15]); break;
     case "ploufGeant": salle.vibrer(J[e.i], [70, 40, 130]); e.par >= 0 ? fait(p(e.par), "met à l'eau", p(e.i)) : fait(p(e.i), J[e.i].nom + " plonge en solo"); break;
     case "elimine": G.tenu[e.i] = E.tic; alerte(J[e.i].nom + " devient mouette : ses gouttes tombent encore !", 2600); break;

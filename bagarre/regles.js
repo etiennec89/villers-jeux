@@ -39,6 +39,8 @@ export const COUPS = {
   airBas:    { arme: "ballon", av: 12, act: 8,  ap: 15, x: 0.1,  y: -0.2, l: 0.75, h: 0.65, eau: 11, base: 7,   gain: 0.14,  ang: -72, gros: true }
 };
 export const GARDE = { max: 100, use: 0.42, recharge: 0.5, parEau: 2.1, parfaite: 8, casse: 80 };
+/* « BAM ! » : un vrai coup sur un joueur devenu éponge (9 gouttes) l'expédie hors de l'écran. Le bouclier et l'esquive en protègent. */
+export const BAM = { gouttes: 9, elan: 16, fois: 1.6, min: 56, gel: 24 };
 export const ROULADE = { duree: 21, invul: 14, v: 13, repos: 16 };
 export const ESQUIVE = { duree: 20, invul: 13, v: 11.5 };
 export const HISSE = 13, RETOUR = 70, BOUEE = 170, INVUL_RETOUR = 80;
@@ -134,7 +136,7 @@ export function medailles(E) {
 export const formerStick = (x, y) => { const f = (v) => { const a = Math.abs(v || 0); return a < 0.12 ? 0 : Math.sign(v) * Math.min(1, a * 1.25); }; return { x: f(x), y: -f(y) || 0 }; };
 /* Le kit ne compte que deux boutons (a, b). La manette de la Bagarre en a trois : b reçoit 1 par « Taper » et 16 par « Action ».
    Les compteurs du kit étant additifs, un paquet perdu est rattrapé par le suivant sans confondre les deux. */
-export const PAR_ACTION = 16;
+export const PAR_ACTION = 16, TENU_BOUCLIER = 4; // « Bouclier » compte comme une Action, avec ce bit en plus dans les boutons tenus
 export const separer = (b) => ({ t: b & 15, a: b >> 4 });
 
 /* ---------- résultats pour le podium du kit ----------

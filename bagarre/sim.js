@@ -1,10 +1,11 @@
 /* La Bagarre des Cabines — simulation à pas fixe (60 Hz), déterministe, sans DOM.
    creerPartie({ joueurs: [{ cle, style, equipe }], scene, mode, duree, vies, equipes, objets, graine }) → état E (JSON)
-   avancer(E, entrees) : un tic. entrees[i] = { x, y, s, t, a, sh, ah } : stick −1..1 (y vers le haut), s/t/a = nouveaux appuis
-   sauter / taper / action pendant ce tic, sh/ah = bouton encore tenu. E.evts = ce qui vient de se passer (sons, effets).
+   avancer(E, entrees) : un tic. entrees[i] = { x, y, s, t, a, sh, ah, bh } : stick −1..1 (y vers le haut), s/t/a = nouveaux appuis
+   sauter / taper / action pendant ce tic, sh/ah = bouton encore tenu. bh = « Bouclier » tenu (son appui
+   compte aussi dans a) : il ouvre toujours le parasol, même avec un objet en main ou en courant. E.evts = ce qui vient de se passer (sons, effets).
    Même graine + mêmes entrées = même match (testé). Les coups d'un tic sont d'abord tous relevés, puis appliqués :
    l'ordre des joueurs ne donne aucun avantage. */
-import { DT, TICS, PHYS as K, TOL, COUPS, GARDE, ROULADE, ESQUIVE, HISSE, RETOUR, BOUEE, INVUL_RETOUR, STYLE, TREMPE_MAX, OBJETS, POIDS_OBJETS, compensation, points, alea } from "./regles.js";
+import { DT, TICS, PHYS as K, TOL, COUPS, GARDE, BAM, gouttes, ROULADE, ESQUIVE, HISSE, RETOUR, BOUEE, INVUL_RETOUR, STYLE, TREMPE_MAX, OBJETS, POIDS_OBJETS, compensation, points, alea } from "./regles.js";
 import { SCENE } from "./scenes.js";
 
 const NEUTRE = { x: 0, y: 0, s: 0, t: 0, a: 0, sh: false, ah: false };
@@ -87,7 +88,7 @@ function joueur(E, f, i, e) {
   const tampon = TOL.tampon + (f.lat >> 1), fige = f.gel > 0; // pendant l'arrêt sur impact, la mémoire des appuis se fige aussi
   if (e.s) f.ts = tampon; else if (f.ts > 0 && !fige) f.ts--;
   if (e.t) { f.tt = tampon; f.tx = e.x; f.ty = e.y; } else if (f.tt > 0 && !fige) f.tt--;
-  if (e.a) { f.ta = tampon; f.ax = e.x; f.ay = e.y; } else if (f.ta > 0 && !fige) f.ta--;
+  if (e.a) { f.ta = tampon; f.ax = e.x; f.ay = e.y; f.abri = !!e.bh; } else if (f.ta > 0 && !fige) f.ta--;
   if (f.parT > 0 && --f.parT === 0) f.par = -1;
   if (f.invul > 0) f.invul--; if (f.glace > 0) f.glace--; if (f.repos > 0) f.repos--; if (f.rouleRepos > 0) f.rouleRepos--; if (f.passe > 0) f.passe--;
   if (f.depuis < 999) f.depuis++;
@@ -129,8 +130,9 @@ function joueur(E, f, i, e) {
     f.garde -= GARDE.use / st.garde;
     if (f.garde <= 0) { f.garde = 40; etat(f, "casse"); f.etourdi = GARDE.casse; evt(E, { t: "casse", x: f.x, y: f.y + 1.4, i }); }
     else if (f.ts > 0) { f.ts = 0; sauter(E, f, st, true); }
-    else if (Math.abs(e.x) > 0.75 && f.t > 6 && f.rouleRepos <= 0) rouler(E, f, Math.sign(e.x));
-    else if ((!e.ah && f.t > 7) || !auSol) etat(f, "libre");
+    else if (Math.abs(e.x) > 0.75 && f.t > 6 && f.rouleRepos <= 0 && !(e.bh && f.lance)) rouler(E, f, Math.sign(e.x));
+    else if ((!e.ah && !e.bh && f.t > 7) || !auSol) etat(f, "libre");
+    if (Math.abs(e.x) < 0.4) f.lance = false; // bouclier pris en courant : on s'arrête ; la roulade attend un nouveau coup de stick
   } else if (f.etat === "roule") {
     const k = f.t / ROULADE.duree; f.vx = f.rd * ROULADE.v * (k < 0.7 ? 1 : (1 - k) / 0.3 + 0.1) * Math.sqrt(st.course);
     if (f.t >= ROULADE.duree || !auSol) { etat(f, "libre"); f.rouleRepos = ROULADE.repos; f.vx *= 0.5; }
@@ -174,13 +176,16 @@ function libre(E, f, i, e, st) {
   }
   if (f.ta > 0) action(E, f, i, e);
   if (f.etat === "libre" && f.tt > 0) { f.tt = 0; frapper(E, f, i, f.tx, f.ty, st); }
+  if (f.etat === "libre" && e.bh && f.sol >= 0 && f.garde > 12) garder(E, f, e.x); // tenu : il se rouvre dès que possible
   if (f.etat === "libre" && e.ah && f.sol >= 0 && f.ta <= 0 && f.tenait && f.rouleRepos <= 0) { /* bouton resté tenu pendant l'atterrissage */ etat(f, "garde"); }
   f.tenait = false;
 }
 
+function garder(E, f, x) { f.ta = 0; etat(f, "garde"); f.lance = Math.abs(x) >= 0.4; f.vx *= 0.4; evt(E, { t: "parasol", x: f.x, y: f.y + 1 }); }
+
 function action(E, f, i, e) {
-  const x = f.ax || 0, y = f.ay || 0;
-  if (f.objet) { // lancer
+  const x = f.ax || 0, y = f.ay || 0; if (f.abri && f.sol >= 0) return garder(E, f, x);
+  if (f.objet && !f.abri) { // lancer
     const o = f.objet; f.objet = null; f.ta = 0; const haut = y > 0.5, bas = y < -0.5, d = Math.abs(x) > 0.25 ? Math.sign(x) : f.dir; f.dir = d;
     const vx = haut ? d * 3 : bas ? d * 5 : d * 14.5, vy = haut ? 17 : bas ? -10 : 4.5, b = { par: i, x: f.x + d * 0.7, y: f.y + 1.3, vx: vx + f.vx * 0.3, vy };
     if (o === "pasteque") lancer(E, { ...b, type: o, r: 0.42, g: 24, reb: 1, vie: 200, eau: 15, base: 9, gain: 0.085, ang: 42 });
@@ -189,9 +194,9 @@ function action(E, f, i, e) {
     etat(f, "raide"); f.etourdi = 9; evt(E, { t: "lance", quoi: o, x: f.x, y: f.y + 1.2, i }); return;
   }
   let pris = null, dn = 1.5; for (const o of E.O) { const d = Math.hypot(o.x - f.x, o.y - f.y - 0.5); if (!OBJETS[o.type].auto && d < dn) { dn = d; pris = o; } }
-  if (pris) { f.ta = 0; f.objet = pris.type; E.O.splice(E.O.indexOf(pris), 1); evt(E, { t: "ramasse", quoi: pris.type, x: f.x, y: f.y + 1, i }); return; }
+  if (pris && !f.abri) { f.ta = 0; f.objet = pris.type; E.O.splice(E.O.indexOf(pris), 1); evt(E, { t: "ramasse", quoi: pris.type, x: f.x, y: f.y + 1, i }); return; }
   if (f.sol >= 0) {
-    f.ta = 0; if (Math.abs(x) > 0.5 && f.rouleRepos <= 0) rouler(E, f, Math.sign(x)); else { etat(f, "garde"); f.vx *= 0.4; evt(E, { t: "parasol", x: f.x, y: f.y + 1 }); }
+    f.ta = 0; if (Math.abs(x) > 0.5 && f.rouleRepos <= 0) rouler(E, f, Math.sign(x)); else garder(E, f, 0);
   } else if (f.esq) {
     f.ta = 0; f.esq = false; const n = Math.hypot(x, y); etat(f, "esquive"); f.rd = n > 0.3 ? x / n : 0; f.rm = n > 0.3 ? y / n : 0; f.invul = Math.max(f.invul, ESQUIVE.invul); evt(E, { t: "roule", x: f.x, y: f.y + 0.8 });
   }
@@ -289,15 +294,18 @@ export function toucher(E, v, c) {
   }
   const avant = g.trempe; mouiller(g, c.eau); let el = (c.base + c.gain * g.trempe) * (c.force || 1) / st.poids;
   if (f) { f.stats.touches++; f.stats.eau += g.trempe - avant; if (c.arme === "seau") f.stats.haut++; else if (c.arme === "frite") f.stats.frite++; else if (c.arme === "ballon") f.stats.ballon++; if (f.etat === "mouette") f.stats.mouette++; g.par = c.par; g.parT = 360; }
-  const gel = Math.min(12, Math.round(3 + c.eau * 0.28 + el * 0.13));
+  const bam = gouttes(avant) >= BAM.gouttes && el >= BAM.elan && c.arme !== "goutte"; if (bam) el = Math.max(BAM.min, el * BAM.fois);
+  const gel = bam ? BAM.gel : Math.min(12, Math.round(3 + c.eau * 0.28 + el * 0.13));
   // costaud : ses gros coups ne sont pas interrompus par une petite tape
   if (st.tetu && g.etat === "attaque" && coupDe(g).gros && g.t > 3 && el < 15) { g.gel = 3; g.choc = null; if (c.direct) figer(f, 4); evt(E, { t: "touche", x, y, v, a: c.par, force: el * 0.4, coup: c.coup, arme: c.arme, tetu: true }); return "touche"; }
   let ang = c.ang; if (ang < 0 && g.sol >= 0) ang = 62; const r = ang * Math.PI / 180;
   g.choc = { trempe: avant, sol: g.sol >= 0 && (g.etat === "libre" || g.etat === "raide") ? g.sol : -1, eau: c.eau, sens: c.sens };
   if (el > 15 && g.objet) { E.O.push({ id: ++E.ids, type: g.objet, x: g.x, y: g.y + 1, vy: 6, sol: -1, t: 60 }); g.objet = null; }
-  g.lx = Math.cos(r) * el * c.sens; g.ly = Math.sin(r) * el; g.coup = null; etat(g, "etourdi"); g.etourdi = Math.round(5 + el * 1.05); g.gel = gel; g.depuis = 0; g.jet = true; g.dir = -c.sens || 1; g.monte = false;
+  g.lx = Math.cos(r) * el * c.sens; g.ly = Math.sin(r) * el; g.coup = null; etat(g, "etourdi"); g.etourdi = Math.min(bam ? 56 : 80, Math.round(5 + el * 1.05)); g.gel = gel; g.depuis = 0; g.jet = true; g.dir = -c.sens || 1; g.monte = false;
   if (c.direct) figer(f, gel);
-  evt(E, { t: "touche", x, y, v, a: c.par, force: el, coup: c.coup, arme: c.arme, sens: c.sens });
+  evt(E, { t: "touche", x, y, v, a: c.par, force: el, coup: c.coup, arme: c.arme, sens: c.sens, bam });
+  if (bam) g.invul = BAM.gel + 45; // un seul BAM à la fois : rien ne le rattrape en vol
+  if (bam) evt(E, { t: "bam", x, y, v, a: c.par, sens: c.sens });
   return "touche";
 }
 

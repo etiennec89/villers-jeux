@@ -2,7 +2,7 @@
    La manette réutilise le message « in » du kit et ses compteurs (etatPad) : a = Sauter, b = Taper + 16 × Action (voir regles.js,
    separer), k = boutons tenus (1 = Sauter, 2 = Action). La vue ne change pas pendant un match : jauge, vies et objet arrivent en messages « ath ». */
 import { creerManette, el, encre } from "../commun/manette-kit.js";
-import { STYLES, STYLE, EQUIPES, OBJETS, PAR_ACTION } from "./regles.js";
+import { STYLES, STYLE, EQUIPES, OBJETS, PAR_ACTION, TENU_BOUCLIER } from "./regles.js";
 import { SCENES } from "./scenes.js";
 
 let ath = null, dernierAth = null;
@@ -25,9 +25,9 @@ function bagarre(zone, v, envoyer, o) {
   const app = document.querySelector(".v-app"); app.classList.add("stick"); zone.style.padding = 0;
   const P = M ? M.etatPad : window.VILLERS_MANETTE.etatPad, st = STYLE[v.style], q = window.VILLERS_MANETTE;
   const base = el("div", { class: "base", hidden: true }), bout = el("div", { class: "bout", hidden: true }), repere = el("div", { class: "repere" }, "Pouce ici");
-  const bT = el("div", { class: "m-btn t" }, "Taper"), bS = el("div", { class: "m-btn s" }, "Sauter"), tP = el("span", null, "Parasol"), sP = el("small", null, "+ côté = roulade"), bP = el("div", { class: "m-btn p" }, tP, sP), B = { t: bT, s: bS, p: bP };
+  const bT = el("div", { class: "m-btn t" }, "Taper"), bS = el("div", { class: "m-btn s" }, "Sauter"), bG = el("div", { class: "m-btn b" }, "Bouclier"), tP = el("span", null, "Roulade"), sP = el("small", null, "ou ramasser"), bP = el("div", { class: "m-btn p" }, tP, sP), B = { t: bT, s: bS, p: bP, b: bG };
   const gts = Array.from({ length: 10 }, () => el("i")), jauge = el("span", { class: "gt", "data-n": "0" }, gts), score = el("span"), info = el("div", { class: "m-info" });
-  const g = el("div", { class: "g" }, repere), d = el("div", { class: "d" }), pad = el("div", { class: "m-pad", style: { "--c": v.couleur, "--encre-c": encre(v.couleur) } }, g, d, base, bout, bP, bS, bT, el("div", { class: "m-etat" }, jauge, score), info); zone.append(pad);
+  const g = el("div", { class: "g" }, repere), d = el("div", { class: "d" }), pad = el("div", { class: "m-pad", style: { "--c": v.couleur, "--encre-c": encre(v.couleur) } }, g, d, base, bout, bP, bG, bS, bT, el("div", { class: "m-etat" }, jauge, score), info); zone.append(pad);
   let doigt = null, cx = 0, cy = 0, dernier = 0, bouge = false, infoT = 0; const doigts = new Map(), renvois = new Set();
 
   /* ---------- envoi : tout de suite à chaque appui (répété deux fois), 30 fois par seconde tant que le stick bouge (20 par le relais) ---------- */
@@ -51,7 +51,7 @@ function bagarre(zone, v, envoyer, o) {
 
   /* ---------- boutons : le plus proche du doigt est pressé ; glisser d'un bouton à l'autre presse le suivant ---------- */
   const proche = (e) => { let b = "t", n = 1e9; for (const k in B) { const r = B[k].getBoundingClientRect(), x = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) - r.width / 2; if (x < n) { n = x; b = k; } } return [b, n]; };
-  const tenus = () => { const s = new Set(doigts.values()); for (const k in B) B[k].classList.toggle("on", s.has(k)); P.k = (s.has("s") ? 1 : 0) | (s.has("p") ? 2 : 0); };
+  const tenus = () => { const s = new Set(doigts.values()); for (const k in B) B[k].classList.toggle("on", s.has(k)); P.k = (s.has("s") ? 1 : 0) | (s.has("p") ? 2 : 0) | (s.has("b") ? TENU_BOUCLIER : 0); };
   const presser = (id, k) => { doigts.set(id, k); if (k === "s") P.a = (P.a + 1) & 255; else P.b = (P.b + (k === "t" ? 1 : PAR_ACTION)) & 255; tenus(); appui(); o.vibrer(10); };
   d.addEventListener("pointerdown", (e) => { e.preventDefault(); try { d.setPointerCapture(e.pointerId); } catch (x) { /* */ } presser(e.pointerId, proche(e)[0]); });
   d.addEventListener("pointermove", (e) => { if (!doigts.has(e.pointerId)) return; const [k, n] = proche(e); if (k !== doigts.get(e.pointerId) && n < -8) presser(e.pointerId, k); });
@@ -64,9 +64,9 @@ function bagarre(zone, v, envoyer, o) {
   let avant = {};
   ath = (m) => {
     jauge.dataset.n = m.g; gts.forEach((x, k) => x.classList.toggle("on", k < m.g)); score.textContent = v.mode === "vies" ? (m.sc > 0 ? m.sc + (m.sc > 1 ? " vies" : " vie") : "sorti") : (m.sc > 0 ? "+" : m.sc < 0 ? "−" : "") + Math.abs(m.sc) + (Math.abs(m.sc) > 1 ? " points" : " point");
-    if (m.o !== avant.o) { bP.classList.toggle("objet", !!m.o); tP.textContent = m.o ? "Lancer" : "Parasol"; sP.textContent = m.o ? OBJETS[m.o].nom : "+ côté = roulade"; if (m.o) o.vibrer(25); }
+    if (m.o !== avant.o) { bP.classList.toggle("objet", !!m.o); tP.textContent = m.o ? "Lancer" : "Roulade"; sP.textContent = m.o ? OBJETS[m.o].nom : "ou ramasser"; if (m.o) o.vibrer(25); }
     if (m.e !== avant.e) { if (m.e === "mouette") dire("Tu es une mouette : vole et tape pour lâcher des gouttes", 0); else if (m.e === "bouee") dire("Bouge ou saute pour quitter la bouée", 3500); else if (avant.e) dire(""); }
-    if (m.g >= 9 && !(avant.g >= 9)) dire("Tu es une éponge : garde tes distances !", 3000); avant = m;
+    if (m.g >= 9 && !(avant.g >= 9)) { dire("Tu es une éponge ! Au prochain gros coup, BAM ! Vite, ton bouclier", 4500); o.vibrer([30, 60, 30]); }; avant = m;
   };
   ath(dernierAth || { g: 0, sc: v.vies || 0, o: null, e: "" }); dire("Taper + une direction : 4 coups différents. " + st.nom + " : " + st.plus + ".", 9000); envoi(); envoyer({ t: "jauge" });
   return () => { ath = null; toutLacher(); clearInterval(boucle); clearTimeout(infoT); renvois.forEach(clearTimeout); envoi(); removeEventListener("blur", toutLacher); removeEventListener("orientationchange", toutLacher); document.removeEventListener("visibilitychange", cache); app.classList.remove("stick"); };

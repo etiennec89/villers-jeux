@@ -18,8 +18,8 @@ export function creerBot(niveau, graine) {
   const foule = (E, i, k) => { let n = 0; E.F.forEach((o, m) => { if (m !== i && m !== k && !horsJeu(o) && Math.abs(o.x - E.F[k].x) < 2.4 && Math.abs(o.y - E.F[k].y) < 2.4) n++; }); return n; }; // un attroupement se laisse aux autres
 
   function penser(E, i) {
-    const f = E.F[i], e = { x: 0, y: 0, s: 0, t: 0, a: 0, sh: false, ah: false }, st = STYLE[f.style];
-    if (M.repos > 0) M.repos--; if (M.sautRepos > 0) M.sautRepos--; if (M.sh > 0) { M.sh--; e.sh = true; } if (M.ah > 0) { M.ah--; e.ah = true; }
+    const f = E.F[i], e = { x: 0, y: 0, s: 0, t: 0, a: 0, sh: false, ah: false, bh: false }, st = STYLE[f.style];
+    if (M.repos > 0) M.repos--; if (M.sautRepos > 0) M.sautRepos--; if (M.sh > 0) { M.sh--; e.sh = true; } if (M.ah > 0) { M.ah--; e.bh = true; }
     const sauter = (long) => { if (M.sautRepos) return; e.s = 1; e.sh = true; M.sh = long ? 18 : 3; M.sautRepos = 12; };
     if (f.etat === "mer" || E.phase === "compte") return e;
     if (f.etat === "bouee") { if (f.t > 60 + (i * 7) % 30) e.x = f.x > 0 ? -1 : 1; return e; }
@@ -49,14 +49,14 @@ export function creerBot(niveau, graine) {
 
     /* 2. dangers : vague, houle, ammonite, cabine qui descend */
     const V = E.V, av = V.phase === "annonce" && V.t > 40;
-    if (E.scene === "digue" && V.phase === "action" && f.sol >= 0 && f.y < 1.5 && Math.abs(V.x - f.x) < 5 && (f.x - V.x) * V.cote > 0 && al() < 0.5 - N.rate) { if (al() < 0.4) { e.a = 1; e.ah = true; M.ah = 25; } else sauter(true); return e; }
+    if (E.scene === "digue" && V.phase === "action" && f.sol >= 0 && f.y < 1.5 && Math.abs(V.x - f.x) < 5 && (f.x - V.x) * V.cote > 0 && al() < 0.5 - N.rate) { if (al() < 0.4) { e.a = 1; e.bh = true; M.ah = 25; } else sauter(true); return e; }
     if (E.scene === "toits" && V.phase !== "calme" && f.sol === V.qui && (av || V.t < 80)) { const p = E.plats[f.sol], d = f.sol === 0 ? 1 : f.sol === 3 ? -1 : f.x > p.x ? 1 : -1; e.x = d; if (Math.abs(f.x - p.x - d * p.l) < 0.9) sauter(true); return e; }
-    for (const p of E.P) if ((p.type === "ammonite" || p.par !== i) && p.type !== "savon" && Math.abs(p.x - f.x) < 3.2 && Math.abs(p.y - f.y - 0.6) < 1.8 && (f.x - p.x) * p.vx > 0 && al() < N.garde * 0.35 && f.sol >= 0) { if (p.type === "ammonite") sauter(true); else { e.a = 1; e.ah = true; M.ah = 14; } return e; }
+    for (const p of E.P) if ((p.type === "ammonite" || p.par !== i) && p.type !== "savon" && Math.abs(p.x - f.x) < 3.2 && Math.abs(p.y - f.y - 0.6) < 1.8 && (f.x - p.x) * p.vx > 0 && al() < N.garde * 0.35 && f.sol >= 0) { if (p.type === "ammonite") sauter(true); else { e.a = 1; e.bh = true; M.ah = 14; } return e; }
 
     /* 3. un adversaire arme un coup tout près : garde ou roulade, après un temps de réaction */
     if (f.sol >= 0 && f.etat === "libre") for (let k = 0; k < E.F.length; k++) {
       const h = E.F[k]; if (k === i || (E.equipes && h.eq === f.eq) || h.etat !== "attaque") continue; const q = phaseCoup(E, h); if (!q || q.p === "ap" || Math.abs(h.x - f.x) > 2.9 || Math.abs(h.y - f.y) > 2.4) continue;
-      if (h.t >= Math.min(N.recul, 8 + N.recul * 0.5) && M.menace !== h.stats.coups * 10 + k) { M.menace = h.stats.coups * 10 + k; if (al() < N.garde) { e.a = 1; if (al() < 0.3) e.x = f.x > h.x === (Math.abs(f.x) < 8) ? 1 : -1; else { e.ah = true; M.ah = 16; } return e; } }
+      if (h.t >= Math.min(N.recul, 8 + N.recul * 0.5) && M.menace !== h.stats.coups * 10 + k) { M.menace = h.stats.coups * 10 + k; if (al() < N.garde * (f.trempe > 160 ? 1.35 : 1)) { e.a = 1; if (al() < 0.3) e.x = f.x > h.x === (Math.abs(f.x) < 8) ? 1 : -1; else { e.bh = true; M.ah = 16; } return e; } }
     }
     if (f.etat === "garde") return e;
     if (!c) { e.x = Math.abs(f.x) > 1 ? -Math.sign(f.x) * 0.5 : 0; return e; }

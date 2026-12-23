@@ -44,6 +44,9 @@
 .b-fait { display:flex; align-items:center; gap:calc(var(--u) * .5); font-weight:900; font-size:calc(var(--u) * 1.3); color:#fff; background:#0f2740d9; border-radius:99px; padding:calc(var(--u) * .25) calc(var(--u) * 1) calc(var(--u) * .25) calc(var(--u) * .3); animation:v-entree .25s; } .b-fait .v-portrait { --p:calc(var(--u) * 2.6); }
 
 /* ---------- annonces ---------- */
+/* BAM ! : un éclair et des rayons autour du choc, une seule fois et sans clignoter */
+.b-eclair { position:absolute; inset:0; background:radial-gradient(circle at var(--x) var(--y), #fffbe0 0 6%, #ffd84db0 16%, #ff7a3d50 34%, #0000 60%), repeating-conic-gradient(from 4deg at var(--x) var(--y), #fff6 0 5deg, #0000 5deg 15deg); animation:b-eclair .6s ease-out forwards; }
+@keyframes b-eclair { from { opacity:.95; } 45% { opacity:.6; } to { opacity:0; } }
 .b-gros { position:absolute; left:0; right:0; top:27%; text-align:center; font-family:var(--police-titre); font-size:calc(var(--u) * 11); line-height:1; color:var(--jaune); -webkit-text-stroke:calc(var(--u) * 1.3) var(--encre); paint-order:stroke fill; animation:b-gros .32s cubic-bezier(.2,1.6,.4,1); }
 .b-gros.petit { font-size:calc(var(--u) * 6.4); -webkit-text-stroke-width:calc(var(--u) * .9); } .b-gros.part { color:var(--blanc); animation:b-part .8s forwards; }
 .b-gros small { display:block; font-size:calc(var(--u) * 2.6); -webkit-text-stroke-width:calc(var(--u) * .55); color:var(--blanc); margin-top:.4em; }
@@ -66,4 +69,4 @@
 .b-style b { font-family:var(--police-titre); font-weight:400; font-size:calc(var(--u) * 1.9); line-height:1; color:var(--rouge); padding-top:.15em; } .b-style p { margin:0; font-weight:800; font-size:calc(var(--u) * 1.25); line-height:1.15; min-height:2.3em; }
 .b-style.pret { background:#e2f6e6f5; } .b-style .ok { position:absolute; right:calc(var(--u) * .5); top:calc(var(--u) * -1.4); font-weight:900; font-size:calc(var(--u) * 1.25); color:#fff; background:var(--vert); border-radius:99px; padding:.3em .8em .25em; box-shadow:0 0 0 calc(var(--u) * .15) #fffdf6; }
 .b-choix.huit .b-style p { display:none; } .b-choix.huit .b-style .qui { flex-direction:column; gap:calc(var(--u) * .2); } .b-choix.huit .b-style b { font-size:calc(var(--u) * 1.55); }
-@media (prefers-reduced-motion:reduce) { .b-gros, .b-alerte, .b-carte.touche { animation-duration:.01s; } }
+@media (prefers-reduced-motion:reduce) { .b-gros, .b-alerte, .b-carte.touche { animation-duration:.01s; } .b-eclair { display:none; } }

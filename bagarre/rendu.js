@@ -43,6 +43,20 @@ export function creerRendu(canvas) {
   const colGeo = new THREE.CylinderGeometry(0.55, 1.15, 1, 14, 1, true).translate(0, 0.5, 0), colonnes = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(colGeo, new THREE.MeshLambertMaterial({ color: "#d8f4fb", emissive: "#3f9fc0", emissiveIntensity: 0.4, transparent: true, side: THREE.DoubleSide, depthWrite: false })); m.visible = false; m.userData = { t: 9 }; scene.add(m); return m; }); let ci = 0;
   function colonne(x, y, h) { const m = colonnes[ci = (ci + 1) % 5]; m.position.set(x, y, 0.2); m.userData = { t: 0, h }; m.visible = true; }
 
+  /* ---------- « BAM ! » : une étoile de bande dessinée, dessinée une fois ---------- */
+  let bam = null; const etoile = (() => {
+    const c = document.createElement("canvas"); c.width = 1024; c.height = 640; const g = c.getContext("2d"), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const dessin = () => { g.clearRect(0, 0, 1024, 640); const pics = (k, coul) => { g.beginPath(); for (let i = 0; i < 36; i++) { const a = i / 36 * 6.2832, r = (i % 2 ? 0.66 : 0.86 + 0.14 * Math.sin(i * 2.4)) * k; g[i ? "lineTo" : "moveTo"](512 + Math.cos(a) * 500 * r, 320 + Math.sin(a) * 310 * r); } g.closePath(); g.fillStyle = coul; g.fill(); }; pics(1, "#14304f"); pics(0.93, "#ff6a2b"); pics(0.76, "#ffd23a"); g.save(); g.translate(512, 334); g.rotate(-0.08); g.font = "400 250px 'Luckiest Guy', 'Arial Rounded MT Bold', 'Segoe UI Black', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = 46; g.strokeStyle = "#14304f"; g.strokeText("BAM !", 0, 0, 640); g.fillStyle = "#fffdf6"; g.fillText("BAM !", 0, 0, 640); g.restore(); tex.needsUpdate = true; };
+    dessin(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(dessin);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false })); s.renderOrder = 21; s.visible = false; scene.add(s); return s;
+  })();
+  /* ---------- bouclier : un grand parasol vu de face, aux couleurs du joueur, qui rétrécit quand il s'use ---------- */
+  function ombrelle(couleur) {
+    const g = new THREE.Group(), n = 10, pan = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide }), A = pan(couleur, 0.5), B = pan("#fffdf6", 0.42), L = pan("#fffdf6", 0.95);
+    for (let i = 0; i < n; i++) { const a = i / n * 6.2832, l = 6.2832 / n, s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(Math.cos(a), Math.sin(a)); s.quadraticCurveTo(Math.cos(a + l / 2) * 1.17, Math.sin(a + l / 2) * 1.17, Math.cos(a + l), Math.sin(a + l)); s.lineTo(0, 0); g.add(new THREE.Mesh(new THREE.ShapeGeometry(s, 5), i % 2 ? B : A)); }
+    const b = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.04, 40), L); b.position.z = 0.01; g.add(b); g.traverse((o) => { o.renderOrder = 6; }); g.visible = false; g.userData = { A, B, L, jeter() { g.traverse((o) => o.geometry && o.geometry.dispose()); [A, B, L].forEach((m) => m.dispose()); } }; return g;
+  }
+
   /* ---------- formes des projectiles et objets ---------- */
   const FG = {}, forme = (k, f) => (FG[k] = FG[k] || f());
   const lam = (c) => forme("m" + c, () => new THREE.MeshLambertMaterial({ color: c })), M3 = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; return o; };
@@ -62,15 +76,15 @@ export function creerRendu(canvas) {
   const parachute = () => { const p = M3(acc.G.toile, acc.M.toile, 0, 1.35, 0); p.scale.setScalar(0.85); return p; };
 
   /* ---------- mise en place ---------- */
-  function vider() { if (decor) { scene.remove(decor.g); decor.jeter(); decor = null; } corps.forEach((c) => { c.corps.jeter(); scene.remove(c.g); c.arc.geometry.dispose(); c.arc.material.dispose(); c.anneau.material.dispose(); }); corps = []; for (const m of [projs, objs]) { m.forEach((o) => scene.remove(o)); m.clear(); } }
+  function vider() { if (decor) { scene.remove(decor.g); decor.jeter(); decor = null; } corps.forEach((c) => { c.corps.jeter(); scene.remove(c.g); c.arc.geometry.dispose(); c.arc.material.dispose(); c.anneau.material.dispose(); c.ombrelle.userData.jeter(); }); corps = []; for (const m of [projs, objs]) { m.forEach((o) => scene.remove(o)); m.clear(); } }
   const anGeo = new THREE.RingGeometry(0.62, 0.86, 36), dGeo = new THREE.CircleGeometry(0.62, 28);
   function preparer(E, inf) {
-    vider(); infos = inf; decor = construire(E.scene, E); scene.add(decor.g); scene.background = decor.ciel; sol.color.set(decor.lumiere); gagnants = null;
+    vider(); infos = inf; decor = construire(E.scene, E); scene.add(decor.g); scene.background = decor.ciel; sol.color.set(decor.lumiere); gagnants = null; bam = null; etoile.visible = false;
     corps = E.F.map((f, i) => {
       const g = new THREE.Group(), c = creerCorps(infos[i], E.F.length > 4 ? 1 : 0); c.g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.add(c.g);
       const an = new THREE.Mesh(anGeo, new THREE.MeshBasicMaterial({ color: infos[i].couleur, transparent: true, opacity: 0.95, depthWrite: false })), om = new THREE.Mesh(dGeo, new THREE.MeshBasicMaterial({ color: "#14304f", transparent: true, opacity: 0.3, depthWrite: false })); an.rotation.x = om.rotation.x = -Math.PI / 2; an.renderOrder = 2; om.renderOrder = 1; om.position.z = 0; g.add(an, om);
       const arc = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); arc.renderOrder = 5; g.add(arc);
-      const m = mouette(infos[i].couleur); m.visible = false; m.scale.setScalar(1.35); g.add(m); scene.add(g); return { g, corps: c, anneau: an, ombre: om, arc, arcNom: "", mouette: m, px: f.x, py: f.y, clig: 0, obj: null, objNom: null };
+      const m = mouette(infos[i].couleur); m.visible = false; m.scale.setScalar(1.35); g.add(m); const omb = ombrelle(infos[i].couleur); omb.position.set(0, 0.95, 0.85); g.add(omb); scene.add(g); return { g, ombrelle: omb, eclat: 0, ouvert: 0, corps: c, anneau: an, ombre: om, arc, arcNom: "", mouette: m, px: f.x, py: f.y, clig: 0, obj: null, objNom: null };
     });
     C.x = 0; C.y = 3.4; C.d = 46; secousse = 0; prechauffe = 6;
   }
@@ -79,8 +93,9 @@ export function creerRendu(canvas) {
   /* ---------- événements de la simulation → effets ---------- */
   function evenements(E) {
     for (const e of E.evts) switch (e.t) {
-      case "touche": { const f = Math.min(1, e.force / 34), c = infos[e.v] ? infos[e.v].couleur : "#fff"; gerbe(e.x, e.y, 9 + f * 30, 4 + f * 9, e.sens || 0); anneau(e.x, e.y, 0.9 + f * 2.1, "#ffffff", 0.22 + f * 0.14); if (f > 0.42) { secousse = Math.max(secousse, 0.05 + f * 0.24); anneau(e.x, e.y, 1.4 + f * 2.6, c, 0.4); } if ((f > 0.34 || Math.random() < 0.25) && t - motT > 0.12) { motT = t; const l = CRIS[e.arme] || CRIS.frite; mot(l[Math.floor(Math.random() * l.length)], e.x, e.y + 1.3, f > 0.6 ? "#ffc933" : "#fffdf6", 1.5 + f * 2.2); } break; }
-      case "garde": anneau(e.x, e.y, e.parfaite ? 2.4 : 1.4, e.parfaite ? "#ffc933" : "#bfe9ff", 0.3); gerbe(e.x, e.y, 8, 5); if (e.parfaite) mot("RATÉ !", e.x, e.y + 1.6, "#ffc933", 2.2); break;
+      case "touche": { const f = Math.min(1, e.force / 34), c = infos[e.v] ? infos[e.v].couleur : "#fff"; gerbe(e.x, e.y, 9 + f * 30, 4 + f * 9, e.sens || 0); anneau(e.x, e.y, 0.9 + f * 2.1, "#ffffff", 0.22 + f * 0.14); if (f > 0.42) { secousse = Math.max(secousse, 0.05 + f * 0.24); anneau(e.x, e.y, 1.4 + f * 2.6, c, 0.4); } if ((f > 0.34 || Math.random() < 0.25) && t - motT > 0.12 && !e.bam) { motT = t; const l = CRIS[e.arme] || CRIS.frite; mot(l[Math.floor(Math.random() * l.length)], e.x, e.y + 1.3, f > 0.6 ? "#ffc933" : "#fffdf6", 1.5 + f * 2.2); } break; }
+      case "bam": { bam = { t: 0, x: e.x, y: e.y }; etoile.position.set(e.x, e.y + 0.4, 2.2); etoile.material.rotation = (Math.random() - 0.5) * 0.3; secousse = 0.75; gerbe(e.x, e.y, 70, 17, e.sens || 0); for (let i = 0; i < 4; i++) anneau(e.x, e.y, 2.5 + i * 1.8, i % 2 ? "#ff8a3d" : "#ffe14d", 0.35 + i * 0.12); break; }
+      case "garde": { const c = corps[e.i]; if (c) c.eclat = 1; } anneau(e.x, e.y, e.parfaite ? 2.4 : 1.4, e.parfaite ? "#ffc933" : "#bfe9ff", 0.3); gerbe(e.x, e.y, 8, 5); if (e.parfaite) mot("RATÉ !", e.x, e.y + 1.6, "#ffc933", 2.2); break;
       case "casse": mot("RETOURNÉ !", e.x, e.y + 0.9, "#ff8a6b", 2.8); anneau(e.x, e.y, 2.2, "#ff8a6b", 0.4); break;
       case "ploufGeant": { const m = SCENE[E.scene].mer, x = Math.max(-17, Math.min(17, e.x)); colonne(x, m, e.large ? 7 : 5.5); for (let i = 0; i < 46; i++) goutte(x + (Math.random() - 0.5) * 1.4, m + 0.3, Math.random() * 0.8, (Math.random() - 0.5) * 9, 9 + Math.random() * 13, Math.random() * 5 - 1, 1 + Math.random() * 1.8, 1.4, 26); mot("PLOUF !", x * 0.93, Math.max(m + 3.6, Math.min(8, e.y)), infos[e.i].couleur, 4.2); secousse = Math.max(secousse, 0.26); break; }
       case "splash": case "plouf": gerbe(e.x, e.y == null ? SCENE[E.scene].mer : e.y, 9, 5); break;
@@ -114,14 +129,15 @@ export function creerRendu(canvas) {
     corps.forEach((c, i) => {
       const f = E.F[i], p = prec && prec[i], x = p && Math.abs(f.x - p[0]) < 2 ? mel(p[0], f.x, alpha) : f.x, y = (p && Math.abs(f.y - p[1]) < 2 ? mel(p[1], f.y, alpha) : f.y) + leve(E, f.sol, f.x), q = phaseCoup(E, f), mou = f.etat === "mouette", vis = f.etat !== "mer";
       c.px = x; c.py = y; c.g.visible = vis; if (!vis) return; c.g.position.set(x, y, 0); c.corps.g.visible = !mou; c.mouette.visible = mou; c.corps.g.position.z = (i % 4) * 0.07 - 0.1;
-      if (mou) { c.mouette.rotation.y = f.dir > 0 ? -0.35 : Math.PI + 0.35; c.mouette.battre(t + i); c.anneau.visible = c.ombre.visible = c.arc.visible = false; return; }
+      if (mou) { c.mouette.rotation.y = f.dir > 0 ? -0.35 : Math.PI + 0.35; c.mouette.battre(t + i); c.anneau.visible = c.ombre.visible = c.arc.visible = c.ombrelle.visible = false; return; }
       const dessous = sousPieds(E, x, y - leve(E, f.sol, f.x)), auSec = dessous < 0 ? null : E.plats[dessous].y + leve(E, dessous, x), penche = dessous < 0 ? 0 : -pente(E, dessous), h = auSec == null ? 9 : Math.max(0, y - auSec), va = auSec != null && f.etat !== "bouee"; c.anneau.visible = c.ombre.visible = va; if (va) { const k = Math.max(0.45, 1 - h * 0.1); c.anneau.rotation.y = c.ombre.rotation.y = penche; c.anneau.position.y = auSec - y + 0.035; c.ombre.position.y = auSec - y + 0.03; c.anneau.scale.setScalar(k * 1.05); c.ombre.scale.setScalar(k); c.anneau.material.opacity = 0.55 + 0.45 * k; }
-      const cl = f.invul > 0 && f.etat !== "roule" && f.etat !== "esquive" && Math.floor(t * 12) % 2 === 0;
+      const cl = f.invul > 0 && f.etat !== "roule" && f.etat !== "esquive" && f.etat !== "etourdi" && Math.floor(t * 12) % 2 === 0;
       c.corps.animer({ etat: f.etat, t: f.t, coup: f.coup, phase: q ? q.p : null, k: q ? q.k : 0, gros: q && q.av >= 12, arme: q && q.C.arme, sol: f.sol >= 0, vx: f.vx, vy: f.vy, vit: Math.abs(f.vx), phaseMarche: f.phaseMarche, dir: f.dir, trempe: f.trempe / TREMPE_MAX, fort: Math.hypot(f.vx, f.vy) > 13 || (f.gel > 0 && Math.hypot(f.lx, f.ly) > 16), impact: f.gel > 0 && f.etat === "etourdi", compte: E.phase === "compte", gagne: gagnants && gagnants.includes(i), objet: f.objet, garde: f.garde / GARDE.max, clignote: cl }, dt);
       arc(c, f, q);
+      { const G = f.etat === "garde", k = f.garde / GARDE.max, o = c.ombrelle, u = o.userData; c.ouvert += ((G ? 1 : 0) - c.ouvert) * (1 - Math.exp(-dt * (G ? 26 : 18))); c.eclat = Math.max(0, c.eclat - dt * 4); o.visible = c.ouvert > 0.04; if (o.visible) { const s = c.ouvert * (0.72 + 0.68 * k) * (1 + c.eclat * 0.16); o.scale.set(s, s, 1); o.rotation.z = t * 0.9; const bas = k < 0.3 && Math.sin(t * 22) > 0; u.A.opacity = 0.42 + c.eclat * 0.5; u.B.opacity = 0.3 + c.eclat * 0.55; u.L.color.set(bas ? "#ff4a3d" : "#fffdf6"); } }
       // vêtements qui gouttent : le débit suit la jauge ; traînée d'eau quand on vole
       const n = gouttes(f.trempe); if (n && Math.random() < n * 0.055 * dt * 60) goutte(x + (Math.random() - 0.5) * 0.7, y + 0.4 + Math.random() * 1.1, 0.45, f.vx * 0.2, -0.5, 0, 0.75 + n * 0.05, 0.6, 20);
-      if (f.etat === "etourdi" && f.gel <= 0 && Math.hypot(f.vx, f.vy) > 12) for (let k = 0; k < 2; k++) goutte(x + (Math.random() - 0.5) * 0.7, y + 0.9 + (Math.random() - 0.5) * 0.9, 0.2, f.vx * 0.12, f.vy * 0.12, 0, 1.2, 0.5, 6);
+      if (f.etat === "etourdi" && f.gel <= 0 && Math.hypot(f.vx, f.vy) > 12) for (let k = 0; k < (Math.hypot(f.vx, f.vy) > 34 ? 7 : 2); k++) goutte(x + (Math.random() - 0.5) * 0.7, y + 0.9 + (Math.random() - 0.5) * 0.9, 0.2, f.vx * 0.12, f.vy * 0.12, 0, 1.2, 0.5, 6);
       if (f.objet !== c.objNom) { if (c.obj) c.g.remove(c.obj); c.obj = f.objet ? objet3D(f.objet) : null; c.objNom = f.objet; if (c.obj) c.g.add(c.obj); } if (c.obj) c.obj.position.set(f.dir * 0.55, 1.35, 0.5);
       if (f.glace > 0 && Math.random() < 0.3) goutte(x - f.dir * 0.4, y + 0.3 + Math.random(), 0.3, -f.vx * 0.2, 1, 0, 0.8, 0.4, 0);
       nb++; const ax = x + f.vx * 0.12, ay = y + f.vy * 0.06; x0 = Math.min(x0, ax); x1 = Math.max(x1, ax); y0 = Math.min(y0, ay); y1 = Math.max(y1, ay);
@@ -135,9 +151,10 @@ export function creerRendu(canvas) {
     for (const s of mots) { if (!s.visible) continue; const u = s.userData; u.t += dt; const k = u.t / 0.75; if (k >= 1) { s.visible = false; continue; } const e = u.s * (k < 0.16 ? 0.4 + k * 4.4 : 1.1 - Math.min(0.1, (k - 0.16) * 0.8)) * Math.max(1, C.d / 40); s.scale.set(e * 1.5, e * 0.56, 1); s.position.y = u.y + k * 0.8; s.material.opacity = k > 0.7 ? (1 - k) / 0.3 : 1; }
     for (const m of colonnes) { if (!m.visible) continue; const u = m.userData; u.t += dt; const k = u.t / 0.9; if (k >= 1) { m.visible = false; continue; } m.scale.set(1 + k * 0.7, u.h * Math.sin(Math.min(1, k * 1.15) * Math.PI) + 0.05, 1 + k * 0.7); m.material.opacity = 0.85 * (1 - k * k); }
 
+    if (bam) { bam.t += dt; const k = bam.t / 0.85; etoile.visible = k < 1; if (k >= 1) bam = null; else { const s = (k < 0.1 ? 0.4 + k * 9 : 1.3 - Math.min(0.3, (k - 0.1) * 1.6)) * 8.4 * Math.max(0.8, C.d / 40); etoile.scale.set(s, s * 0.625, 1); etoile.material.opacity = k > 0.7 ? (1 - k) / 0.3 : 1; } }
     /* caméra : tout le monde dans l'image, au-dessus du bandeau du bas ; zoom arrière vif, zoom avant doux */
     if (!nb) { x0 = -5; x1 = 5; y0 = 0; y1 = 3; } if (E.phase === "compte") { x0 = Math.min(x0, -10); x1 = Math.max(x1, 10); y1 = Math.max(y1, 5); } const tn = Math.tan(FOV * Math.PI / 360), larg = Math.max(14, x1 - x0 + 6.4), haut = Math.max(7.6, y1 - y0 + 5.6), dv = Math.min(50, Math.max(24.5, larg / (2 * tn * cam.aspect), haut / (2 * tn * 0.86)));
-    const demi = dv * tn, cx = Math.max(-7.5, Math.min(7.5, (x0 + x1) / 2)), cy = Math.max(S.mer + demi * 0.86, Math.min(8, (y0 + y1) / 2 + 0.9 - demi * 0.1)), kz = 1 - Math.exp(-dt * (dv > C.d ? 5.5 : 1.9)), kp = 1 - Math.exp(-dt * 4.2); C.d += (dv - C.d) * kz; C.x += (cx - (E.vitrine ? 3.4 : 0) - C.x) * kp; C.y += (cy - C.y) * kp; scene.fog.near = C.d + 3; scene.fog.far = C.d + 60; secousse *= Math.exp(-dt * 9);
+    const demi = dv * tn, zoom = bam && bam.t < 0.42 ? (nb <= 4 ? 0.8 : 0.9) : 1, cx = Math.max(-7.5, Math.min(7.5, (x0 + x1) / 2)), cy = Math.max(S.mer + demi * 0.86, Math.min(8, (y0 + y1) / 2 + 0.9 - demi * 0.1)), kz = 1 - Math.exp(-dt * (dv > C.d ? 5.5 : 1.9)), kp = 1 - Math.exp(-dt * 4.2); C.d += (dv * zoom - C.d) * (zoom < 1 ? 1 - Math.exp(-dt * 9) : kz); C.x += (cx - (E.vitrine ? 3.4 : 0) - C.x) * kp; C.y += (cy - C.y) * kp; scene.fog.near = C.d + 3; scene.fog.far = C.d + 60; secousse *= Math.exp(-dt * 9);
     const sx = Math.sin(t * 61) * secousse, sy = Math.cos(t * 73) * secousse; cam.position.set(C.x + sx, C.y + 2.6 + sy, C.d); cam.lookAt(C.x + sx * 0.6, C.y + sy, 0); sol.position.set(C.x * 0.5 - 9, 22, 17); sol.target.position.x = C.x * 0.5;
     R.render(scene, cam);
     // qualité automatique : plus de 24 ms par image pendant deux secondes → on allège d'un cran
