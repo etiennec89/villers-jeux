@@ -1,8 +1,8 @@
 // Vues choisies d'un circuit, sans course : GPU=1 node vues.mjs <piste> <vue> [vue…]   vue = fraction du tour[:recul:côté:hauteur[:visée devant]]
 // ou « m:eglise » (un bâtiment posé par abords.js, vu de face) ou « ciel[:hauteur] » (tout le circuit, vu d'en haut). T0=<secondes> fixe l'heure du décor (marée). ADRESSE = suite de l'adresse. Fichiers dans SORTIE.
 // Toutes les vues sont aussi réunies dans planche.jpg.
-import { ouvrir, wait, args } from "./outil.mjs"; import { readFileSync } from "node:fs";
-const fichiers = [], nav = await ouvrir(), t = +args[0], tv = await nav.onglet("kart/index.html" + (process.env.ADRESSE || ""), { l: +(process.env.L || 1280), h: +(process.env.H || 720) }); await tv.attendre(() => !!window.VK_kb);
+import { ouvrir, wait, args, pistes, RESERVE } from "./outil.mjs"; import { readFileSync } from "node:fs";
+const fichiers = [], nav = await ouvrir(), t = pistes(args[0])[0], tv = await nav.onglet("kart/index.html" + (process.env.ADRESSE || RESERVE), { l: +(process.env.L || 1280), h: +(process.env.H || 720) }); await tv.attendre(() => !!window.VK_kb);
 await tv.ev((t) => { window.VILLERS_MARIAGE && VILLERS_MARIAGE.definir({}); window.VK_sansBaisse = true; window.VK_autopilot = true; VK_want(1); VK_kb(); return VK_modeles(t).then(() => 1); }, t);
 await tv.ev((t) => { VK.track = t; VK_start(true); VK_sim(0.1); }, t); await tv.attendre(() => !VK.loading, undefined, 60000);
 await tv.ev((T0) => { ["#hud", "#titlecard", "#lights", "#skip", "#count", "#status", "#mute"].forEach((q) => { const e = document.querySelector(q); if (e) e.style.visibility = "hidden"; }); if (T0) VK.t = +T0; }, process.env.T0 || 0);

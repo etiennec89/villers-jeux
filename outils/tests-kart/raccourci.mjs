@@ -1,7 +1,7 @@
 // Tour de Villers : le raccourci de la baie fait gagner du temps à marée basse et en fait perdre à marée haute. Usage : node raccourci.mjs
 import { ouvrir, kart, bilan } from "./outil.mjs";
 const t0 = Date.now(), nav = await ouvrir(), tv = await kart(nav), pb = [];
-await tv.ev(() => { window.VK_autopilot = true; VK.track = 12; VK_start(true); VK_sim(0.1); });
+await tv.ev(() => { window.VK_autopilot = true; VK.track = 0; VK_start(true); VK_sim(0.1); });
 const passer = (cible, heure) => tv.ev(([cible, heure]) => { const T = VK.T, k = VK.karts.find((q) => q.human === 0), a = T.baieS - 20, b = a + 196; VK.karts.forEach((q) => { if (q !== k) { q.dist = k.dist; q.d = -10; q.gel = 999; } });
   Object.assign(k, { dist: a, s: a, d: cible ? 11 : 0, psi: 0, v: 38, item: null, roulette: 0, boost: 0, spin: 0, driftDir: 0, h: 0, air: false }); VK.t = heure; let t = 0, noye = 0, dmax = 0, ouv = 0;
   while (k.dist < b && t < 30) { const x = k.dist - a, but = cible && x > 14 && x < 150 ? cible : cible ? 11 : 0; k.item = null; k.roulette = 0; k.spin = 0; k.psi = Math.atan2(but - k.d, 16); VK_sim(1 / 60); t += 1 / 60; noye += k.noye ? 1 / 60 : 0; dmax = Math.max(dmax, k.d); ouv += T.ouverte() ? 1 / 60 : 0; }

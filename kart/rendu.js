@@ -58,7 +58,7 @@ const AMBIANCES = {
   mont: { dir: [0.66, 0.3, 0.3], soleil: "#ffdcae", force: 2.5, ciel: "#d8e2ec", sol: "#b7a784", nuages: 0.7, coulNuages: "#fff4e4" },
   villers: { dir: [0.42, 0.52, -0.5], soleil: "#ffeac6", force: 2.6, ciel: "#d8ecff", sol: "#d6c39a", nuages: 0.42 }
 };
-export const ambiance = (def) => Object.assign({}, JOUR, AMBIANCES[def.id]);
+export const ambiance = (def) => Object.assign({}, JOUR, def.lumiere || AMBIANCES[def.id]);
 export function eclairer(def, hemi, soleil) {
   const A = ambiance(def); SOLEIL.value.fromArray(A.dir).normalize(); COUL_SOLEIL.value.set(A.soleil); CIEL_BAS.value.set(def.fog); CIEL_HAUT.value.set(def.sky[0]);
   hemi.color.set(A.ciel); hemi.groundColor.set(A.sol); hemi.intensity = A.fond; soleil.color.set(A.soleil); soleil.intensity = A.force; soleil.position.copy(SOLEIL.value).multiplyScalar(160); return A;
@@ -98,7 +98,7 @@ export function creerCiel() {
       }`) });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), m); dome.frustumCulled = false; dome.renderOrder = 100; // dessiné en dernier : seulement là où rien ne le cache
   dome.name = "ciel"; dome.raycast = () => {};
-  dome.regler = (def) => { const A = ambiance(def); U.haut.value.set(def.sky[0]); U.milieu.value.set(def.sky[1]); U.coulNuages.value.set(A.coulNuages); U.nuages.value = A.nuages; U.etoiles.value = A.etoiles; U.lune.value = A.lune ? 1 : 0; const Z = HORIZONS[def.id] || (def.sea ? HORIZONS.port : def.night ? HORIZONS.ville : HORIZONS.haras); U.hz.value.set(Z[0], Z[3], 0, 0); U.hzPres.value.set(Z[1]); U.hzLoin.value.set(Z[2]); };
+  dome.regler = (def) => { const A = ambiance(def); U.haut.value.set(def.sky[0]); U.milieu.value.set(def.sky[1]); U.coulNuages.value.set(A.coulNuages); U.nuages.value = A.nuages; U.etoiles.value = A.etoiles; U.lune.value = A.lune ? 1 : 0; const Z = def.horizon || HORIZONS[def.id] || (def.sea ? HORIZONS.port : def.night ? HORIZONS.ville : HORIZONS.haras); U.hz.value.set(Z[0], Z[3], 0, 0); U.hzPres.value.set(Z[1]); U.hzLoin.value.set(Z[2]); };
   return dome;
 }
 
@@ -195,13 +195,15 @@ const PISTES = {
   villers: { base: "#c9b9a4", motif: "paves", rive: "#17a9bf", axe: "#fffaf0", fleche: "#e6d9c4" }
 };
 export function texRoute(def) { // une longueur de texture = 28 m de piste
-  const S = PISTES[def.id] || { base: def.road, motif: "bitume", rive: def.curb[0], axe: "#ffffff", fleche: "#ffffff" }, base = col(S.base).convertLinearToSRGB(), r = alea(def.id.length * 71 + 5);
+  const S = def.piste || PISTES[def.id] || { base: def.road, motif: "bitume", rive: def.curb[0], axe: "#ffffff", fleche: "#ffffff" }, base = col(S.base).convertLinearToSRGB(), r = alea(def.id.length * 71 + 5);
   const k = (m, al) => `rgba(${Math.min(255, base.r * 255 * m) | 0},${Math.min(255, base.g * 255 * m) | 0},${Math.min(255, base.b * 255 * m) | 0},${al == null ? 1 : al})`, dur = S.motif === "bitume" || S.motif === "basalte";
   return toile(512, 1024, (g, w, h) => {
     g.fillStyle = k(1); g.fillRect(0, 0, w, h);
     for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, R = 40 + r() * 90, m = 0.92 + r() * 0.16; partout(w, h, x, y, R, (p, q) => { const gr = g.createRadialGradient(p, q, 0, p, q, R); gr.addColorStop(0, k(m, 0.5)); gr.addColorStop(1, k(m, 0)); g.fillStyle = gr; g.fillRect(p - R, q - R, 2 * R, 2 * R); }); }
     if (S.motif === "dalles" || S.motif === "paves") { // rangées décalées, joints doux, une dalle sur six plus claire
       const nl = S.motif === "dalles" ? 16 : 40, nc = S.motif === "dalles" ? 7 : 14, H = h / nl, W = w / nc; for (let y = 0; y < nl; y++) for (let x = -1; x < nc; x++) { const m = r() < 0.17 ? 1.1 : 0.93 + r() * 0.1, X = (x + (y % 2) * 0.5) * W; g.fillStyle = k(m); g.beginPath(); g.roundRect(X + 1.5, y * H + 1.5, W - 3, H - 3, 5); g.fill(); g.fillStyle = "rgba(255,255,255,0.13)"; g.fillRect(X + 5, y * H + 3, W - 10, 3); g.fillStyle = "rgba(60,30,10,0.12)"; g.fillRect(X + 4, y * H + H - 4, W - 8, 2.5); }
+    } else if (S.motif === "planches") { // pont de bois : planches en travers, clous, deux tons
+      const np = 34, H = h / np; for (let y = 0; y < np; y++) { g.fillStyle = k(0.88 + r() * 0.24); g.fillRect(0, y * H + 1, w, H - 2.5); g.fillStyle = "rgba(255,240,210,0.16)"; g.fillRect(0, y * H + 2, w, 3); g.fillStyle = "rgba(60,35,15,0.45)"; g.fillRect(0, (y + 1) * H - 2, w, 2); for (const x of [0.1, 0.36, 0.64, 0.9]) g.fillRect(x * w, y * H + H / 2 - 2, 4, 4); }
     } else if (S.motif === "terre") { // cailloux arrondis et ornières claires
       for (let i = 0; i < 520; i++) { const x = r() * w, y = r() * h, R = 2 + r() * 6; partout(w, h, x, y, R, (p, q) => { g.fillStyle = k(0.8, 0.5); g.beginPath(); g.ellipse(p, q + 1.5, R * 1.25, R, 0, 0, 7); g.fill(); g.fillStyle = k(1.02 + r() * 0.2, 0.9); g.beginPath(); g.ellipse(p, q, R * 1.25, R * 0.9, 0, 0, 7); g.fill(); }); }
     } else if (S.motif === "glace") { // longues griffures blanches

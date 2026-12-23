@@ -2,11 +2,10 @@
 // font un tour complet de chaque piste. On relève : arrêts (bloqué), murs, chutes, sorties de route, sauts anormaux,
 // vitesse qui chute en anti-gravité, NaN.
 const { chromium } = require('./navigateur.js');
-const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null;
-(async () => { const b = await chromium.launch();
+(async () => { const only = process.argv[2] ? (await import('./outil.mjs')).pistes(process.argv[2]) : null; const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 320, height: 200 } })).newPage(); p.on('pageerror', e => console.log('ERR', e.message));
-  await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800); await p.evaluate(() => { VK_want(1); VK_kb(); });
-  for (let ti = 0; ti < 13; ti++) { if (only && !only.includes(ti)) continue;
+  await p.goto('http://localhost:8770/index.html' + (process.env.TOUS ? '?tous=1' : '')); await p.waitForTimeout(800); await p.evaluate(() => { VK_want(1); VK_kb(); });
+  const nT = await p.evaluate(async () => (await import('./tracks.js')).TRACKS.length); for (let ti = 0; ti < nT; ti++) { if (only && !only.includes(ti)) continue;
     await p.evaluate((t) => { window.VK_lanes = [-0.9, -0.62, -0.32, -0.08, 0.08, 0.32, 0.62, 0.9]; VK.track = t; VK_start(); }, ti); await p.waitForTimeout(300);
     const r = await p.evaluate(() => { VK.slots[0].gone = true; window.VK_autopilot = true; VK.karts.forEach((k) => { k.item = null; k.noItems = true; });
       const T = VK.T, st = VK.karts.map((k) => ({ lane: VK_lanes[k.n % 8], stuck: 0, stuckAt: [], wall0: k.wallN || 0, fall0: k.fallN || 0, off: 0, hmax: 0, agMin: 99, agN: 0, nan: false, still: 0, fallAt: [], agAt: [] }));

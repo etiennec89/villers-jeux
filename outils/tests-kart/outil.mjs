@@ -7,7 +7,7 @@
 // La config Supabase du dépôt n'est jamais utilisée : window.CONFIG vaut {} dans tous les onglets (mode local).
 // SORTIE = dossier des captures (par défaut : dossier temporaire « villers-tests-kart »). RACINE = autre copie du site à tester.
 import { page, wait, fermerTout } from "../../boum/outils/chrome.mjs";
-import { spawn } from "node:child_process"; import { mkdirSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { join, resolve } from "node:path"; import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process"; import { mkdirSync, readFileSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { join, resolve } from "node:path"; import { fileURLToPath } from "node:url";
 export { wait };
 const ICI = fileURLToPath(new URL(".", import.meta.url));
 export const RACINE = resolve(process.env.RACINE || join(ICI, "../.."));
@@ -27,7 +27,7 @@ const enTexte = (f, a) => (typeof f === "function" ? `(${f})(${a === undefined ?
 
 export async function ouvrir(opt = {}) {
   const srv = await serveur(), base = `http://127.0.0.1:${srv.port}/`;
-  const P0 = await page("about:blank", { nom: "0", argsChrome: ["--autoplay-policy=no-user-gesture-required", "--mute-audio", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--disable-background-timer-throttling", ...(process.env.SANS_VSYNC ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : []), ...(opt.argsChrome || [])] });
+  const P0 = await page("about:blank", { nom: "0", argsChrome: ["--autoplay-policy=no-user-gesture-required", "--mute-audio", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--disable-background-timer-throttling", ...(process.env.CARTE === "forte" ? ["--force_high_performance_gpu"] : []), ...(process.env.SANS_VSYNC ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : []), ...(opt.argsChrome || [])] });
   const portC = P0.port;
   const onglets = [], erreurs = [];
   async function onglet(url, o = {}) {
@@ -66,11 +66,14 @@ export async function ouvrir(opt = {}) {
 }
 // l'écran du kart, prêt à lancer des courses au clavier (un joueur) ; T = numéro du circuit
 export async function kart(nav, o = {}) {
-  const tv = await nav.onglet("kart/index.html", Object.assign({ l: 640, h: 360 }, o)); await tv.attendre(() => !!window.VK_kb);
+  const tv = await nav.onglet("kart/index.html" + RESERVE, Object.assign({ l: 640, h: 360 }, o)); await tv.attendre(() => !!window.VK_kb);
   if (o.joueurs !== 0) await tv.ev(() => { VK_want(1); VK_kb(); }); return tv;
 }
 // répartit une liste sur n onglets, chacun à son rythme
 export async function enParallele(liste, n, faire) { const q = [...liste], res = new Map(); await Promise.all(Array.from({ length: Math.min(n, q.length) }, async (_, i) => { while (q.length) { const x = q.shift(); res.set(x, await faire(x, i)); } })); return liste.map((x) => res.get(x)); }
-export const pistes = (s) => (s ? String(s).split(",").map(Number) : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+// circuits demandés, par numéro ou par nom (« honfleur,2 ») ; sans rien, tous ceux du menu. TOUS=1 : la réserve aussi (kart/?tous=1).
+const MENU = (() => { try { return JSON.parse(readFileSync(join(RACINE, "kart/tracks.js"), "utf8").match(/AU_MENU = (\[[^\]]*\])/)[1]); } catch { return ["villers"]; } })();
+export const pistes = (s) => (s ? String(s).split(",").map((x) => (/^\d+$/.test(x) ? +x : MENU.indexOf(x))) : MENU.map((_, i) => i));
+export const RESERVE = process.env.TOUS ? "?tous=1" : "";
 // fin commune : bilan, code de sortie
 export async function bilan(nav, pb = [], t0) { await nav.fermer(); const l = pb.concat(nav.erreurs.map((e) => "erreur : " + e)); console.log(l.length ? "ÉCHEC\n - " + l.join("\n - ") : "OK", t0 ? "(" + ((Date.now() - t0) / 1000).toFixed(0) + " s)" : ""); process.exit(l.length ? 1 : 0); }

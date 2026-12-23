@@ -4,9 +4,9 @@ const { chromium } = require('./navigateur.js');
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   p.on('pageerror', e => console.log('ERR', e.message));
-  await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800); await p.evaluate(() => (window.VK_modeles ? VK_modeles().then(() => 1) : 1)); /* décor des abords chargé */ 
+  await p.goto('http://localhost:8770/index.html' + (process.env.TOUS ? '?tous=1' : '')); await p.waitForTimeout(800); await p.evaluate(() => (window.VK_modeles ? VK_modeles().then(() => 1) : 1)); /* décor des abords chargé */ 
   await p.evaluate(() => { VK_want(1); VK_kb(); });
-  const list = (process.argv[2] || '0,1,2,3,4,5,6,7,8,9,10,11,12').split(',').map(Number);
+  const list = process.argv[2] ? (await import('./outil.mjs')).pistes(process.argv[2]) : await p.evaluate(async () => (await import('./tracks.js')).TRACKS.map((t, i) => i)); // TOUS=1 : aussi les circuits en réserve
   for (const t of list) {
     const r = await p.evaluate((t) => {
       VK.track = t; VK_start(true); VK_sim(0.1); const T = VK.T, res = { id: T.def.id, pb: [] };

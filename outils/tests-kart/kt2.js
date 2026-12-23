@@ -3,9 +3,9 @@ const { chromium } = require('./navigateur.js');
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 800, height: 450 } })).newPage();
   p.on('pageerror', e => console.log('ERR', e.message));
-  await p.goto('http://localhost:8770/index.html'); await p.waitForTimeout(800);
+  await p.goto('http://localhost:8770/index.html' + (process.env.TOUS ? '?tous=1' : '')); await p.waitForTimeout(800);
   await p.evaluate(() => { VK_want(1); VK_kb(); });
-  const liste = process.argv[2] ? process.argv[2].split(',').map(Number) : [...Array(13).keys()];
+  const liste = process.argv[2] ? (await import('./outil.mjs')).pistes(process.argv[2]) : await p.evaluate(async () => (await import('./tracks.js')).TRACKS.map((t, i) => i));
   for (const t of liste) {
     await p.evaluate((t) => { VK.track = t; VK_start(); }, t);
     await p.waitForTimeout(300);

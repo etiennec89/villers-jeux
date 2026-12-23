@@ -127,5 +127,6 @@ export function creerVillers(K) {
     const reserves = ETANGS.map((e) => [e.x, e.z, Math.max(e.a, e.b) * 1.15]); { const i = mil(8), j = J(i); reserves.push([px[j] + nx[j] * 38, pz[j] + nz[j] * 38, 22], [pP[0], pP[2], 7], [px[iA] + nx[iA] * ww, pz[iA] + nz[iA] * ww, 1.5], [px[iA] - nx[iA] * ww, pz[iA] - nz[iA] * ww, 1.5]); }
     return { monuments, reserves };
   }
-  return { baieS: BAIE[0] * SPACING, hauteur, teinter, sol, aLeau, plage, ouverte, decorer, sansTribune: (i, side) => side > 0 ? dansBaie(i) || surDigue(i) : i > mil(0, 0.1) && i < segs[1][0], niveau: () => niveau };
+  const mB = (segs[8][0] + segs[8][1]) / 2 * SPACING;
+  return { accelerateurs: [{ s: mB, d: 29 }], pieces: [0, 1, 2, 3].map((c) => ({ s: mB - 34 + c * 6, d: 21 + c * 2 })), annonce: "MARÉE BASSE : COUPEZ À DROITE !", baieS: BAIE[0] * SPACING, hauteur, teinter, sol, aLeau, plage, ouverte, decorer, sansTribune: (i, side) => side > 0 ? dansBaie(i) || surDigue(i) : i > mil(0, 0.1) && i < segs[1][0], niveau: () => niveau };
 }

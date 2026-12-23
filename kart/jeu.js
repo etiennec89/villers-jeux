@@ -41,7 +41,7 @@ const room = (window.VillersSalon && window.VillersSalon.code()) || sessionStora
   Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
 sessionStorage.setItem("vk_room", room);
 const G = {
-  phase: "lobby", want: Number(sessionStorage.getItem("vk_want") || 2), track: Number(sessionStorage.getItem("vk_track") || 0),
+  phase: "lobby", want: Number(sessionStorage.getItem("vk_want") || 2), track: Math.max(0, TRACKS.findIndex((t) => t.id === sessionStorage.getItem("vk_circuit"))),
   slots: [null, null, null, null], // { pid, char, input, link, kb }
   cup: JSON.parse(sessionStorage.getItem("vk_cup") || "{}"),
   T: null, karts: [], objs: [], parts: [], t: 0, raceT: 0, countT: 0, finishT: null, lastBlue: -99, lastZap: -99, results: null, muted: false,
@@ -85,7 +85,7 @@ function join(pid) {
 function slotOf(pid) { return G.slots.findIndex((x) => x && x.pid === pid); }
 const taken = () => G.slots.filter((x) => x && x.char).map((x) => x.char);
 function pushLobby() {
-  G.slots.forEach((s, i) => { if (s && !s.kb) hub.send(s.pid, { t: "lobby", slot: i, chef: i === firstSlot(), char: s.char, cfg: s.cfg || null, step: s.step == null ? null : s.step, opt: G.opt, vol: { m: Sound.getMusicVol ? Sound.getMusicVol() : 0.55, s: Sound.getSfxVol ? Sound.getSfxVol() : 0.7 }, gp: G.gpRace, taken: taken(), track: G.track, tracks: TRACKS.map((t) => t.name + " " + t.emoji), phase: G.phase, want: G.want, ready: ready(), sans: !ready() && pretSans() }, true); });
+  G.slots.forEach((s, i) => { if (s && !s.kb) hub.send(s.pid, { t: "lobby", slot: i, chef: i === firstSlot(), char: s.char, cfg: s.cfg || null, step: s.step == null ? null : s.step, opt: G.opt, vol: { m: Sound.getMusicVol ? Sound.getMusicVol() : 0.55, s: Sound.getSfxVol ? Sound.getSfxVol() : 0.7 }, gp: G.gpRace, taken: taken(), track: G.track, tracks: TRACKS.map((t) => t.name + " " + t.emoji), images: TRACKS.map((t) => t.id), phase: G.phase, want: G.want, ready: ready(), sans: !ready() && pretSans() }, true); });
 }
 // le chef : premier téléphone encore connecté (si le joueur 1 s'en va, le suivant prend la main)
 const firstSlot = () => { const i = G.slots.findIndex((x) => x && !x.kb && !x.gone); return i >= 0 ? i : G.slots.findIndex((x) => x && !x.kb); };
@@ -132,7 +132,7 @@ function menu(a, v, key) {
   if (a === "opt" && OPTV[key] && OPTV[key].includes(v)) { G.opt[key] = v; saveOpt(); Sound.sfx("ui"); if (G.phase === "select") selectRender(); else if (G.phase === "lobby") lobbyRender(); pushLobby(); return; }
   if (a === "vol") { const x = Math.max(0, Math.min(1, Number(v) || 0)); if (key === "m") Sound.musicVol(x); else Sound.sfxVol(x); Sound.sfx("ui"); if (G.phase === "select") selectRender(); pushLobby(); return; }
   if (G.phase === "select") {
-    if (a === "track") { G.track = ((v % TRACKS.length) + TRACKS.length) % TRACKS.length; sessionStorage.setItem("vk_track", G.track); Sound.sfx("ui"); selectRender(); pushLobby(); }
+    if (a === "track") { G.track = ((v % TRACKS.length) + TRACKS.length) % TRACKS.length; sessionStorage.setItem("vk_circuit", TRACKS[G.track].id); Sound.sfx("ui"); selectRender(); pushLobby(); }
     if (a === "start") lancer(G.gpRace === 0);
     if (a === "back") toLobby();
   } else if (G.phase === "lobby") {
@@ -193,8 +193,8 @@ function toSelect() {
 function selectRender() {
   const S = $("#select"); S.replaceChildren(); S.classList.remove("hide");
   const chef = G.slots[firstSlot()], cp = chef && chef.char ? PBY[chef.char] : null;
-  const grid = el("div", { class: "selgrid" }, TRACKS.map((t, i) => el("button", { class: "sc" + (G.track === i ? " on" : ""), onclick: () => menu("track", i), ondblclick: () => lancer(G.gpRace === 0) },
-    el("img", { src: "vignettes/" + i + ".jpg", alt: "" }), el("span", { class: "n F" }, (i + 1) + ". " + t.name + " " + t.emoji))));
+  const grid = el("div", { class: "selgrid" + (TRACKS.length > 6 ? " tous" : "") }, TRACKS.map((t, i) => el("button", { class: "sc" + (G.track === i ? " on" : ""), onclick: () => menu("track", i), ondblclick: () => lancer(G.gpRace === 0) },
+    el("img", { src: "vignettes/" + t.id + ".jpg", alt: "" }), el("span", { class: "n F" }, (i + 1) + ". " + t.name + " " + t.emoji))));
   const volRow = (lab, k, cur) => el("div", { class: "orow" }, el("b", null, lab), el("div", { class: "ochips" }, [0, 0.25, 0.5, 0.75, 1].map((v) => el("button", { class: Math.abs(cur - v) < 0.13 ? "on" : "", onclick: () => menu("vol", v, k) }, v === 0 ? "Muet" : Math.round(v * 100) + " %"))));
   const side = el("div", { class: "panel selside" }, el("h2", { class: "F" }, "Réglages"),
     el("div", { class: "opts" },
@@ -459,7 +459,7 @@ function lancer(fromLobby, rejouer) {
 const CONSEILS = ["Garde l'objet appuyé : un camembert ou une boule tenus derrière toi servent de bouclier.", "Plus le dérapage est long, plus le turbo est fort : écume, soleil, puis braise.", "Saute en haut d'un tremplin : la figure donne un petit turbo à l'atterrissage.", "Au départ, accélère juste avant le troisième feu rouge : la jauge doit être dans le vert quand on part.", "Reste derrière un autre kart une seconde : l'aspiration te propulse.", "Dix coquillages en poche, et le kart va plus vite. Mais un choc en fait perdre trois.", "La corne de brume arrête tout, même le mascaret.", "Le raccourci dans l'herbe ne vaut le coup qu'avec un turbo.", "Le mascaret remonte toute la piste, mais il ne renverse que le premier.", "Seau percé ou vrai seau ? Le percé est violet, et il fuit."];
 function chargement(oui) {
   const c = $("#charge"); c.classList.toggle("show", oui); if (!oui) return; const t = TRACKS[G.track]; $("#titlecard").classList.remove("show");
-  c.replaceChildren(el("img", { class: "fond", src: "vignettes/" + G.track + ".jpg", alt: "" }), el("div", { class: "cc" }, el("div", { class: "num F" }, "CIRCUIT " + (G.track + 1)), el("div", { class: "nm F" }, t.name), el("div", { class: "pt" }, el("i"), el("i"), el("i")), el("p", null, pick(CONSEILS))));
+  c.replaceChildren(el("img", { class: "fond", src: "vignettes/" + t.id + ".jpg", alt: "" }), el("div", { class: "cc" }, el("div", { class: "num F" }, "CIRCUIT " + (G.track + 1)), el("div", { class: "nm F" }, t.name), el("div", { class: "pt" }, el("i"), el("i"), el("i")), el("p", null, pick(CONSEILS))));
 }
 function startRace(fromLobby, rejouer) {
   if (!G.slots.slice(0, G.want).some((s) => s && s.char)) return;
@@ -861,7 +861,7 @@ function stepKart(k, dt) {
     if (k.v > 10) { k.v *= 0.6; k.wallN = (k.wallN || 0) + 1; if (k.driftDir) k.wallDN = (k.wallDN || 0) + 1; if (window.VK_wl) VK_wl.push([Math.round(k.s), Math.round(k.v), +k.psi.toFixed(2), sg, k.driftDir, k.human]); if (k.human >= 0) { Sound.sfx("bump"); buzz(k, [40]); } k.secousse = Math.max(k.secousse || 0, 0.35); k.ecrV = (k.ecrV || 0) - 2.5; }
     if (Math.sign(k.psi) === sg) k.psi *= 0.6;
   }
-  if (T.plage && k.human >= 0) { const q = Math.floor((k.dist - T.baieS + 75) / T.LL); if (k.baieN != null && q > k.baieN && !k.finished && T.ouverte(2)) viewMsg(k, "MARÉE BASSE : COUPEZ À DROITE !", 2.2); k.baieN = q; }
+  if (T.plage && T.ouverte && k.human >= 0) { const q = Math.floor((k.dist - T.baieS + 75) / T.LL); if (k.baieN != null && q > k.baieN && !k.finished && T.ouverte(2)) viewMsg(k, T.annonce || "RACCOURCI OUVERT !", 2.2); k.baieN = q; }
   // tours / sections
   const lap = Math.floor(k.dist / T.secLen) + 1;
   if (!k.finished && lap > k.lapShown) {

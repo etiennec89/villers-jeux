@@ -15,9 +15,9 @@ import { assembler, trier } from "./fusion.js";
 
 const M4 = THREE.Matrix4, V3 = THREE.Vector3;
 /* ---------- petits objets fabriqués ici : [forme, x, y, z, couleur, (rx, ry, rz), (échelles)] ---------- */
-const F = { cyl: (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n), cube: (x, y, z) => new THREE.BoxGeometry(x, y, z), bou: (r, n = 8) => new THREE.SphereGeometry(r, n, Math.max(4, n - 2)), cone: (r, h, n = 7) => new THREE.ConeGeometry(r, h, n), pierre: (r) => new THREE.IcosahedronGeometry(r, 0), dome: (r) => new THREE.SphereGeometry(r, 9, 4, 0, 6.2832, 0, 1.5708), anneau: (r, t) => new THREE.TorusGeometry(r, t, 5, 14) };
-const p = (g, x, y, z, c, r = [0, 0, 0], e = [1, 1, 1]) => [g, new M4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new V3(...e)), c];
-const LUM = "#fff0a0"; // couleur « allumée » : rendue plus vive que le jour
+export const F = { cyl: (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n), cube: (x, y, z) => new THREE.BoxGeometry(x, y, z), bou: (r, n = 8) => new THREE.SphereGeometry(r, n, Math.max(4, n - 2)), cone: (r, h, n = 7) => new THREE.ConeGeometry(r, h, n), pierre: (r) => new THREE.IcosahedronGeometry(r, 0), dome: (r) => new THREE.SphereGeometry(r, 9, 4, 0, 6.2832, 0, 1.5708), anneau: (r, t) => new THREE.TorusGeometry(r, t, 5, 14) };
+export const p = (g, x, y, z, c, r = [0, 0, 0], e = [1, 1, 1]) => [g, new M4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new V3(...e)), c];
+export const LUM = "#fff0a0"; // couleur « allumée » : rendue plus vive que le jour
 const FAITS = {
   ballot: () => [p(F.cyl(1.1, 1.1, 1.5, 14), 0, 1.1, 0, "#e8bd4e", [0, 0, 1.5708]), p(F.cyl(0.7, 0.7, 1.54, 12), 0, 1.1, 0, "#f6d880", [0, 0, 1.5708])],
   tonneau: () => [p(F.cyl(0.62, 0.62, 1.5, 12), 0, 0.75, 0, "#b06a35"), p(F.cyl(0.72, 0.72, 0.7, 12), 0, 0.75, 0, "#c57e44"), p(F.cyl(0.75, 0.75, 0.12, 12), 0, 0.32, 0, "#5b6470"), p(F.cyl(0.75, 0.75, 0.12, 12), 0, 1.18, 0, "#5b6470")],
@@ -47,6 +47,7 @@ const FAITS = {
   palmier: () => [p(F.cyl(0.24, 0.42, 5, 7), 0.2, 2.5, 0, "#b98a55", [0, 0, -0.08]), ...[0, 1, 2, 3, 4, 5].map((i) => p(F.cone(0.6, 3.2, 4), 0.4 + Math.cos(i * 1.047) * 1.35, 4.95, Math.sin(i * 1.047) * 1.35, i % 2 ? "#4cb563" : "#3a9d54", [Math.sin(i * 1.047) * 1.85, 0, -Math.cos(i * 1.047) * 1.85], [1, 1, 0.35])), p(F.bou(0.28, 6), 0.45, 4.7, 0.3, "#8a5a2b")],
   filet: () => [p(F.cube(1.5, 0.9, 1.1), 0, 0.45, 0, "#2f7fae"), p(F.cube(1.3, 0.3, 0.9), 0, 0.95, 0, "#ff8c42"), p(F.bou(0.35, 7), 1.1, 0.35, 0.3, "#ffcf3d"), p(F.bou(0.35, 7), 1.2, 0.35, -0.4, "#ff6b4a")]
 };
+export const ajouterObjets = (l) => Object.assign(FAITS, l); // petits objets propres à un circuit (kart/circuits/)
 /* ---------- une ambiance par circuit ---------- */
 const THEMES = {
   plage: { monuments: [["manege", 0.04, -1, 8, 1.6], ["phare", 0.18, -1, 9, 1.5], ["belvedere_meridien", 0.46, -1, 8, 1.3]], suites: [[["cabine_bleue", 1.6, 3.3], ["cabine_jaune", 1.6, 3.3], ["cabine_rose", 1.6, 3.3], ["cabine_verte", 1.6, 3.3], ["cabine_rouge", 1.6, 5]], [["parasol", 1.8, 2.4, 1.2], ["transat", 1.2, 2, 1.5], ["parasol_bleu", 1.9, 3.2, 1.2], ["serviette_corail", 1.4, 2.6, 1.3], ["parasol_jaune", 1.8, 2.4, 1.2], ["transat_bleu", 1.2, 3.4, 1.5]], [["bouee_sauvetage", 0.8, 5, 1.3], ["planche_voile", 1.4, 4.2, 1.2], ["optimist", 1.8, 4.4, 1.4], ["barque", 2, 5]], [["fanions", 1.2, 8.6], ["marchand_glaces", 1.8, 6], ["chateau_sable", 1.8, 5, 1.3], ["tamaris", 2.2, 5, 1.2]]],
@@ -84,7 +85,7 @@ const THEMES = {
       [0.35, { suites: [cab, sable, [["tamaris", 2.2, 5, 1.2], ["tamaris", 2.4, 5, 1], ["fanions", 1.2, 8.6]]], grands: ["maison_plage", "tamaris", "villa_chalet", "maison_pecheur"], pasG: 18 }, plage],
       [0.515, { suites: [[["rochers", 1.8, 5.5], ["ammonite", 1.8, 6, 1.1], ["rochers", 2, 6, 1.3]]], grands: [] }, { suites: [[["rochers", 1.6, 6], ["barque", 2, 6], ["bouee", 1.6, 6, 0.8]], voiles, [["rochers", 1.8, 6, 1.2], ["ammonite", 1.8, 7, 1.2]]], grands: [] }],
       [0.76, marais, marais], [0.925, campagne, campagne], [1.01, ville, ville]] }; }
-const theme = (def) => THEMES[def.id] || (def.night ? THEMES.ville : def.sea ? THEMES.plage : THEMES.haras);
+const theme = (def) => def.abords || THEMES[def.id] || (def.night ? THEMES.ville : def.sea ? THEMES.plage : THEMES.haras);
 
 /* ---------- pièces prêtes à fondre : positions, normales, couleurs, indices en tableaux simples ---------- */
 const PRETS = new Map(), C = new THREE.Color();
