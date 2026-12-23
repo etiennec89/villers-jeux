@@ -194,7 +194,7 @@ function selectRender() {
   const S = $("#select"); S.replaceChildren(); S.classList.remove("hide");
   const chef = G.slots[firstSlot()], cp = chef && chef.char ? PBY[chef.char] : null;
   const grid = el("div", { class: "selgrid" + (TRACKS.length > 6 ? " tous" : "") }, TRACKS.map((t, i) => el("button", { class: "sc" + (G.track === i ? " on" : ""), onclick: () => menu("track", i), ondblclick: () => lancer(G.gpRace === 0) },
-    el("img", { src: "vignettes/" + t.id + ".jpg", alt: "" }), el("span", { class: "n F" }, (i + 1) + ". " + t.name + " " + t.emoji))));
+    el("img", { src: "vignettes/" + t.id + ".jpg", alt: "" }), el("span", { class: "n F" }, (i + 1) + ". " + t.name + " " + t.emoji, t.mot ? el("small", null, t.mot) : null))));
   const volRow = (lab, k, cur) => el("div", { class: "orow" }, el("b", null, lab), el("div", { class: "ochips" }, [0, 0.25, 0.5, 0.75, 1].map((v) => el("button", { class: Math.abs(cur - v) < 0.13 ? "on" : "", onclick: () => menu("vol", v, k) }, v === 0 ? "Muet" : Math.round(v * 100) + " %"))));
   const side = el("div", { class: "panel selside" }, el("h2", { class: "F" }, "Réglages"),
     el("div", { class: "opts" },

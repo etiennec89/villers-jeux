@@ -6,7 +6,7 @@ Des jeux de soirée à jouer à plusieurs : le jeu s'affiche sur un **grand écr
 
 | Jeu | Joueurs | En deux mots |
 |---|---|---|
-| 🏎️ [**Villers Kart**](kart/) | 1 à 4, plus des robots | Course en 3D sur 13 circuits, dont un dans les rues de Villers, objets de la plage normande, dérapages et turbos |
+| 🏎️ [**Villers Kart**](kart/) | 1 à 4, plus des robots | Course en 3D sur six circuits normands, des rues de Villers au Mont-Saint-Michel, objets de la plage normande, dérapages et turbos |
 | 💣 [**Villers Boum !**](boum/) | 2 à 32, plus des robots | Arène à bombes : six décors, équipes, couronne, et les éliminés reviennent en crabes |
 | 🥊 [**La Bagarre des Cabines**](bagarre/) | 2 à 8, plus des robots | On se trempe à coups de frite et de seau d'eau, puis on se pousse à la mer |
 | 🎓 [**Le Grand Quiz de la Digue**](quiz/) | 2 à 24 | Huit épreuves, 420 questions, seul ou en équipe |

@@ -4,7 +4,7 @@ import * as THREE from "./vendor/three.module.min.js";
 import { eau, enrichir, texSol, texRoute, GENRES } from "./rendu.js";
 import { arbreCone, arbreRond, cheval, jambeCheval, JAMBES, colline, cactus } from "./formes.js";
 import { portWaters, portArt, bigShip } from "./portart.js";
-import { creerVillers, TRACE, LONGUEUR } from "./villers.js";
+import { creerVillers, TRACE, LONGUEUR, SOLS, BORDS } from "./villers.js";
 import NOUVEAUX from "./circuits/liste.js";
 
 /* Types de tracés :
@@ -65,9 +65,9 @@ const FICHES = [
     path: [[200, 0, 0, "bump"], [80, 60, 0.04], [420, 540, 0.14, "helix"], [120, -60, 0.0, "ramp"], [200, -120, -0.18], [150, 0, -0.12, "bump"], [100, -60, -0.04], [160, 0, 0]],
     lenK: 1.0, bank: 1.2, loops: [], corks: [], ramps: [], fixed: "rocherfixe", hills: 0, obst: "mouton", deco: "mont", sea: true },
   { id: "villers", name: "Tour de Villers", emoji: "🔔", music: "villers", sky: ["#4fa9f2", "#e6f3fb"], fog: "#d6e9f2", fogFar: 620,
-    ground: ["#f8ebca", "#ecdab2"], colline: ["#a3d568", "#8cc655"], road: "#6c6c74", curb: ["#17a9bf", "#ffffff"], w: 16, type: "closed", path: TRACE, lenK: LONGUEUR / 1800, tunnel: ["vaches"],
+    ground: ["#f8ebca", "#ecdab2"], colline: ["#a3d568", "#8cc655"], road: "#6c6c74", curb: ["#17a9bf", "#ffffff"], w: 12.5, elargi: 0.2, bas: 2.2, type: "closed", path: TRACE, lenK: LONGUEUR / 1800, tunnel: ["vaches"], mot: "La vraie ville, et la baie à marée basse",
     bank: 0.9, loops: [], corks: [], ramps: [], fixed: ["cone", "chateau", "rocherfixe", "botte"], hills: 0, obst: ["voiture", "crabe", "mouton"], deco: "villers",
-    creer: creerVillers, sable: 27, eauPont: 110, penche: (r, i, S) => (i < S[7][0] || i > S[11][0] ? r : r * (i > S[8][0] && i < S[8][1] ? 0.42 : 0.3)) } // la vraie ville : tout le reste est dans villers.js
+    creer: creerVillers, sols: SOLS, bords: BORDS, sable: 27, eauPont: 110, penche: (r, i, S) => (i < S[7][0] || i > S[11][0] ? r : r * (i > S[8][0] && i < S[8][1] ? 0.42 : 0.3)) } // la vraie ville : tout le reste est dans villers.js
 ];
 
 // Version « tout élaboré » : chaque piste a sa galerie souterraine, son bâtiment traversé et/ou ses grandes montées en anti-gravité

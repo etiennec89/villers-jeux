@@ -25,6 +25,20 @@ export const TRACE = [
   [60, 38, 0], [60, -38, 0], [95, -90, 0]                                    // 21-23 le retour vers l'église
 ];
 export const LONGUEUR = TRACE.reduce((a, q) => a + q[0], 0);
+/* revêtements et bordures : la rue pavée, la digue claire, le sable tassé, le ponton du marais, la route de campagne */
+export const SOLS = [
+  [4, 4, { base: "#e2cfae", motif: "dalles", rive: "#17a9bf", axe: "#fffaf0", fleche: "#f6ead2" }],
+  [5, 9, { base: "#e0bd82", motif: "terre", rive: "#fff3d6", axe: "#fffaf0", fleche: "#f3dcae" }],
+  [10, 12, { base: "#a59a8c", motif: "bitume", rive: "#ffcf3d", axe: "#ffffff", fleche: "#cfc5b4" }],
+  [13, 16, { base: "#b98650", motif: "planches", rive: "#f4e6c8", axe: "#fff3d6", fleche: "#d9ab74" }],
+  [17, 20, { base: "#8f8c94", motif: "bitume", rive: "#ffffff", axe: "#ffffff", fleche: "#b5b2ba" }]
+];
+const pierre = (g, l, h) => { g.fillStyle = "#a08f74"; g.fillRect(0, 0, l, h); for (let y = 0; y < 3; y++) for (let x = -1; x < 6; x++) { g.fillStyle = ["#d8c8a8", "#cbb994", "#e4d6b8", "#c4b08a"][(x * 3 + y * 2 + 8) % 4]; g.beginPath(); g.roundRect(x * 46 + (y % 2) * 23 + 2, y * h / 3 + 1.5, 42, h / 3 - 3, 5); g.fill(); } };
+const ganivelle = (g, l, h) => { g.fillStyle = "#cfae78"; g.fillRect(0, 0, l, h); for (let x = 0; x < 16; x++) { g.fillStyle = x % 2 ? "#b98d55" : "#a87c46"; g.fillRect(x * 16 + 2, 0, 10, h); g.fillStyle = "rgba(255,240,210,0.25)"; g.fillRect(x * 16 + 2, 0, 3, h); } g.fillStyle = "#7d5a30"; g.fillRect(0, h * 0.22, l, 3); g.fillRect(0, h * 0.72, l, 3); };
+const haie = (g, l, h) => { g.fillStyle = "#4f8f3c"; g.fillRect(0, 0, l, h); for (let k = 0; k < 260; k++) { g.fillStyle = ["#6fb24a", "#5a9f42", "#86c65a", "#437d34"][k % 4]; g.beginPath(); g.arc((k * 73.7) % l, (k * 31.3) % h, 5 + k % 5, 0, 7); g.fill(); } for (let k = 0; k < 14; k++) { g.fillStyle = k % 2 ? "#ffd3e2" : "#ffffff"; g.beginPath(); g.arc((k * 47.3) % l, (k * 23.9 + 9) % h, 3, 0, 7); g.fill(); } };
+const lisse = (g, l, h) => { g.fillStyle = "#8b5f36"; g.fillRect(0, 0, l, h); for (const y of [0.04, 0.38, 0.72]) { g.fillStyle = "#c79358"; g.fillRect(0, y * h, l, h * 0.24); g.fillStyle = "rgba(255,236,200,0.3)"; g.fillRect(0, y * h, l, 3); } for (const x of [0, 128]) { g.fillStyle = "#6f4825"; g.fillRect(x, 0, 14, h); } };
+export const BORDS = [[0, 3, { dessin: pierre, h: 1.05, e: 0.9, dessus: "#efe2c8" }], [5, 9, { dessin: ganivelle, h: 1.15, e: 0.35, dessus: "#d9b67e", long: 5 }], [10, 12, { dessin: pierre, h: 1.1, e: 0.9, dessus: "#d9cdb2" }],
+  [13, 16, { dessin: lisse, h: 1.05, e: 0.4, dessus: "#d6a468", long: 7 }], [17, 20, { dessin: haie, h: 1.35, e: 1.3, dessus: "#6fae4c", long: 6 }], [21, 23, { dessin: pierre, h: 1.05, e: 0.9, dessus: "#efe2c8" }]];
 const PERIODE = 40; // secondes entre deux marées basses
 const doux = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -74,7 +88,7 @@ export function creerVillers(K) {
   const sol = (x, z) => { const y = surDeck(x, z); return y == null ? brut(x, z) : y; };
   const aLeau = (x, z) => dansEtang(x, z) < 1.3 || x - lireCote(z)[1] > 36;
   const BAIE = [segs[8][0] - 12, segs[8][1] + 12], dansBaie = (i) => i >= BAIE[0] && i <= BAIE[1];
-  const plage = (s, d) => { if (d < 0) return 0; const i = J(Math.floor(s / SPACING)); if (!dansBaie(i) || d < HB0[i] - 4.8) return 0; return niveau > py[i] + ry[i] * d - 0.12 ? 2 : 1; };
+  const plage = (s, d) => { if (d < 0) return 0; const i = J(Math.floor(s / SPACING)); if (!dansBaie(i) || d < K.HW[i] + 0.4) return 0; return niveau > py[i] + ry[i] * d - 0.12 ? 2 : 1; };
   const seche = (t) => mareeA(t) < YB - 2.75, ouverte = (dans = 0) => seche(heure + dans) && seche(heure + dans + 5); // 5 s : le temps de traverser
 
   function decorer(D) {

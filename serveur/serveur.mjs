@@ -10,8 +10,8 @@
 //   serveur → navigateur : le contenu tel quel, ou un message de service qui commence par "@" :
 //     "@bonjour {ip, adresses}"  "@vie"  "@arrivee <id>" (l'écran vient d'arriver)  "@adresses [...]" (le réseau a changé)
 import { createServer } from "node:http"; import { createReadStream } from "node:fs"; import { realpath, stat } from "node:fs/promises";
-import { extname, join, relative, resolve, sep, isAbsolute } from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url"; import { spawn } from "node:child_process";
-import { accepter, trameTexte } from "./websocket.mjs"; import { adressesReseau } from "./adresses.mjs"; import { lireEnv } from "./env.mjs";
+import { extname, join, relative, resolve, sep, isAbsolute } from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url";
+import { accepter, trameTexte } from "./websocket.mjs"; import { adressesReseau } from "./adresses.mjs"; import { lireEnv } from "./env.mjs"; import { ouvrirNavigateur } from "./navigateur.mjs";
 export const VERSION = 1;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".wasm": "application/wasm", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".mp4": "video/mp4", ".webm": "video/webm", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".md": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
 const LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -146,11 +146,6 @@ export async function creerServeur(opt = {}) {
   http.on("error", (e) => journal("Erreur réseau : " + e.message));
   return { port, env: () => lireEnv(join(racine, ".env")), url: `http://127.0.0.1:${port}/`, adresses: urls, reseau: () => reseau, salle: () => salle, ecran: ecranPresent, salles,
     fermer: () => new Promise((r) => { clearInterval(coeur); for (const s of salles.values()) for (const c of s) { c.fermer(1001, "arrêt du serveur"); c.socket.end(); } http.close(() => r()); setTimeout(() => { for (const s of salles.values()) for (const c of s) c.couper(); http.closeAllConnections(); }, 200); }) };
-}
-
-function ouvrirNavigateur(url) {
-  const [cmd, args] = process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]];
-  spawn(cmd, args, { stdio: "ignore", detached: true, windowsHide: true }).on("error", () => console.log("Ouvre cette adresse dans le navigateur : " + url)).unref();
 }
 
 // sous Windows, « c:\\ » et « C:\\ » désignent le même disque : on compare sans tenir compte de la casse

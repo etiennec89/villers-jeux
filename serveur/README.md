@@ -79,7 +79,14 @@ Ne pas mélanger : si la télé est ouverte par le plan D, les téléphones doiv
 
 **La manette affiche « relais »** : tout va bien, les messages passent par l'ordinateur au lieu d'aller droit à la page de la télé. En local, la différence ne se sent pas.
 
-**Ça saccade** : rapprocher l'ordinateur de la box, brancher l'ordinateur par câble si possible, fermer les téléchargements et les vidéos.
+**Le kart rame** : beaucoup de portables ont deux cartes graphiques, et Chrome choisit souvent la petite. **Lancer Villers Jeux** ouvre donc la télé dans une fenêtre Chrome à part, sur la carte puissante. Pour vérifier, ouvrir `chrome://gpu` dans cette fenêtre et chercher la ligne `GL_RENDERER` : elle doit nommer la carte puissante (NVIDIA ou AMD), pas « Intel ».
+
+- Pour jouer dans le Chrome habituel, le réglage est dans **Windows**, pas dans Chrome : Paramètres > Système > Affichage > Graphiques, ajouter Chrome, Options, « Hautes performances », puis fermer et rouvrir Chrome.
+- L'option de Chrome « Utiliser l'accélération graphique si disponible » doit rester activée, mais elle ne choisit pas la carte.
+- Brancher le PC sur le secteur : sur batterie, Windows bride la carte.
+- Pour garder son navigateur habituel avec le lanceur : `set VILLERS_NAVIGATEUR=normal` avant `node serveur/serveur.mjs --ouvrir`.
+
+**Les téléphones répondent mal** : rapprocher l'ordinateur de la box, brancher l'ordinateur par câble si possible, fermer les téléchargements et les vidéos.
 
 ---
 
@@ -93,6 +100,7 @@ node boum/outils/e2e-local.mjs <dossier des captures>     # vrais Chrome, serveu
 
 | Fichier | Rôle |
 |---|---|
+| `navigateur.mjs` | ouvre la télé, sur la carte graphique puissante sous Windows |
 | `serveur.mjs` | fichiers du site, `/api/villers`, `/api/env`, salles WebSocket sur `/ws` (protocole décrit en tête du fichier) |
 | `websocket.mjs` | WebSocket (RFC 6455) sans dépendance |
 | `adresses.mjs` | adresses du réseau, sans les cartes virtuelles ni les VPN |
