@@ -25,6 +25,7 @@ export const TUNNELS = {
   cristal: { name: "TUNNEL QUANTIQUE", wall: "#4a2aa0", dark: "#2a1470", lamp: "#ff2bd6", deco: "cristaux", sign: ["#14062a", "#00f5ff"] },
   cave: { name: "CAVES À CIDRE", wall: "#7a6a58", dark: "#4a3e32", lamp: "#ffc06a", deco: "tonneaux", sign: ["#5a1a1a", "#ffd9a3"] },
   souterrain: { name: "SOUTERRAIN DU MONT", wall: "#9a8f80", dark: "#6a6052", lamp: "#ffd88a", deco: "tonneaux", sign: ["#1d3557", "#f1faee"] },
+  fantome: { name: "LE TRAIN FANTÔME", wall: "#6a4fb8", dark: "#3b2478", lamp: "#b6ff8a", deco: "", sign: ["#2a1258", "#b6ff8a"] },
 };
 export const SALLES = {
   casino: { name: "CASINO DE VILLERS", out: "#f4ead8", trim: "#b8323a", roof: "#5a6e8c", floorLamp: "#ffe7a3", inside: "#7a1d2a", props: "casino" },

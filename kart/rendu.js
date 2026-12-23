@@ -216,6 +216,7 @@ export function texRoute(def) { // une longueur de texture = 28 m de piste
     // bandes de rive : couleur du circuit, filet blanc, et marques d'échelle tous les 3,5 m
     for (const sd of [0, 1]) { const X = (x, l) => (sd ? w - x - l : x); g.fillStyle = S.rive; g.fillRect(X(0, 34), 0, 34, h); g.fillStyle = "rgba(255,255,255,0.9)"; g.fillRect(X(34, 7), 0, 7, h); g.fillStyle = "rgba(255,255,255,0.34)"; for (let y = 0; y < 8; y++) { g.beginPath(); g.moveTo(X(0, 0), y * 128); g.lineTo(X(34, 0), y * 128 + 26); g.lineTo(X(34, 0), y * 128 + 66); g.lineTo(X(0, 0), y * 128 + 40); g.fill(); } }
     g.fillStyle = S.axe; g.globalAlpha = 0.85; for (const v of [0.02, 0.27, 0.52, 0.77]) { g.beginPath(); g.roundRect(w / 2 - 6, v * h, 12, h * 0.12, 6); g.fill(); } g.globalAlpha = 1;
+    if (S.dessin) S.dessin(g, w, h); // détails propres à un circuit (reflets, traces de skis…)
   });
 }
 

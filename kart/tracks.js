@@ -78,7 +78,7 @@ FICHES.forEach((t) => Object.assign(t, UPGRADES[t.id] || {}));
    kart/?tous=1 ; pour en remettre un au menu, il suffit d'ajouter son nom à la liste. */
 const AU_MENU = ["villers", "honfleur", "bocage", "neiges", "merveille", "nocturne"];
 const RANGES = [...FICHES, ...NOUVEAUX], choix = AU_MENU.map((id) => RANGES.find((t) => t.id === id)).filter(Boolean);
-export const TRACKS = /[?&]tous=1/.test(globalThis.location ? location.search : "") ? [...choix, ...RANGES.filter((t) => !choix.includes(t))] : choix;
+export const TRACKS = /[?&]tous=1/.test(globalThis.location ? location.search : "") ? [...choix, ...RANGES.filter((t) => !choix.includes(t)).map((t) => (choix.some((q) => q.name === t.name) ? Object.assign({}, t, { name: t.name + " (d'avant)" }) : t))] : choix;
 
 const TARGET_LEN = 1800, SPACING = 2, SL = 0.55;
 function profH(prof, u) {
@@ -248,7 +248,7 @@ export function buildTrack(def, scene) {
   for (let i = 0; i < n; i++) { const j = closed ? (i + 1) % n : Math.min(n - 1, i + 1); const c = new V3().crossVectors(Tg[i], Tg[j]); kyRaw[i] = Math.atan2(c.dot(Up[i]), Tg[i].dot(Tg[j])) / SPACING; }
   // roulis : virages relevés + tire-bouchons
   const roll = smoothArr(kyRaw.map((k) => Math.max(-0.5, Math.min(0.5, -k * 14 * (def.bank || 0)))).map((r, i) => (def.penche ? def.penche(r, i, SEGS) : r)), 14, closed);
-  corkFr.forEach((uu) => { const c = Math.floor(n * uu), half = 55; for (let o = -half; o <= half; o++) { const i = closed ? (c + o + n) % n : Math.max(0, Math.min(n - 1, c + o)); const t = (o + half) / (2 * half); roll[i] += Math.PI * 2 * t * t * (3 - 2 * t); } });
+  corkFr.forEach((uu) => { const c = Math.floor(n * uu), half = def.demiVrille || 55; for (let o = -half; o <= half; o++) { const i = closed ? (c + o + n) % n : Math.max(0, Math.min(n - 1, c + o)); const t = (o + half) / (2 * half); roll[i] += Math.PI * 2 * t * t * (3 - 2 * t); } });
   // après un tire-bouchon, le roulis vaut +2π : identique à 0
   const px = new Float32Array(n), py = new Float32Array(n), pz = new Float32Array(n), tx = new Float32Array(n), ty = new Float32Array(n), tz = new Float32Array(n);
   const ux = new Float32Array(n), uy = new Float32Array(n), uz = new Float32Array(n), rx = new Float32Array(n), ry = new Float32Array(n), rz = new Float32Array(n);
@@ -384,7 +384,7 @@ export function buildTrack(def, scene) {
     group.add(new THREE.Mesh(strip((j) => at(j, HBP[j] + 0.4, -EP), (j) => at(j, HBP[j] + 0.4, 0), null), underMat));
     group.add(new THREE.Mesh(strip((j) => at(j, -HBN[j] - 0.4, 0), (j) => at(j, -HBN[j] - 0.4, -EP), null), underMat));
     // raccourci : bas-côté de sable à l'intérieur du virage (lent… sauf avec un turbo)
-    if (ZONES.some((z) => z[0] === "raccourci")) { const sand = new THREE.MeshLambertMaterial({ map: noiseTex("#e8cf8f", "#d9b96f", [2, 20], 600), side: THREE.DoubleSide }), save = GAP.slice();
+    if (ZONES.some((z) => z[0] === "raccourci")) { const sand = new THREE.MeshLambertMaterial({ map: noiseTex(...(def.sableCoul || ["#e8cf8f", "#d9b96f"]), [2, 20], 600), side: THREE.DoubleSide }), save = GAP.slice();
       for (let j = 0; j < n; j++) GAP[j] = Math.max(HBP[j], HBN[j]) > HB0[j] + 1 ? 0 : 1;
       group.add(new THREE.Mesh(strip((j) => at(j, HBP[j] > HB0[j] + 1 ? HE[j] + 0.3 : 0, 0.05), (j) => at(j, HBP[j] > HB0[j] + 1 ? HBP[j] : 0, 0.05), null, 8), sand));
       group.add(new THREE.Mesh(strip((j) => at(j, HBN[j] > HB0[j] + 1 ? -HBN[j] : 0, 0.05), (j) => at(j, HBN[j] > HB0[j] + 1 ? -HE[j] - 0.3 : 0, 0.05), null, 8), sand));
@@ -416,7 +416,7 @@ export function buildTrack(def, scene) {
       WATERS.push({ kind: "basin", a, b, x: cx + -az * off, z: cz + ax * off, ax, az, hl: L / 2 + 30, hw: dev / 2 + hb + 22, ship: { L: L + 34, W: dev + 2 * hb + 8, deck: Math.min(ymin - 2.4, ybord - 1.9) }, bed, wy: bed + 3 }); }
   });
   marks.zones.forEach(([f, a, b]) => {
-    if (f !== "vide" && f !== "plongee") return;
+    if (f !== "vide" && f !== "plongee" || f === "vide" && def.videLibre) return; // videLibre : pas de bassin sous le vol, le circuit fait lui-même ce qu'il survole
     const ax0 = px[b] - px[a], az0 = pz[b] - pz[a], L = Math.hypot(ax0, az0) || 1, ax = ax0 / L, az = az0 / L; let dlo = 0, dhi = 0, ymin = Infinity, hb = 0;
     for (let i = a; i <= b; i++) { const dv = (px[i] - px[a]) * -az + (pz[i] - pz[a]) * ax; dlo = Math.min(dlo, dv); dhi = Math.max(dhi, dv); ymin = Math.min(ymin, py[i]); hb = Math.max(hb, HB[i]); }
     const off = (dlo + dhi) / 2, cx = (px[a] + px[b]) / 2 + -az * off, cz = (pz[a] + pz[b]) / 2 + ax * off;
@@ -593,10 +593,10 @@ export function buildTrack(def, scene) {
   for (let k = boxes.length - 1; k >= 0; k--) if (gapAt(boxes[k].s)) boxes.splice(k, 1);
   for (let k = coins.length - 1; k >= 0; k--) if (gapAt(coins[k].s)) coins.splice(k, 1);
   /* ---------- obstacles mobiles et fixes (sur les parties à l'endroit) ---------- */
-  const obstacles = [], OBS = [].concat(def.obst), FIX = [].concat(def.fixed), obsMesh = OBS.map(makeObstacle);
+  const obstacles = [], OBS = [].concat(def.obst || []), FIX = [].concat(def.fixed), obsMesh = OBS.map(makeObstacle);
   const place = (s, d, mesh, extra) => { const f = frame(s); mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.T, f.U, f.R)); mesh.position.copy(posAt(s, d, 0)); mesh.userData.road = true; group.add(mesh); obstacles.push(Object.assign({ s, d, d0: d, m: mesh }, extra)); };
   const raceS = (fr) => closed ? fr * LL : START + fr * RL;
-  [0.22, 0.52, 0.8].forEach((fr, k) => { const s = findSpot(raceS(fr) + 6, 6); if (ramps.some((r) => Math.abs(dS(r.s, s)) < 20)) return; const o = OBS[k % OBS.length]; place(s, 0, obsMesh[k % OBS.length].clone(), { kind: o, moving: true, phase: R() * 6.28, r: o === "voiture" || o === "cheval" ? 2.4 : o === "bonhomme" ? 1.6 : 1.9 }); });
+  if (def.obst) [0.22, 0.52, 0.8].forEach((fr, k) => { const s = findSpot(raceS(fr) + 6, 6); if (ramps.some((r) => Math.abs(dS(r.s, s)) < 20)) return; const o = OBS[k % OBS.length]; place(s, 0, obsMesh[k % OBS.length].clone(), { kind: o, moving: true, phase: R() * 6.28, r: o === "voiture" || o === "cheval" ? 2.4 : o === "bonhomme" ? 1.6 : 1.9 }); });
   if (def.fixed) { const fm = FIX.map(makeObstacle);
     [0.13, 0.37, 0.62, 0.88].forEach((fr, k) => { const s = findSpot(raceS(fr) + 3, 3); if (ramps.some((r) => Math.abs(dS(r.s, s)) < 18)) return;
       const d = (k % 2 ? 1 : -1) * (0.3 + ((k * 37) % 5) * 0.1) * halfAt(s); const o = FIX[k % FIX.length]; place(s, d, fm[k % FIX.length].clone(), { kind: o, moving: false, fixed: true, r: o === "cone" ? 0.9 : o === "caisse" || o === "tonneau" ? 1.4 : 1.7 }); }); }
