@@ -48,7 +48,7 @@ export function creerCiel(scene, { ombre = 2048 } = {}) {
     if (e > 0.02 && nuit < 0.95) dir.copy(uC.uAstre.value); else dir.copy(uC.uLune.value); dir.y = Math.max(dir.y, 0.2); dir.normalize();
     COMMUN.uSoleil.value.copy(dir); COMMUN.uSoleilC.value.copy(soleil.color).multiplyScalar(Math.min(1, soleil.intensity / 2.2)); uC.uAstreC.value.copy(soleil.color);
     COMMUN.uNuit.value = Math.min(1, Math.max(nuit, meteo === "brume" ? 0.25 : 0)); uC.uNuages.value = meteo === "beau" ? 0.42 - 0.08 * nuit : meteo === "nuages" ? 0.62 : 0.52;
-    scene.fog.color.copy(COMMUN.uHorizon.value); scene.fog.density = COMMUN.uBrume.value = meteo === "brume" ? 0.0095 : 0.0014;
+    scene.fog.color.copy(COMMUN.uHorizon.value); scene.fog.density = COMMUN.uBrume.value = meteo === "brume" ? 0.0095 : 0.00092;
   }
   appliquer();
   return { dome, soleil, hemi, dir, get heure() { return heure; }, get nuit() { return COMMUN.uNuit.value; },

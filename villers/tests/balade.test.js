@@ -34,7 +34,7 @@ test("40 énigmes : uniques, deux indices, cachette où l'on peut marcher", () =
 });
 test("12 parcours : autant d'étapes que de lettres, longueur du genre, pas de mot tout fait", () => {
   assert.equal(CH.PARCOURS.length, 12); for (const g of ["court", "moyen", "long"]) assert.equal(CH.PARCOURS.filter((p) => p.genre === g).length, 4);
-  for (const p of CH.PARCOURS) { assert.equal(p.etapes.length, p.mot.length, p.titre); assert.equal(new Set(p.etapes.map((e) => e.id)).size, p.etapes.length); const l = CH.demarrer(p, 0).lettres; assert.notEqual(l.join(""), p.mot); assert.deepEqual([...l].sort(), [...p.mot].sort()); assert.ok(p.longueur < 1500); assert.deepEqual(CH.valider(p).erreurs, [], p.titre); assert.ok(placeProche(p.coffre.x, p.coffre.z, 3)); }
+  for (const p of CH.PARCOURS) { assert.equal(p.etapes.length, p.mot.length, p.titre); assert.equal(new Set(p.etapes.map((e) => e.id)).size, p.etapes.length); const l = CH.demarrer(p, 0).lettres; assert.notEqual(l.join(""), p.mot); assert.deepEqual([...l].sort(), [...p.mot].sort()); assert.ok(p.longueur < 2800); assert.deepEqual(CH.valider(p).erreurs, [], p.titre); assert.ok(placeProche(p.coffre.x, p.coffre.z, 3)); }
 });
 test("une chasse du départ au coffre, avec indices et mauvais mot", () => {
   const p = CH.PARCOURS[0], c = CH.demarrer(p, 100, 2); assert.equal(CH.etape(c), p.etapes[2]); assert.equal(CH.demanderIndice(c, 110), false, "trop tôt"); assert.equal(CH.demanderIndice(c, 121), true); assert.equal(CH.aides(c).textes.length, 1);

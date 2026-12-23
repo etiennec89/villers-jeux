@@ -17,8 +17,8 @@ const FICHES = [
   ["Le secret du marchand de glaces", "SABLE", "moyen"], ["La mouette a tout vu", "PHARE", "moyen"], ["Du vent dans les rayures", "GALET", "moyen"], ["Sel et crêpes", "DIGUE", "moyen"],
   ["D'un bout du monde à l'autre", "VOILES", "long"], ["Le carnet du naufragé", "MARINE", "long"], ["Le grand tour des mouettes", "CABINE", "long"], ["À cheval sur la ligne zéro", "BALADE", "long"]
 ];
-const GENRES = { court: { zones: ["place", "centre"], de: 110, a: 330 }, moyen: { zones: ["place", "centre", "digue", "plage"], de: 380, a: 720 }, long: { zones: ["place", "centre", "digue", "plage", "falaises", "marais"], de: 800, a: 1500 } };
-const COFFRES = { court: ["marche", "atelier", "garage"], moyen: ["manege", "chateaux", "kiosque"], long: ["durenne", "meridien", "casino"] };
+const GENRES = { court: { zones: ["place", "centre"], de: 150, a: 480 }, moyen: { zones: ["place", "centre", "digue", "plage"], de: 700, a: 1300 }, long: { zones: ["place", "centre", "digue", "plage", "falaises", "est"], de: 1500, a: 2700 } };
+const COFFRES = { court: ["marche", "atelier", "garage"], moyen: ["office", "chateaux", "ponton"], long: ["durenne", "meridien", "casino"] };
 function tirer() {
   const usage = {}, depart = lieuDe("eglise");
   return FICHES.map(([titre, mot, genre], n) => {
@@ -26,7 +26,7 @@ function tirer() {
     for (let k = 0; k < 400; k++) {
       const reste = choix.map((e) => ({ e, v: al() + (usage[e.id] || 0) * 0.45 })).sort((a, b) => a.v - b.v).map((x) => x.e), l = [];
       for (const e of reste) if (l.length < mot.length && l.every((q) => Math.hypot(q.x - e.x, q.z - e.z) > 17)) l.push(e);
-      if (l.length < mot.length || genre === "long" && !l.some((e) => /falaises|marais/.test(e.zone))) continue;
+      if (l.length < mot.length || genre === "long" && !l.some((e) => /falaises|est/.test(e.zone))) continue;
       const ordre = []; let p = depart; while (l.length) { l.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); p = l.splice(l.length > 1 && al() < 0.3 ? 1 : 0, 1)[0]; ordre.push(p); }
       const c = COFFRES[genre].map(lieuDe).filter((q) => ordre.every((e) => Math.hypot(e.x - q.x, e.z - q.z) > 8)); if (!c.length) continue; const coffre = c[Math.floor(al() * c.length)];
       const longueur = long([depart, ...ordre, coffre]), faux = Math.max(0, g.de - longueur, longueur - g.a); if (!mieux || faux < mieux.faux) mieux = { faux, ordre, coffre, longueur }; if (!faux) break;

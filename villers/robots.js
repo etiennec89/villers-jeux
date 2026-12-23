@@ -9,7 +9,7 @@ export function creerRobot(alea = Math.random) {
     if (pause > 0) { pause -= dt; return { dx: 0, dz: 0, geste: pause <= 0 && alea() < 0.25 ? (alea() < 0.5 ? "salut" : "danse") : null }; }
     if (!route) {
       if (!peutChercher) return { dx: 0, dz: 0 };
-      const pres = amis.length ? amis[Math.floor(alea() * amis.length)] : m, choix = LIEUX.filter((l) => Math.hypot(l.x - pres.x, l.z - pres.z) < 75 && Math.hypot(l.x - m.x, l.z - m.z) < 150), l = choix.length ? choix[Math.floor(alea() * choix.length)] : pres;
+      const pres = amis.length ? amis[Math.floor(alea() * amis.length)] : m, choix = LIEUX.filter((l) => Math.hypot(l.x - pres.x, l.z - pres.z) < 130 && Math.hypot(l.x - m.x, l.z - m.z) < 220), l = choix.length ? choix[Math.floor(alea() * choix.length)] : pres;
       const but = { x: l.x + (alea() - 0.5) * 7, z: l.z + (alea() - 0.5) * 7 }; route = Math.hypot(but.x - m.x, but.z - m.z) < 260 ? chemin(m, but) : null; k = 0; coince = 0; if (!route) pause = 2; return { dx: 0, dz: 0, calcul: true };
     }
     while (k < route.length && Math.hypot(route[k].x - m.x, route[k].z - m.z) < 1.1) k++;

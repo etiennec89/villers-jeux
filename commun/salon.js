@@ -86,7 +86,8 @@
     return { code: c, annoncer: annonce, get urlManette() { return urlManette(); } };
   }
 
-  function aller(jeu, depuis) { if (!(jeu in ECRANS)) return false; noterRetour(depuis); location.href = racine + ECRANS[jeu]; return true; }
+  /** circuit : pour le kart seulement, la course proposée d'office (le grand tour de Villers). */
+  function aller(jeu, depuis, circuit) { if (!(jeu in ECRANS)) return false; noterRetour(depuis); location.href = racine + ECRANS[jeu] + (circuit ? "?circuit=" + encodeURIComponent(circuit) : ""); return true; }
 
   // ---- téléphone : suit la télé ----
   function manette(jeu, c) {

@@ -35,13 +35,21 @@ export function alleger(g, part, couverture = 0.8, sansDessous = false) {
   const r = new THREE.BufferGeometry(); for (const k in g.attributes) r.setAttribute(k, g.attributes[k]); r.setIndex(idx); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; return r;
 }
 
+/** Arbre vu de loin : une boule de feuillage et un tronc, aux couleurs moyennes du modèle. */
+export function resumer(g, detail = 0) {
+  const P = g.attributes.position, K = g.attributes.color, b = g.boundingBox, h = b.max.y, moy = (f) => { let s = [0, 0, 0], n = 0; for (let i = 0; i < P.count; i++) if (f(P.getY(i))) { s[0] += K.getX(i); s[1] += K.getY(i); s[2] += K.getZ(i); n++; } return s.map((v) => v / (n || 1) * 255); }, vert = moy((y) => y > h * 0.45), brun = moy((y) => y < h * 0.2);
+  const bas = h * 0.3, t = (h - bas) / 2, r = Math.min(b.max.x - b.min.x, b.max.z - b.min.z) / 2, s = new THREE.IcosahedronGeometry(1, detail), q = new THREE.CylinderGeometry(0.1, 0.16, bas + 0.4, 4, 1, true).translate(0, bas / 2, 0), pos = [], nor = [], col = [], idx = [];
+  for (const [x, c, m] of [[s, vert, true], [q.toNonIndexed(), brun, false]]) { const X = x.attributes.position; for (let i = 0; i < X.count; i++) { const a = X.getX(i), e = X.getY(i), d = X.getZ(i), l = Math.hypot(a, e, d); idx.push(pos.length / 3); if (m) { pos.push(a * r * 0.95, bas + t + e * t, d * r * 0.95); nor.push(a / l * 127, (e / l * 0.8 + 0.25) * 101, d / l * 127, 0); const k = 0.82 + 0.3 * (e + 1) / 2; col.push(...c.map((v) => Math.min(255, v * k)), 255); } else { pos.push(a, e, d); nor.push(a / 0.17 * 100, 20, d / 0.17 * 100, 0); col.push(...c, 255); } } }
+  const o = new THREE.BufferGeometry(); o.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(nor), 4, true)); o.setAttribute("color", new THREE.BufferAttribute(new Uint8Array(col), 4, true)); o.setAttribute("lum", new THREE.BufferAttribute(new Uint8Array(pos.length / 3), 1, true)); o.setIndex(idx); o.boundingSphere = g.boundingSphere; o.boundingBox = b; return o;
+}
+
 const F = new THREE.Frustum(), PV = new THREE.Matrix4(), DIR = new THREE.Vector3(), Q = new THREE.Quaternion(), QY = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), E = new THREE.Vector3(), O = new THREE.Vector3();
 export class Foule {
   constructor(scene) { this.scene = scene; this.types = []; this.vues = []; this.reglages = { detail: 62, loin: 1 }; }
   /** liste = [{ x, y, z, ry, e, incline }] ; incline = direction du sol [x, y, z] pour ce qui épouse la pente ; portee = distance d'affichage ; parts = proportions de triangles gardées de plus en plus loin ([] = toujours complet) ; couverture = part de la surface toujours gardée. */
-  async ajouter(id, liste, { portee = 1e9, parts = [], ombre = true, detail = 1, couverture = 0.8 } = {}) {
+  async ajouter(id, liste, { portee = 1e9, parts = [], ombre = true, detail = 1, couverture = 0.8, loin = [] } = {}) {
     if (!liste.length) return; const g = await geometrie(id); if (!g) return; const r0 = g.boundingSphere.radius, c0 = g.boundingSphere.center;
-    const t = { id, ombre, portee, detail, n: liste.length, mat: new Float32Array(liste.length * 16), cen: new Float32Array(liste.length * 4), niveaux: parts.reduce((l, p, i) => { const a = alleger(g, p, couverture, i > 0), av = l.at(-1); l.push(a.index.count < av.index.count ? a : av); return l; }, [g]) }, m = new THREE.Matrix4();
+    const t = { id, ombre, portee, detail, n: liste.length, mat: new Float32Array(liste.length * 16), cen: new Float32Array(liste.length * 4), niveaux: parts.reduce((l, p, i) => { const a = alleger(g, p, couverture, i > 0), av = l.at(-1); l.push(a.index.count < av.index.count ? a : av); return l; }, [g]).concat(loin.map((d) => resumer(g, d))) }, m = new THREE.Matrix4();
     liste.forEach((o, i) => { const e = o.e || 1; m.compose(O.set(o.x, o.y, o.z), o.incline ? Q.setFromUnitVectors(Y, O.fromArray(o.incline)).multiply(QY.setFromAxisAngle(Y, o.ry || 0)) : Q.setFromAxisAngle(Y, o.ry || 0), E.set(e, e, e)); m.setPosition(o.x, o.y, o.z); m.toArray(t.mat, i * 16); O.copy(c0).applyMatrix4(m).toArray(t.cen, i * 4); t.cen[i * 4 + 3] = r0 * e; });
     this.types.push(t); for (const v of this.vues) v.pose = null; return t;
   }
@@ -54,10 +62,10 @@ export class Foule {
     if (v.pose && v.pos.distanceToSquared(O.set(x, y, z)) < 5 && v.dir.dot(DIR) > 0.9975 && v.fov === cam.fov && v.asp === cam.aspect) return false;
     v.pose = true; v.pos.set(x, y, z); v.dir.copy(DIR); v.fov = cam.fov; v.asp = cam.aspect; F.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const pl = F.planes, det = this.reglages.detail, loin = this.reglages.loin;
-    for (const t of this.types) { const C = t.cen, sp = t.portee * loin, nb = [0, 0, 0], ms = [null, null, null], der = t.niveaux.length - 1, d1 = det * t.detail, d2 = d1 * 2.6;
+    for (const t of this.types) { const C = t.cen, sp = t.portee * loin, nb = [0, 0, 0, 0], ms = [null, null, null, null], der = t.niveaux.length - 1, d1 = det * t.detail, d2 = d1 * 2.6, d3 = d1 * 6;
       for (let i = 0; i < t.n; i++) { const cx = C[i * 4], cy = C[i * 4 + 1], cz = C[i * 4 + 2], r = C[i * 4 + 3], d = Math.hypot(cx - x, cy - y, cz - z) - r; if (d > sp) continue;
         if (d > 42) { const m = r + 2.5 + d * 0.08; let ok = true; for (let k = 0; k < 4 && ok; k++) ok = pl[k].normal.x * cx + pl[k].normal.y * cy + pl[k].normal.z * cz + pl[k].constant > -m; if (!ok) continue; }
-        const k = Math.min(der, d > d2 ? 2 : d > d1 ? 1 : 0), im = (ms[k] ||= this.maille(v, t, k)); im.instanceMatrix.array.set(t.mat.subarray(i * 16, i * 16 + 16), nb[k]++ * 16); }
+        const k = Math.min(der, d > d3 ? 3 : d > d2 ? 2 : d > d1 ? 1 : 0), im = (ms[k] ||= this.maille(v, t, k)); im.instanceMatrix.array.set(t.mat.subarray(i * 16, i * 16 + 16), nb[k]++ * 16); }
       for (let k = 0; k <= der; k++) { const w = ms[k] || v.jeux.get(t.id + k); if (!w) continue; w.count = nb[k]; w.visible = nb[k] > 0; if (nb[k]) { w.instanceMatrix.clearUpdateRanges(); w.instanceMatrix.addUpdateRange(0, nb[k] * 16); w.instanceMatrix.needsUpdate = true; } } }
     return true;
   }

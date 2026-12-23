@@ -11,12 +11,19 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 ### Nouveau
 - **Bouton « maison » sur tous les téléphones** : on revient au menu des jeux sans aller à l'ordinateur. Une confirmation évite de couper une partie par mégarde. *(Etienne, 23/12)*
 - **Retour à la balade** : un jeu ouvert depuis la Balade à Villers y ramène, à l'endroit exact où l'on était, sur la télé comme sur le téléphone. *(Etienne, 23/12)*
+- **Balade : la vraie ville de Villers-sur-Mer**, à l'échelle 1. Les 2 300 vraies maisons (contour, hauteur, toit), les vraies rues avec leurs plaques, les jardins, haies et clôtures, le relief, les étangs du marais, la voie ferrée, la digue et ses descentes. Église, place, mairie, casino, office de tourisme, gare, Paléospace et falaises sont à leur vraie place. *(Etienne, 23/12)*
+- **Balade, nouveaux lieux** : Le Mermoz et sa véranda, le dinosaure de verdure dans les jardins de l'office de tourisme, le 9 rue de Strasbourg, le court de la rue des Tennis, le centre nautique. *(Etienne, 23/12)*
+- **Balade, le plan sur le téléphone** : « Le centre » ou « Toute la ville », avec le nom des rues ; on touche un lieu puis « Y aller ». *(Etienne, 23/12)*
+
+### Mieux
+- **Chasse au trésor** : les 40 énigmes et les ammonites sont réécrites pour la vraie ville. *(Etienne, 23/12)*
 
 ### Corrigé
 - **Reprise d'une partie** : si la télé rechargeait la page deux fois de suite, la partie interrompue était perdue. *(23/12)*
 
 ### Technique
 - Les tests de navigateur marchent aussi avec Edge, sans installer Chrome. *(23/12)*
+- Ville : données ouvertes de l'IGN (BD TOPO, cadastre, LiDAR HD, BD ORTHO) dans `villers/donnees.js`, refaites par `villers/outils/reel.mjs`. *(23/12)*
 
 ## 23/12/2026 : pétanque avec le bras, bouclier et BAM !, kart plus maniable
 

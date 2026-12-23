@@ -13,8 +13,8 @@ function lignes(c, txt, large) { const r = []; let l = ""; for (const m of txt.s
 export function creerFete(ville, mariage = () => globalThis.VILLERS_MARIAGE) {
   const scene = ville.scene, g = new THREE.Group(); g.name = "fête"; scene.add(g); const eglise = lieuDe("eglise"), M = () => mariage() || { actif: false }; let t = 0;
 
-  // ---- ardoise sur chevalet, au bord de la rosace
-  const ardoise = new THREE.Group(), { c, t: tx } = texture(768, 512), A = { x: -28.4, z: 7.6 }; ardoise.position.set(A.x, sol(A.x, A.z), A.z); ardoise.rotation.y = -1.9; g.add(ardoise); ajouterObstacle(A.x, A.z, 0.7);
+  // ---- ardoise sur chevalet, au coin du parvis
+  const ardoise = new THREE.Group(), { c, t: tx } = texture(768, 512), A = { x: -22.4, z: 11.2 }; ardoise.position.set(A.x, sol(A.x, A.z), A.z); ardoise.rotation.y = -1.9; g.add(ardoise); ajouterObstacle(A.x, A.z, 0.7);
   { const bois = new THREE.MeshLambertMaterial({ color: "#8a5a35" }), b = (l, h, p, x, y, z, r = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), bois); m.position.set(x, y, z); m.rotation.z = r; ardoise.add(m); return m; }; b(2.16, 1.46, 0.08, 0, 1.55, -0.03); b(0.1, 2.3, 0.1, -0.86, 1.12, -0.12, -0.07); b(0.1, 2.3, 0.1, 0.86, 1.12, -0.12, 0.07); const p = b(0.1, 2.3, 0.1, 0, 1.1, -0.6); p.rotation.x = 0.42;
     const f = new THREE.Mesh(new THREE.PlaneGeometry(1.98, 1.28), new THREE.MeshLambertMaterial({ map: tx, emissive: "#ffffff", emissiveMap: tx, emissiveIntensity: 0.16 })); f.position.set(0, 1.55, 0.02); ardoise.add(f); }
   function ecrire() {
@@ -26,11 +26,11 @@ export function creerFete(ville, mariage = () => globalThis.VILLERS_MARIAGE) {
   let prive = null, jour = false;
   async function decorer() {
     ecrire(); if (prive) { g.remove(prive); prive = null; } const m = M(); jour = !!(m.estLeJour && m.estLeJour()); if (!m.actif) return; const p = prive = new THREE.Group(); g.add(p);
-    // plaque de laiton sur le dossier des deux bancs de la rosace, lisible des deux côtés
+    // plaque de laiton sur le dossier de deux bancs de la place, lisible des deux côtés
     const { c: b, t: tb } = texture(256, 104), txt = m.prenoms.map((n) => Array.from(n)[0].toUpperCase()).join(" + "); b.fillStyle = "#e3b34c"; b.beginPath(); b.roundRect(0, 0, 256, 104, 16); b.fill(); b.strokeStyle = "#8a5f14"; b.lineWidth = 6; b.stroke(); b.font = "700 70px Georgia,serif"; b.textAlign = "center"; b.textBaseline = "middle"; b.fillStyle = "#4a3208"; b.fillText(txt, 128, 56); tb.needsUpdate = true;
-    const laiton = new THREE.MeshLambertMaterial({ map: tb, transparent: true, emissive: "#ffffff", emissiveMap: tb, emissiveIntensity: 0.15 }); for (const z of [-4.6, 4.6]) { const banc = new THREE.Group(), dos = new THREE.Group(); banc.position.set(-36.6, sol(-36.6, z), z); banc.rotation.y = Math.PI / 2; dos.position.set(0, 0.84, -0.315); dos.rotation.x = -0.286; for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.2), laiton); e.position.z = s > 0 ? 0.014 : -0.086; e.rotation.y = s > 0 ? 0 : Math.PI; dos.add(e); } banc.add(dos); p.add(banc); }
-    const V = jour ? { x: -33, z: -9.5, ry: 0.4 } : { x: -14.5, z: -15.8, ry: Math.PI / 2 }, v = await cloner("voiture_fleurie"); if (p !== prive) return; v.position.set(V.x, sol(V.x, V.z), V.z); v.rotation.y = V.ry; p.add(v); ajouterObstacle(V.x, V.z, 1.5);
-    if (jour) { const a = await cloner("arche_fleurie"); if (p !== prive) return; a.position.set(-28.6, sol(-28.6, 0), 0); a.rotation.y = -Math.PI / 2; p.add(a); for (const z of [-2.3, 2.3]) ajouterObstacle(-28.6, z, 0.4); for (const [x, z, r] of [[-37, -12, 0.4], [-37, 12, -0.4], [-29, -13, 0], [-29, 13, 0]]) { const f = await cloner("fanions"); if (p !== prive) return; f.position.set(x, sol(x, z), z); f.rotation.y = r; p.add(f); } }
+    const laiton = new THREE.MeshLambertMaterial({ map: tb, transparent: true, emissive: "#ffffff", emissiveMap: tb, emissiveIntensity: 0.15 }); for (const [x, z] of [[-9, 21], [3, 21]]) { const banc = new THREE.Group(), dos = new THREE.Group(); banc.position.set(x, sol(x, z), z); dos.position.set(0, 0.84, -0.315); dos.rotation.x = -0.286; for (const s of [1, -1]) { const e = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.2), laiton); e.position.z = s > 0 ? 0.014 : -0.086; e.rotation.y = s > 0 ? 0 : Math.PI; dos.add(e); } banc.add(dos); p.add(banc); }
+    const V = { x: -14.5, z: -15.8, ry: Math.PI / 2 }, v = await cloner("voiture_fleurie"); if (p !== prive) return; v.position.set(V.x, sol(V.x, V.z), V.z); v.rotation.y = V.ry; p.add(v); ajouterObstacle(V.x, V.z, 1.5);
+    if (jour) { const a = await cloner("arche_fleurie"); if (p !== prive) return; a.position.set(-25, sol(-25, 0), 0); a.rotation.y = -Math.PI / 2; p.add(a); for (const z of [-2.3, 2.3]) ajouterObstacle(-25, z, 0.4); for (const [x, z, r] of [[-24.5, -14, 1.2], [-22, 17, 1.9]]) { const f = await cloner("fanions"); if (p !== prive) return; f.position.set(x, sol(x, z), z); f.rotation.y = r; p.add(f); } }
   }
   const surMariage = () => { decorer().catch((e) => console.error(e)); }; document.addEventListener("villers-mariage", surMariage); surMariage();
 
@@ -56,7 +56,7 @@ export function creerFete(ville, mariage = () => globalThis.VILLERS_MARIAGE) {
     couple(liste) { const ids = M().ids || []; if (ids.length !== 2) return null; const r = ids.map((id) => liste.find((m) => m.char === id)); return r[0] && r[1] ? r : null; },
     /** regard = { x, z, l } : d'où et vers où l'on regarde (l = lacet de la caméra), pour que l'étoile filante passe dans l'image. */
     maj(dt, regard = { x: 0, z: 0, l: 0 }) {
-      t += dt; if (jour) petales(-27, 0, 1);
+      t += dt; if (jour) petales(-24, 0, 1);
       pet.visible = pluie > 0; if (pluie > 0) { pluie -= dt; const y0 = sol(centre.x, centre.z), f = Math.min(1, pluie / 1.5); D.forEach(([a, b, h, v, r], i) => { const y = 7 * (1 - ((t * v * 0.16 + h) % 1)), w = t * v * 1.4 + r; P.set(centre.x + (a - 0.5) * 11 + Math.sin(w) * 0.6, y0 + y + 0.05, centre.z + (b - 0.5) * 11 + Math.cos(w * 0.8) * 0.6); pet.setMatrixAt(i, MM.compose(P, Q.setFromEuler(E.set(w, w * 0.7, r)), S.setScalar(i / N < f ? 1 : 0))); }); S.setScalar(1); pet.instanceMatrix.needsUpdate = true; }
       if (vol >= 0) { vol += dt / 1.15; const k = Math.min(1, vol); const { x, z, l } = visee, s = Math.sin(l), c = Math.cos(l), u = dx + k * 230; etoile.position.set(x - s * 520 + c * u, 138 - k * 58, z - c * 520 - s * u); etoile.rotation.set(0, l, -0.26, "YXZ"); etoile.material.opacity = Math.sin(k * Math.PI); if (vol >= 1) { vol = -1; etoile.visible = false; } }
       else if (ville.nuit > 0.8) { prochaine -= dt; if (prochaine < 0) { prochaine = 22 + Math.random() * 26; vol = 0; dx = -230 + Math.random() * 230; visee = regard; etoile.visible = true; } }

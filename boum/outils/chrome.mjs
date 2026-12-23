@@ -12,6 +12,7 @@ export async function page(url, opt = {}) {
   await attendreMemoire();
   const proc = spawn(NAVIGATEUR,
     ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, ...(process.env.GPU ? ["--ignore-gpu-blocklist", "--enable-gpu"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
+      "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions", "--disable-component-extensions-with-background-pages", "--disable-default-apps", "--disable-features=msImplicitSignin,msEdgeSignInOnFirstRun,msEdgeWelcomePage", // Edge se connecterait au compte Windows et ouvrirait les pages de ses extensions par-dessus le jeu
       "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--window-size=1600,900", ...(opt.argsChrome || []), "about:blank"], { stdio: "ignore" });
   procs.push(proc); basse(proc); const port = await portChrome(prof);
   for (let i = 0; i < 60; i++) { try { await fetch(`http://127.0.0.1:${port}/json/version`); break; } catch { await wait(200); } }

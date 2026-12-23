@@ -11,11 +11,11 @@ import { creerMarcheurs } from "./marcheurs.js";
 import { creerRobot } from "./robots.js";
 import { creerTresors } from "./tresors.js";
 import { creerFete } from "./fete.js";
-import { creerCarte, epingle } from "./carte.js";
+import { creerCarte, epingle, CADRE } from "./carte.js";
 import { bruits } from "./sons.js";
 import { grouper, cadres, plusProche } from "./vues.js";
 import { creerVote, voter, etatVote, compter } from "./vote.js";
-import { JEUX, icone } from "./jeux.js";
+import { JEUX, icone, nomJeu } from "./jeux.js";
 import * as CH from "./chasse.js";
 import * as AM from "./ammonites.js";
 import { LIEUX, OBJETS, CREDIT, lieuDe, cote, rueProche, lisse, DIGUE } from "./plan.js";
@@ -25,7 +25,7 @@ import { suivre } from "./suivi.js";
 
 const Q = new URLSearchParams(location.search), nombre = (k) => (Q.has(k) && !isNaN(+Q.get(k)) ? +Q.get(k) : null), $ = (s) => document.querySelector(s), borne = (v, a, b) => Math.min(b, Math.max(a, v));
 const CHIEN = OBJETS.find((o) => o.id === "chien");
-const ANECDOTES = { mairie: "Ici, on dit oui sous le drapeau.", manege: "Les chevaux n'ont jamais gagné une course, mais ils ne perdent jamais non plus.", meridien: "Le méridien de Greenwich passe à Villers : un pied à l'est, un pied à l'ouest.", durenne: "La plus élégante villa de la digue. On s'essuie les pieds.", paleospace: "Le musée des dinosaures et du marais. Ne pas nourrir les os.", gare: "Le prochain train est toujours celui d'après.", falaises: "Les Vaches Noires : des blocs tombés de la falaise, couverts d'algues, et pleins de fossiles.", belvedere: "D'ici, on voit toute la ville. Et tout le monde te voit.", marche: "Poireaux, crevettes et potins frais du jour.", eglise: "L'église Saint-Martin. Le portail grince un peu." };
+const ANECDOTES = { mairie: "Ici, on dit oui sous le drapeau.", manege: "Les chevaux n'ont jamais gagné une course, mais ils ne perdent jamais non plus.", meridien: "Le méridien de Greenwich passe à Villers : un pied à l'est, un pied à l'ouest.", durenne: "La plus élégante villa de la digue. On s'essuie les pieds.", georges: "Villa Georges, 9 rue de Strasbourg. La plus belle grille de la rue.", paleospace: "Le musée des dinosaures et du marais. Ne pas nourrir les os.", gare: "Le prochain train est toujours celui d'après.", falaises: "Les Vaches Noires : des blocs tombés de la falaise, couverts d'algues, et pleins de fossiles.", belvedere: "D'ici, on voit toute la baie. Et tout le monde te voit.", marche: "Poireaux, crevettes et potins frais du jour.", eglise: "L'église Saint-Martin. Le portail grince un peu." };
 
 const salle = creerSalle({
   jeu: "villers", titre: "Balade à Villers", accroche: "Toute la ville est à vous. Flânez, cherchez le trésor, poussez les portes.", min: 1, max: 16, bots: true, enCours: true,
@@ -48,7 +48,7 @@ let collection = AM.lire(), fossiles = [];
 function chargerCollection() { fossiles = AM.cachettes(collection.tour); tresors.ammonites(fossiles, collection.vues); }
 
 /* ================= départ, retour ================= */
-const DEPART = { x: -34, z: 0 };
+const DEPART = { x: -26, z: 0 };
 async function commencer(joueurs, o, suite) {
   $("#charge").hidden = !!ville; await prete; if (!ville || salle.phase !== "jeu") return;
   G = { t: 0, o, vues: { groupes: [], dehors: [] }, cams: new Map(), vote: null, repos: {}, chasses: [], ici: new Map(), dernier: {}, plans: new Set(), fin: 0, depart: 0, info: new Map(), robots: new Map(), saufA: 0 };
@@ -73,6 +73,7 @@ function entree(j, e) { const m = G && M.de(j.cle); if (!m) return; m.ix = e.x; 
 function message(j, d) {
   const m = G && M.de(j.cle); if (!m) return;
   if (d.t === "geste") geste(m, d.g); else if (d.t === "action") agir(m); else if (d.t === "vote") repondre(m, !!d.oui); else if (d.t === "rejoindre") rejoindre(m);
+  else if (d.t === "aller") partirVers(m, lieuDe(d.id));
   else if (d.t === "indice") { const e = equipeDe(m); if (e && CH.demanderIndice(e.c, G.t)) { salle.son("surprise"); e.cles.forEach((c) => salle.vibrer(c, 40)); toutDire(); } }
   else if (d.t === "mot") { const e = equipeDe(m); if (e && e.c.phase === "mot") { if (CH.essayerMot(e.c, d.mot)) { salle.son("bien"); e.cles.forEach((c) => salle.vibrer(c, [40, 40, 90])); dire(e.nom + " : le mot est " + e.c.p.mot + ". En route vers le coffre !", 7); poserTresors(); } else { salle.son("rate"); salle.envoyer(j, { t: "faux" }); } toutDire(); } }
   else if (d.t === "plan") { d.ouvert ? G.plans.add(m.cle) : G.plans.delete(m.cle); if (d.ouvert) direPosition(m); }
@@ -80,6 +81,8 @@ function message(j, d) {
 }
 function geste(m, g) { if (g === "velo") { M.velo(m); G.dernier[m.cle] = null; } else if (g === "salut") M.saluer(m); else if (g === "danse") M.danser(m); else { M.sonner(m); m.velo ? bruits.sonnette(m.n % 6) : bruits.trompe(m.n % 6); } }
 addEventListener("keydown", (e) => { const m = G && M && M.de("clavier0"); if (!m || e.repeat) return; if (e.code === "KeyV") geste(m, "velo"); else if (e.code === "KeyC") geste(m, "salut"); else if (e.code === "KeyX") geste(m, "danse"); else if (e.code === "KeyN" && G.vote) repondre(m, false); });
+/** Depuis le plan du téléphone : la ville est à l'échelle 1, on peut sauter d'un quartier à l'autre. */
+function partirVers(m, l) { if (!l || G.depart) return; const p = placeProche(l.x + (Math.random() - 0.5) * 2, l.z + (Math.random() - 0.5) * 2, 6) || placeProche(l.x, l.z, 8); if (!p) return; Object.assign(m, p); m.vx = m.vz = 0; m.danse = 0; m.y = sol(m.x, m.z) + 2.4; M.bulle(m, icone(l), 2.4); salle.son("arrivee"); salle.vibrer(m.cle, 30); regrouper(); toutDire(); }
 function rejoindre(m) { const g = G.vues.groupes.find((x) => !x.cles.includes(m.cle)); if (!g) return; const a = M.de(g.cles[0]); if (!a) return; Object.assign(m, placeProche(a.x + 1, a.z + 0.6, 6) || { x: a.x, z: a.z }); m.vx = m.vz = 0; M.de(m.cle).y = sol(m.x, m.z) + 2.4; M.bulle(m, "✨"); regrouper(); }
 
 /* ---------- le bouton du moment ---------- */
@@ -87,7 +90,7 @@ const lieuIci = (m) => LIEUX.find((l) => Math.hypot(l.x - m.x, l.z - m.z) < l.r 
 function contexte(m) {
   const e = equipeDe(m), but = e && CH.cible(e.c); if (but && Math.hypot(but.x - m.x, but.z - m.z) < CH.RAYON) return { a: e.c.phase === "coffre" ? "coffre" : "cachette", txt: e.c.phase === "coffre" ? "Ouvrir le coffre" : "Prendre le médaillon", fort: true };
   if (G.vues.dehors.includes(m.cle)) return { a: "rejoindre", txt: "Rejoindre les autres", fort: true };
-  if (G.vote || G.depart) return null; const l = lieuIci(m); if (l && l.jeu === "chasse" && G.chasses.length) return null; if (l && l.jeu) return { a: "lieu", txt: (l.jeu === "chasse" ? "" : "Ouvrir ") + JEUX[l.jeu][0], ic: icone(l), l };
+  if (G.vote || G.depart) return null; const l = lieuIci(m); if (l && l.jeu === "chasse" && G.chasses.length) return null; if (l && l.jeu) return { a: "lieu", txt: (l.jeu === "chasse" ? "" : "Ouvrir ") + nomJeu(l), ic: icone(l), l };
   if (l) return { a: "regarder", txt: "Regarder", ic: icone(l), l }; if (Math.hypot(CHIEN.x - m.x, CHIEN.z - m.z) < 2.2) return { a: "chien", txt: "Caresser le chien", ic: "🐶" }; return null;
 }
 /** Les lettres se remettent en ordre sur un téléphone ; s'il n'y en a plus dans l'équipe, le mot se trouve tout seul. */
@@ -108,14 +111,14 @@ const disponible = (jeu) => { if (jeu === "chasse") return Promise.resolve(true)
 async function proposer(m, l) {
   if (G.vote || G.depart || G.t < (G.repos[l.id] || 0)) { if (G.t < (G.repos[l.id] || 0)) salle.envoyer(m.cle, { t: "avis", txt: "On vient de dire non. Réessaie dans un instant." }); return; }
   if (!(await disponible(l.jeu))) { dire(l.nom + " : c'est encore fermé, ça ouvre bientôt.", 5); return; } if (!G || G.vote || G.depart || !M.de(m.cle)) return;
-  G.vote = creerVote({ lieu: l.id, jeu: l.jeu, nom: JEUX[l.jeu][0], par: m.cle, t: G.t }); M.bulle(m, icone(l), 3); salle.son("arrivee"); humains().forEach((h) => { if (h !== m) salle.vibrer(h.cle, [60, 50, 60]); }); majVote(); toutDire();
+  G.vote = creerVote({ lieu: l.id, jeu: l.jeu, nom: nomJeu(l), par: m.cle, t: G.t }); M.bulle(m, icone(l), 3); salle.son("arrivee"); humains().forEach((h) => { if (h !== m) salle.vibrer(h.cle, [60, 50, 60]); }); majVote(); toutDire();
 }
 function repondre(m, oui) { if (!G.vote) return; voter(G.vote, m.cle, oui); M.bulle(m, oui ? "👍" : "👎", 2); salle.son("clic", oui ? 5 : 0); majVote(); toutDire(); }
 function majVote() {
   if (!G.vote) return; const presents = humains().map((m) => m.cle), r = etatVote(G.vote, presents, G.t); if (!r) return dessinerVote(presents); const v = G.vote; G.vote = null; zVote.hidden = true;
   if (r === "non") { G.repos[v.lieu] = G.t + 12; dire("Pas maintenant, on continue la balade.", 4); toutDire(); return; }
   if (v.jeu === "chasse") { lancerChasse(humains().length > 3 ? "equipes" : "ensemble", salle.options.tresor, false); toutDire(); return; }
-  G.depart = 1; salle.son("lancer"); sauver(); zVote.hidden = false; zVote.className = "b-vote part"; zVote.replaceChildren(el("span", { class: "ic" }, JEUX[v.jeu][2]), el("div", null, el("b", null, "En route !"), el("span", null, v.nom))); setTimeout(() => { sauver(); if (window.VILLERS_ESSAI) window.VILLERS_ESSAI(v.jeu); else window.VillersSalon.aller(v.jeu, "villers"); }, 1900);
+  G.depart = 1; salle.son("lancer"); sauver(); zVote.hidden = false; zVote.className = "b-vote part"; zVote.replaceChildren(el("span", { class: "ic" }, JEUX[v.jeu][2]), el("div", null, el("b", null, "En route !"), el("span", null, v.nom))); setTimeout(() => { sauver(); if (window.VILLERS_ESSAI) window.VILLERS_ESSAI(v.jeu, v.lieu); else window.VillersSalon.aller(v.jeu, "villers", (lieuDe(v.lieu) || {}).circuit); }, 1900);
 }
 function dessinerVote(presents) {
   const v = G.vote, { oui, non } = compter(v, presents), qui = M.de(v.par); zVote.hidden = false; zVote.className = "b-vote";
@@ -203,11 +206,12 @@ function toutDire() { if (G) M.liste.forEach(direA); }
 function direPosition(m) { salle.envoyer(m.cle, { t: "pos", x: +m.x.toFixed(0), z: +m.z.toFixed(0), ry: +m.ry.toFixed(1), amis: humains().filter((q) => q !== m).map((q) => [+q.x.toFixed(0), +q.z.toFixed(0), q.couleur]) }); }
 
 /* ================= habillage de l'écran ================= */
+const FENETRE = 430;   // mètres de large montrés dans le plan de l'écran, qui suit les joueurs
 let zVote, zDire, zChasse, zPlan, zAm, zCadres, zFleches, plan = null, diresT = 0;
 function construireHud() {
-  const L = Math.round(19 * Math.min(innerWidth / 100, innerHeight / 56.25)); plan = creerCarte({ l: L, lieux: false, x0: -270, x1: 410, z0: -330, z1: 155, densite: Math.min(2, devicePixelRatio || 1) });
+  const L = Math.round(19 * Math.min(innerWidth / 100, innerHeight / 56.25)); plan = creerCarte({ l: Math.round(L * (CADRE.x1 - CADRE.x0) / FENETRE), densite: Math.min(1.5, devicePixelRatio || 1) }); plan.L = L; plan.H = Math.round(L * 0.72); plan.d = plan.toile.width / plan.l;
   zVote = el("div", { class: "b-vote", hidden: true, role: "status" }); zDire = el("div", { class: "b-dire", hidden: true, role: "status" }); zChasse = el("div", { class: "b-chasse", hidden: true }); zCadres = el("div"); zFleches = el("div"); zAm = el("div", { class: "b-am" });
-  const c = el("canvas", { "aria-hidden": "true" }); c.width = plan.toile.width; c.height = plan.toile.height; c.style.width = plan.l + "px"; c.style.height = plan.h + "px"; zPlan = el("div", { class: "b-plan" }, c); const url = window.VillersSalon.urlPublique("villers/manette.html?r=" + salle.code), qr = el("div", { class: "b-qr" }, el("div", { class: "qr" }), el("b", null, salle.code)); qr.firstChild.innerHTML = window.VillersQR.svg(url, { marge: 2 });
+  const c = el("canvas", { "aria-hidden": "true" }); c.width = Math.round(plan.L * plan.d); c.height = Math.round(plan.H * plan.d); c.style.width = plan.L + "px"; c.style.height = plan.H + "px"; zPlan = el("div", { class: "b-plan" }, c); const url = window.VillersSalon.urlPublique("villers/manette.html?r=" + salle.code), qr = el("div", { class: "b-qr" }, el("div", { class: "qr" }), el("b", null, salle.code)); qr.firstChild.innerHTML = window.VillersQR.svg(url, { marge: 2 });
   $("#hud").replaceChildren(zCadres, zFleches, zPlan, zAm, qr, zChasse, zDire, zVote, el("div", { class: "b-credit" }, CREDIT));
 }
 addEventListener("resize", () => { if (G) { const v = zVote.hidden; construireHud(); G.sigVues = ""; G.sigCh = ""; regrouper(); if (!v) majVote(); } });
@@ -218,8 +222,8 @@ function majHud(h) {
   if (!zDire.hidden && performance.now() > diresT) zDire.hidden = true; const am = "🐚 " + collection.vues.length + " / " + AM.NOMBRE; if (zAm.textContent !== am) zAm.textContent = am;
   for (const g of G.vues.groupes) { const t = endroit(g); if (G.ici.get(g.id) !== t) { G.ici.set(g.id, t); const e = zCadres.querySelector(`[data-vue="${g.id}"] .b-lieu`); if (e) { e.hidden = !t; if (t) e.textContent = t; } } }
   // plan : joueurs, vues, cible connue
-  const c = zPlan.firstChild.getContext("2d"), k = Math.min(2, devicePixelRatio || 1); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(plan.toile, 0, 0); c.scale(k, k); for (const e of G.chasses) if (G.chasses.length === 1 && CH.aides(e.c).plan && CH.cible(e.c)) { const p = CH.cible(e.c), [x, y] = plan.px(p.x, p.z); epingle(c, x, y, plan.l * 0.03 + Math.sin(G.t * 5) * 1.5, "#cf2f3b", "✕"); }
-  for (const m of M.liste) { const [x, y] = plan.px(m.x, m.z); epingle(c, x, y, plan.l * (m.type === "bot" ? 0.011 : 0.021), m.couleur); }
+  const c = zPlan.firstChild.getContext("2d"), k = plan.d, gs = G.vues.groupes, mx = gs.reduce((s, g) => s + g.x, 0) / gs.length, mz = gs.reduce((s, g) => s + g.z, 0) / gs.length, un = gs.some((g) => Math.abs(g.x - mx) > FENETRE * 0.42 || Math.abs(g.z - mz) > FENETRE * 0.3) ? gs[0] : { x: mx, z: mz }, [ox, oy] = plan.px(un.x, un.z).map((v, i) => borne(v - (i ? plan.H : plan.L) / 2, 0, i ? plan.h - plan.H : plan.l - plan.L)); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(plan.toile, -ox * k, -oy * k); c.setTransform(k, 0, 0, k, -ox * k, -oy * k); const R = plan.L, dedans = ([x, y], b = 0) => [borne(x, ox + b, ox + plan.L - b), borne(y, oy + b, oy + plan.H - b)]; for (const e of G.chasses) if (G.chasses.length === 1 && CH.aides(e.c).plan && CH.cible(e.c)) { const p = CH.cible(e.c), [x, y] = dedans(plan.px(p.x, p.z), R * 0.04); epingle(c, x, y, R * 0.03 + Math.sin(G.t * 5) * 1.5, "#cf2f3b", "✕"); }
+  for (const m of M.liste) { const [x, y] = dedans(plan.px(m.x, m.z), R * 0.02); epingle(c, x, y, R * (m.type === "bot" ? 0.013 : 0.024), m.couleur); }
   // flèche vers un joueur hors de l'écran, au bord de la vue la plus proche
   const C = cadres(G.vues.groupes); zFleches.replaceChildren(...G.vues.dehors.map((cle) => { const m = M.de(cle), pr = m && plusProche(G.vues.groupes, m); if (!pr) return null; const f = C[pr.g.id], cam = G.cams.get(pr.g.id), dx = m.x - cam.x, dz = m.z - cam.z, s = Math.sin(cam.lacet), q = Math.cos(cam.lacet), a = Math.atan2(dx * s + dz * q, dx * q - dz * s), X = f.x + f.l * (0.5 + 0.43 * Math.cos(a)), Y = f.y + f.h * (0.5 + 0.38 * Math.sin(a)); return el("div", { class: "b-fleche", style: { left: X * 100 + "%", top: Y * 100 + "%", "--a": a + "rad", "--c": m.couleur } }, el("i"), portrait({ char: m.char, nom: m.nom, couleur: m.couleur }), el("b", null, Math.round(pr.d) + " m")); }).filter(Boolean));
   dessinerChasse();

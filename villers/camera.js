@@ -1,6 +1,6 @@
 // Caméras : suivre un marcheur (en évitant les murs), survoler la ville, ou se poser devant un lieu.
 import * as THREE from "../kart/vendor/three.module.min.js";
-import { MONDE, bord, sDe } from "./plan.js";
+import { MONDE } from "./plan.js";
 import { sol } from "./terrain.js";
 import { toit } from "./collisions.js";
 
@@ -17,9 +17,9 @@ export function creerSuivi(camera, { distance = 7.5, hauteur = 1.5 } = {}) {
   return c;
 }
 
-const b = (x, d, y) => { const p = bord(sDe(x), d); return [p.x, y, p.z]; };
 // boucle lente au-dessus des toits : [position, regard]
-const TOUR = [[[-74, 17, 44], [-4, 13, 0]], [[-90, 21, -34], [-10, 12, -30]], [b(-60, 30, 13), b(20, -20, 5)], [b(60, 38, 10), b(150, -30, 6)], [b(190, 34, 14), [168, 7, -196]], [b(262, 4, 18), [150, 5, -170]], [[214, 24, -120], [168, 6, -196]], [[128, 24, -60], [44, 8, -110]], [[86, 26, 30], [10, 12, -10]], [[8, 25, 84], [0, 13, 0]]];
+const TOUR = [[[-74, 34, 46], [-4, 24, 0]], [[-92, 44, -70], [6, 14, -60]], [[-70, 44, -210], [44, 8, -240]], [[40, 26, -372], [58, 6, -278]], [[170, 26, -470], [250, 6, -420]], [[330, 30, -560], [343, 8, -446]],
+  [[540, 34, -660], [470, 6, -556]], [[690, 44, -690], [727, 4, -592]], [[640, 60, -470], [420, 8, -440]], [[330, 56, -310], [150, 8, -284]], [[170, 50, -170], [58, 14, -120]], [[92, 40, -20], [16, 17, -10]], [[14, 40, 84], [0, 20, 0]]];
 const boucle = (k) => new THREE.CatmullRomCurve3(TOUR.map((t) => new THREE.Vector3(...t[k])), true, "centripetal");
 let P, R; const V = new THREE.Vector3();
 /** Survol pour les écrans d'accueil : t en secondes, un tour en « duree » secondes. */

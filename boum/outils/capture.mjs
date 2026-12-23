@@ -8,7 +8,7 @@ import { tmpdir } from "node:os"; import { join } from "node:path";
 const [url, secs = "6", out = "shot.png", expr = "", W = "1600", H = "900", mobile = ""] = process.argv.slice(2);
 const prof = mkdtempSync(join(tmpdir(), "vbcdp-"));
 await attendreMemoire();
-const ch = spawn(NAVIGATEUR, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, ...(process.env.GPU ? ["--ignore-gpu-blocklist", "--enable-gpu"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]), "--autoplay-policy=no-user-gesture-required", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
+const ch = spawn(NAVIGATEUR, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${prof}`, "--no-first-run", "--disable-sync", "--disable-extensions", "--disable-features=msImplicitSignin", ...(process.env.GPU ? ["--ignore-gpu-blocklist", "--enable-gpu"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]), "--autoplay-policy=no-user-gesture-required", `--window-size=${W},${H}`, "about:blank"], { stdio: "ignore" });
 basse(ch); const port = await portChrome(prof);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let ver; for (let i = 0; i < 50; i++) { try { ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); break; } catch { await wait(200); } }

@@ -38,16 +38,20 @@ function marche(zone, v, envoyer, o) {
   const cache = () => { if (document.visibilityState !== "visible") lacher(); }; pad.addEventListener("touchmove", (e) => { if (!e.target.closest(".b-haut")) e.preventDefault(); }, { passive: false }); addEventListener("blur", lacher); addEventListener("orientationchange", lacher); document.addEventListener("visibilitychange", cache);
 
   /* ---------- plan de la ville (le module se charge à la première ouverture) ---------- */
-  let carte = null, module = null, A = null;
+  let carte = null, module = null, A = null, cadre = "CENTRE", vise = null;
   async function ouvrirPlan() {
     if (!zPlan.hidden) return fermerPlan(); zPlan.hidden = false; envoyer({ t: "plan", ouvert: true }); zPlan.replaceChildren(el("p", null, "On déplie le plan…"));
     try { module = module || await import("./carte.js"); } catch (e) { zPlan.replaceChildren(el("p", null, "Le plan n'a pas pu s'ouvrir.")); return; } if (zPlan.hidden) return;
-    const l = Math.min(zone.clientWidth - 24, (zone.clientHeight - 90) * 1.38), c = el("canvas"), d = Math.min(3, devicePixelRatio || 1); carte = module.creerCarte({ l, densite: d }); c.width = carte.toile.width; c.height = carte.toile.height; c.style.width = l + "px"; c.style.height = carte.h + "px"; carte.c = c.getContext("2d"); carte.d = d;
-    zPlan.replaceChildren(c, el("button", { class: "v-bouton rouge", type: "button", onclick: fermerPlan }, "Fermer le plan")); dessinerPlan();
+    const debout = zone.clientHeight > zone.clientWidth, l = Math.max(200, zone.clientWidth - (debout ? 20 : 250)), h = Math.max(170, zone.clientHeight - (debout ? 208 : 20)), c = el("canvas"), d = Math.min(2.5, devicePixelRatio || 1); vise = null; carte = module.creerCarte({ l, h, ...module[cadre], densite: d }); c.width = carte.toile.width; c.height = carte.toile.height; c.style.width = l + "px"; c.style.height = carte.h + "px"; carte.c = c.getContext("2d"); carte.d = d;
+    const onglet = (k, t) => el("button", { class: "b-onglet" + (cadre === k ? " ici" : ""), type: "button", onclick: () => { cadre = k; zPlan.hidden = true; ouvrirPlan(); } }, t); carte.choix = el("div", { class: "b-choix" });
+    c.addEventListener("click", (e) => { const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, q = carte.pastilles.map((p) => ({ p, d: Math.hypot(p.x - x, p.y - y) })).sort((a, b) => a.d - b.d)[0]; vise = q && q.d < 34 ? q.p : null; o.vibrer(8); choisir(); });
+    zPlan.replaceChildren(el("div", { class: "b-onglets" }, onglet("CENTRE", "Le centre"), onglet("CADRE", "Toute la ville")), c, carte.choix, el("button", { class: "v-bouton rouge", type: "button", onclick: fermerPlan }, "Fermer le plan")); choisir();
   }
+  /** Toucher un lieu sur le plan propose d'y aller tout de suite : la ville est à sa vraie taille. */
+  function choisir() { if (!carte) return; carte.choix.replaceChildren(vise ? el("button", { class: "v-bouton", id: "b-aller", type: "button", onclick: () => { o.vibrer(18); envoyer({ t: "aller", id: vise.id }); fermerPlan(); } }, "Y aller : " + vise.ic + " " + vise.nom) : el("span", null, "Touche un lieu pour y aller.")); dessinerPlan(); }
   function fermerPlan() { if (zPlan.hidden) return; zPlan.hidden = true; carte = null; envoyer({ t: "plan", ouvert: false }); }
   function dessinerPlan() {
-    if (!carte) return; const { c, d } = carte; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(carte.toile, 0, 0); c.scale(d, d); if (A && A.ch && A.ch.but) { const [x, y] = carte.px(...A.ch.but); module.epingle(c, x, y, 13, "#cf2f3b", "✕"); }
+    if (!carte) return; const { c, d } = carte; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(carte.toile, 0, 0); c.scale(d, d); if (vise) { c.beginPath(); c.arc(vise.x, vise.y, vise.r + 5, 0, 7); c.lineWidth = 4; c.strokeStyle = "#cf2f3b"; c.stroke(); } if (A && A.ch && A.ch.but) { const [x, y] = carte.px(...A.ch.but); module.epingle(c, x, y, 13, "#cf2f3b", "✕"); }
     if (pos) { for (const [x, z, k] of pos.amis || []) module.epingle(c, ...carte.px(x, z), 6, k); module.epingle(c, ...carte.px(pos.x, pos.z), 10, v.couleur, "★"); }
   }
   surPos = dessinerPlan;
