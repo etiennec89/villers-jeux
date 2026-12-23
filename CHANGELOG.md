@@ -14,6 +14,7 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Balade : la vraie ville de Villers-sur-Mer**, à l'échelle 1. Les 2 300 vraies maisons (contour, hauteur, toit), les vraies rues avec leurs plaques, les jardins, haies et clôtures, le relief, les étangs du marais, la voie ferrée, la digue et ses descentes. Église, place, mairie, casino, office de tourisme, gare, Paléospace et falaises sont à leur vraie place. *(Etienne, 23/12)*
 - **Balade, nouveaux lieux** : Le Mermoz et sa véranda, le dinosaure de verdure dans les jardins de l'office de tourisme, le 9 rue de Strasbourg, le court de la rue des Tennis, le centre nautique. *(Etienne, 23/12)*
 - **Balade, le plan sur le téléphone** : « Le centre » ou « Toute la ville », avec le nom des rues ; on touche un lieu puis « Y aller ». *(Etienne, 23/12)*
+- **Kart, « Le Grand Tour de Villers »** : la course dans la vraie ville, à sa vraie place : départ au 9 rue de Strasbourg, office de tourisme et son dinosaure, mairie, kiosque, église, raccourci vers le domaine du manoir, marais, rue des Tennis, casino, digue, arrivée sur la plage. 4 tours d'une minute, du lever au coucher du soleil. Le mariage avance à chaque tour : l'église, le cocktail, le dîner, la fête et son feu d'artifice. S'ouvre aussi depuis la Balade (9 rue de Strasbourg). L'ancien Tour de Villers reste en réserve (`kart/?tous=1`). *(Etienne, 23/12)*
 
 ### Mieux
 - **Chasse au trésor** : les 40 énigmes et les ammonites sont réécrites pour la vraie ville. *(Etienne, 23/12)*
@@ -24,6 +25,7 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 ### Technique
 - Les tests de navigateur marchent aussi avec Edge, sans installer Chrome. *(23/12)*
 - Ville : données ouvertes de l'IGN (BD TOPO, cadastre, LiDAR HD, BD ORTHO) dans `villers/donnees.js`, refaites par `villers/outils/reel.mjs`. *(23/12)*
+- Kart : un circuit peut suivre un vrai plan (`points`), choisir son nombre de tours (`tours`), finir ailleurs qu'au départ (`arrivee`), changer de lumière et de décor en course (`journee`, `tour`). Voir `kart/circuits/A-LIRE.md`. *(23/12)*
 
 ## 23/12/2026 : pétanque avec le bras, bouclier et BAM !, kart plus maniable
 

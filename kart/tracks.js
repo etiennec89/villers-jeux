@@ -6,6 +6,7 @@ import { arbreCone, arbreRond, cheval, jambeCheval, JAMBES, colline, cactus } fr
 import { portWaters, portArt, bigShip } from "./portart.js";
 import { creerVillers, TRACE, LONGUEUR, SOLS, BORDS } from "./villers.js";
 import NOUVEAUX from "./circuits/liste.js";
+import { tracer } from "./circuits/grandtour-trace.js";
 
 /* Types de tracés :
    - closed : boucle de 3 tours (forme polaire « polar » ou en huit « huit »), avec loopings / tire-bouchons insérés ;
@@ -76,7 +77,7 @@ FICHES.forEach((t) => Object.assign(t, UPGRADES[t.id] || {}));
 
 /* Les circuits proposés, dans l'ordre du menu. Les autres restent en réserve : rien n'est supprimé, ils reviennent tous à la suite avec
    kart/?tous=1 ; pour en remettre un au menu, il suffit d'ajouter son nom à la liste. */
-const AU_MENU = ["villers", "honfleur", "bocage", "neiges", "merveille", "nocturne"];
+const AU_MENU = ["grandtour", "honfleur", "bocage", "neiges", "merveille", "nocturne"];
 const RANGES = [...FICHES, ...NOUVEAUX], choix = AU_MENU.map((id) => RANGES.find((t) => t.id === id)).filter(Boolean);
 export const TRACKS = /[?&]tous=1/.test(globalThis.location ? location.search : "") ? [...choix, ...RANGES.filter((t) => !choix.includes(t)).map((t) => (choix.some((q) => q.name === t.name) ? Object.assign({}, t, { name: t.name + " (d'avant)" }) : t))] : choix;
 
@@ -161,6 +162,13 @@ function turtlePoints(def, closed) {
   }
   return { pts, marks };
 }
+/* tracé posé sur un vrai plan : def.points = [x, z, rayon du virage, hauteur, { l: largeur, g: genre du tronçon }] */
+function pointsTrace(def) {
+  const T = tracer(def.points), pts = Array.from(T.x, (x, i) => new V3(x, T.y[i], T.z[i])), marks = { ramps: [], secs: [], helix: [], loops: [], corks: [], bumps: [], zones: [], segs: T.segs };
+  def.points.forEach(([, , , , o], k) => { const g = o && o.g, [a, b] = T.segs[k]; if (g === "ramp") marks.ramps.push(b - 12); else if (g === "bump") marks.bumps.push((a + b) >> 1); else if (g) marks.zones.push([g, a, b]); });
+  marks.bumps.forEach((c) => { for (let o = -9; o <= 9; o++) pts[(c + o + pts.length) % pts.length].y += 1.6 * (1 + Math.cos(Math.PI * o / 9)) / 2; });
+  return { pts, marks };
+}
 /* insertion d'un looping au point d'indice c (rayon r, décalage latéral w) */
 function insertLoop(pts, c, closed, r, w) {
   const N = pts.length, idx = (i) => closed ? (i + N) % N : Math.max(0, Math.min(N - 1, i));
@@ -194,7 +202,8 @@ export function buildTrack(def, scene) {
   const closed = def.type !== "p2p";
   /* ---------- tracé ---------- */
   let pts, marks = { ramps: [], secs: [], helix: [], loops: [], corks: [], bumps: [] };
-  if (def.path) { const t = turtlePoints(def, closed); pts = t.pts; marks = t.marks; }
+  if (def.points) { const t = pointsTrace(def); pts = t.pts; marks = t.marks; }
+  else if (def.path) { const t = turtlePoints(def, closed); pts = t.pts; marks = t.marks; }
   else pts = polarPoints(def);
   // loopings (insérés en partant de la fin pour garder les repères valides)
   const loopIdx = marks.loops.concat((def.loops || []).map((u) => Math.floor(pts.length * u))).sort((a, b) => b - a);
@@ -271,6 +280,7 @@ export function buildTrack(def, scene) {
   const W0 = def.w * 1.5, CURB = 1.6, BAND = def.bas == null ? 3.2 : def.bas;
   const kys = smoothArr(ky.map((v) => Math.abs(v)), 20, closed);
   let HW = new Float32Array(n); for (let i = 0; i < n; i++) { const f = 1.0 + (def.elargi == null ? 0.34 : def.elargi) * (1 - Math.min(1, kys[i] * 38)); HW[i] = W0 / 2 * f; }
+  if (def.points) def.points.forEach((q, k) => { if (q[4] && q[4].l) for (let i = SEGS[k][0]; i < SEGS[k][1]; i++) HW[i % n] *= q[4].l; });
   if (def.path) def.path.forEach((q, k) => { if (q[4] && SEGS[k]) for (let i = SEGS[k][0]; i < SEGS[k][1]; i++) HW[closed ? i % n : Math.min(n - 1, i)] *= q[4]; }); // cinquième valeur d'un tronçon : sa largeur
   for (let i = 0; i < n; i++) { const near0 = closed ? Math.min(i, n - i) : i; if (near0 < 45) HW[i] = Math.max(HW[i], W0 / 2 * 1.32); }
   // autour des loopings : largeur normale (pas d'élargissement) pour que l'entrée et la sortie ne se touchent pas
@@ -312,7 +322,7 @@ export function buildTrack(def, scene) {
   const dS = (a, b) => { let d = a - b; if (closed) { if (d > LL / 2) d -= LL; if (d < -LL / 2) d += LL; } return d; };
   const upright = (i) => uy[i] > 0.75;
 
-  const anim = [], VV = def.creer ? def.creer({ def, n, closed, px, py, pz, tx, ty, tz, nx, nz, rx, rz, ry, uy, HW, HB, HB0, HBP, HBN, segs: SEGS, marks, zones: ZONES, SPACING, groundY, maxR, at, near: (x, z, r) => near(x, z, r) }) : null;
+  const anim = [], VV = def.creer ? def.creer({ def, cx, cz, n, closed, px, py, pz, tx, ty, tz, nx, nz, rx, rz, ry, uy, HW, HB, HB0, HBP, HBN, segs: SEGS, marks, zones: ZONES, SPACING, groundY, maxR, at, near: (x, z, r) => near(x, z, r) }) : null;
   /* ---------- route ---------- */
   const roadTex = def.id === "port"
     ? canvasTex(1024, 1024, (g, w, h) => { // pavés chauds du quai
@@ -371,6 +381,7 @@ export function buildTrack(def, scene) {
     const bandMat = enrichir(new THREE.MeshLambertMaterial({ map: def.colline ? noiseTex(def.ground[0], def.ground[1], [0.6, 1], 500) : def.id === "port" ? texSol("beton", "#e6d9c2", "#d6c6aa", [0.6, 1]) : texSol(def.genre || GENRES[def.id] || "herbe", def.ground[0], def.ground[1], [0.6, 1]), side: THREE.DoubleSide }), { force: def.colline ? 0.12 : 0.3, echelle: 0.012 });
     group.add(new THREE.Mesh(strip((j) => at(j, HE[j], 0.03), (j) => at(j, HBP[j] + 0.4, 0.03), null, 6), bandMat));
     group.add(new THREE.Mesh(strip((j) => at(j, -HBN[j] - 0.4, 0.03), (j) => at(j, -HE[j], 0.03), null, 6), bandMat));
+    (def.cotes || []).forEach(([a, b, c1, c2]) => surTroncons(a, b, () => { const m = new THREE.MeshLambertMaterial({ map: noiseTex(c1, c2, [0.6, 1], 500), side: THREE.DoubleSide }); [[1, HBP], [-1, HBN]].forEach(([sd, H]) => group.add(new THREE.Mesh(strip((j) => at(j, sd > 0 ? HE[j] : -H[j] - 0.4, 0.05), (j) => at(j, sd > 0 ? H[j] + 0.4 : -HE[j], 0.05), null, 6), m))); })); // couleur du bas-côté de certains tronçons
     const railTex = canvasTex(64, 16, (g) => { for (let x = 0; x < 4; x++) { g.fillStyle = x % 2 ? def.curb[0] : def.curb[1]; g.fillRect(x * 16, 0, 16, 16); } }); railTex.wrapS = THREE.RepeatWrapping;
     const railMat = new THREE.MeshLambertMaterial({ map: railTex, side: THREE.DoubleSide, emissive: def.night ? new THREE.Color("#222") : 0x000000 }); railMat.userData.portee = true;
     const garde = GAP.slice(), BORDS = def.bords || []; BORDS.forEach(([a, b]) => { if (SEGS[a] && SEGS[b]) for (let i = SEGS[a][0]; i < SEGS[b][1]; i++) GAP[i % n] = 1; });
@@ -524,6 +535,7 @@ export function buildTrack(def, scene) {
   const RL = closed ? 3 * LL : (LL - START - 30);
   const secLen = closed ? LL : RL / 3;
   gate(START, "VILLERS KART", ...(def.portique || ["#e63946", "#ffb703"]));
+  let porte = null; if (def.arrivee) { gate(def.arrivee * LL, "ARRIVÉE", "#e63946", "#ffd60a"); porte = group.children[group.children.length - 1]; porte.traverse((o) => { o.userData.garder = true; }); porte.visible = false; } // arrivée ailleurs qu'au départ : montrée au dernier tour
   if (!closed) { gate(START + secLen, "SECTION 2", "#2a9d8f", "#8ac926"); gate(START + 2 * secLen, "SECTION 3", "#3a86ff", "#00bbf9"); gate(START + RL, "ARRIVÉE", "#e63946", "#ffd60a"); }
 
   /* ---------- tremplins ---------- */
@@ -667,7 +679,7 @@ export function buildTrack(def, scene) {
         // côté extérieur du virage : le plus éloigné du point à venir
         const pa = at(i, (VV ? HBP : HB)[i] + 2.2, 0), pb = at(i, -(VV ? HBN : HB)[i] - 2.2, 0);
         const out = Math.hypot(pa[0] - px[j], pa[2] - pz[j]) > Math.hypot(pb[0] - px[j], pb[2] - pz[j]) ? pa : pb;
-        if (!otherRoad(out[0], out[1], out[2], i)) { signs.push({ x: out[0], y: out[1], z: out[2], ry: Math.atan2(-tx[i], -tz[i]), r: turnR, g: pied(out) }); lastSign = i; }
+        if (!otherRoad(out[0], out[1], out[2], i) && !(VV && VV.sansPanneau && VV.sansPanneau(out[0], out[2]))) { signs.push({ x: out[0], y: out[1], z: out[2], ry: Math.atan2(-tx[i], -tz[i]), r: turnR, g: pied(out) }); lastSign = i; }
       }
       if (!sharp && kys[i] * 38 < 0.35 && i - lastFlag >= 22 && !(VV && VV.sansFanion && VV.sansFanion(i))) { // sansFanion(i) : le circuit garde ses murs dégagés
         const sd = (i / 22) % 2 < 1 ? 1 : -1, q = at(i, sd * ((VV ? sd > 0 ? HBP : HBN : HB)[i] + 1.6), 0);
@@ -883,8 +895,8 @@ export function buildTrack(def, scene) {
   }
   LEVIS.forEach(([, a, b]) => { for (let i = a; i <= b; i++) GAP[(i + n) % n] = 0; });
   const GAL = galeries({ n, closed, px, py, pz, tx, tz, at, HB, group, anim, zones: ZONES, def, noiseTex });
-  return { galeries: GAL, camCols: (PA ? PA.camCols : []).concat(GAL.camCols), placed: PA ? PA.placed : null, lod: PA ? PA.lod : null, portShow: PA ? PA.show : null, def, group, closed, N: n, L: LL, LL, W, half, BAR, CURB, E, START, RL, secLen, px, py, pz, tx, ty, tz, ux, uy, uz, rx, ry, rz, nx, nz, ky,
-    frame, posAt, kyAt, halfAt, EAt, BARAt, agAt: (s) => AGF[ix(s)] === 1, AGF, HW, HB, dS, wrapS, ramps, bumps, boxes, coins, pads, ice, obstacles, stands, groundY, terrainH: solH, monuments: DV ? DV.monuments : null, reserves: DV ? DV.reserves : null, plage: VV && VV.plage || null, ouverte: VV && VV.ouverte || null, baieS: VV && VV.baieS || 0, annonce: VV && VV.annonce || null, sansPose: VV && VV.sansPose || null, lavaPits, appleSpots, zones: marks.zones, marks, gapAt, waters: WATERS,
+  return { journee: VV && VV.journee, tour: (k, t) => { if (porte) porte.visible = k >= (def.tours || 3); if (VV && VV.tour) VV.tour(k, t); }, galeries: GAL, camCols: (PA ? PA.camCols : []).concat(GAL.camCols), placed: PA ? PA.placed : null, lod: PA ? PA.lod : null, portShow: PA ? PA.show : null, def, group, closed, N: n, L: LL, LL, W, half, BAR, CURB, E, START, RL, secLen, px, py, pz, tx, ty, tz, ux, uy, uz, rx, ry, rz, nx, nz, ky,
+    frame, posAt, kyAt, halfAt, EAt, BARAt, agAt: (s) => AGF[ix(s)] === 1, AGF, HW, HB, dS, wrapS, ramps, bumps, boxes, coins, pads, ice, obstacles, stands, groundY, terrainH: solH, monuments: DV ? DV.monuments : null, reserves: DV ? DV.reserves : null, plus: DV ? DV.morceaux : null, plage: VV && VV.plage || null, ouverte: VV && VV.ouverte || null, baieS: VV && VV.baieS || 0, annonce: VV && VV.annonce || null, sansPose: VV && VV.sansPose || null, lavaPits, appleSpots, zones: marks.zones, marks, gapAt, waters: WATERS,
     update(t) { updateObstacles(t); anim.forEach((f) => f(t)); },
     dispose() { scene.remove(group); const seen = new Set(); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach((m) => { if (seen.has(m) || m.userData.commune) return; seen.add(m); for (const k of ["map", "alphaMap", "emissiveMap", "normalMap"]) if (m[k]) m[k].dispose(); m.dispose(); }); }); } };
 }

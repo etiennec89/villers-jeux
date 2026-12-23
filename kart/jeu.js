@@ -4,7 +4,7 @@ import { TRACKS, buildTrack } from "./tracks.js";
 import { mountRig, calvinForGame as buildCalvin } from "./robots.js";
 import { loadPilot, hasPilot, preloadPilot } from "./pilots.js";
 import { fusionnerDecor, visibles, toutVisible, articuler, articulerPilote, assembler } from "./fusion.js";
-import { TEMPS, creerCiel, eclairer, ambiance, ombresPiste, ombresKarts, Points, creerPublic, creerBanderoles, Qualite, definition } from "./rendu.js";
+import { TEMPS, creerCiel, heureDuJour, eclairer, ambiance, ombresPiste, ombresKarts, Points, creerPublic, creerBanderoles, Qualite, definition } from "./rendu.js";
 import { garnirAbords, prechauffer } from "./abords.js";
 import { objMesh, geoSeau, geoGarniture, geoCoquillage, matObjets, voile } from "./objets.js";
 import { carrosserie, finesse, garnirRoues, roue, vernir, WHEELDEF } from "./carrosserie.js";
@@ -33,6 +33,8 @@ const ITEMS = Object.fromEntries(window.VKObjets.map((id) => [id, { c: id === "c
 const TABLE = [["camembert", 30, 10, 2], ["camembert3", 8, 8, 2], ["petanque", 30, 14, 3], ["petanque3", 6, 10, 4], ["mouette", 8, 18, 10], ["mouette3", 0, 8, 10],
   ["petillant", 0, 14, 12], ["petillant3", 0, 6, 14], ["cocotte", 6, 7, 3], ["brume", 4, 6, 4], ["phare", 0, 3, 15], ["lessive", 0, 1, 6], ["mascaret", 0, 3, 5], ["char", 0, 0, 20],
   ["fut", 0, 4, 10], ["cerfvolant", 2, 6, 4], ["panier", 0, 5, 6], ["corne", 2, 4, 4], ["seau", 7, 3, 0], ["gonfleur", 0, 2, 8]];
+const CIRCUIT = { villers: "grandtour" }[new URLSearchParams(location.search).get("circuit")] || new URLSearchParams(location.search).get("circuit"); // choisi par la Balade à Villers
+const tours = () => TRACKS[G.track].tours || LAPS; // nombre de tours du circuit (3, sauf avis contraire)
 const KARTS = 8, LAPS = 3, POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
 const MAXV = 33, ACC = 21, BOOSTV = 47, STARV = 41, ROCKETV = 54;
 
@@ -41,7 +43,7 @@ const room = (window.VillersSalon && window.VillersSalon.code()) || sessionStora
   Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
 sessionStorage.setItem("vk_room", room);
 const G = {
-  phase: "lobby", want: Number(sessionStorage.getItem("vk_want") || 2), track: Math.max(0, TRACKS.findIndex((t) => t.id === sessionStorage.getItem("vk_circuit"))),
+  phase: "lobby", want: Number(sessionStorage.getItem("vk_want") || 2), track: Math.max(0, TRACKS.findIndex((t) => t.id === (CIRCUIT || sessionStorage.getItem("vk_circuit")))),
   slots: [null, null, null, null], // { pid, char, input, link, kb }
   cup: JSON.parse(sessionStorage.getItem("vk_cup") || "{}"),
   T: null, karts: [], objs: [], parts: [], t: 0, raceT: 0, countT: 0, finishT: null, lastBlue: -99, lastZap: -99, results: null, muted: false,
@@ -418,7 +420,7 @@ function makeViewDom(k) {
   const p = PBY[k.char];
   const d = el("div", { class: "vp" },
     el("div", { class: "vit" }), el("div", { class: "ink" }), el("div", { class: "flash" }), el("div", { class: "fin" }),
-    el("div", { class: "lap F stroke" }, el("span", { class: "coins" }, el("span", { class: "ic", html: ico("coquillage") }), el("u", null, "0")), el("span", null, TRACKS[G.track].type === "p2p" ? " SECTION " : " TOUR ", el("i", null, "1"), "/" + LAPS)),
+    el("div", { class: "lap F stroke" }, el("span", { class: "coins" }, el("span", { class: "ic", html: ico("coquillage") }), el("u", null, "0")), el("span", null, TRACKS[G.track].type === "p2p" ? " SECTION " : " TOUR ", el("i", null, "1"), "/" + tours())),
     el("div", { class: "itm vide" }, el("span"), el("small")),
     el("div", { class: "place F stroke" }, "8", el("sup", null, "e")),
     el("div", { class: "who" }, el("img", { src: p.img }), el("b", { class: "stroke", style: "color:" + SLOTC[k.human] }, "J" + (k.human + 1) + " " + p.name)),
@@ -545,7 +547,7 @@ async function prepareRace() {
     // portraits des supporters (le dessin attend les images, 3 s au plus), puis ombres du circuit
     await Promise.race([Promise.all(G.imgPublic.map((p) => { const im = TEX[p.id].image; if (im && im.complete && im.width) return im; return new Promise((ok) => { const i = new Image(); i.onload = i.onerror = () => ok(i); i.src = p.img; }); })).then((l) => { if (id !== G.raceId || G.public) return; G.public = creerPublic(G.places, l); G.public.jour.value = T.def.night ? 0.82 : 1; scene.add(G.public.objet); }), wait(3000)]);
     if (id !== G.raceId || !G.loading) return;
-    if (!window.VK_sansOmbres) ombresPiste(T, sun, renderer);
+    G.uJour = G.uOmbre = null; G.tourVu = 0; if (T.tour) T.tour(1, G.t); if (T.journee) journee(); else if (!window.VK_sansOmbres) ombresPiste(T, sun, renderer);
     // un exemplaire caché de chaque objet lançable et d'une étincelle, pour compiler leurs shaders maintenant
     const tmp = ["camembert", "petanque", "mouette", "mascaret", "cocotte", "seau", "cerfvolant", "panier", "onde", "boom", "pomme"].map((t) => objMesh(t)).concat(voile("#ffffff"));
     const far = G.T.posAt(G.karts[0].s, 0, 2);
@@ -573,7 +575,7 @@ function setupIntro(def) {
   G.intro = { mx, ay, sA, a0: Math.random() * 6.28 };
   const tc = $("#titlecard"); tc.querySelector(".num").textContent = "CIRCUIT " + (G.track + 1) + " " + def.emoji;
   tc.querySelector(".nm").textContent = def.name.toUpperCase();
-  tc.querySelector(".sub").textContent = def.type === "p2p" ? "3 sections · d'un point à un autre" : "3 tours";
+  tc.querySelector(".sub").textContent = def.type === "p2p" ? "3 sections · d'un point à un autre" : def.sous || tours() + " tours";
   tc.classList.remove("show");
   $("#vps").style.visibility = "hidden"; $("#mini").style.visibility = "hidden"; $("#stand").style.visibility = "hidden"; $("#skip").style.display = "block";
   $("#lights").classList.remove("show"); $("#lights").querySelectorAll("i").forEach((l) => (l.className = ""));
@@ -787,7 +789,7 @@ function stepKart(k, dt) {
   let max = MAXV * k.stat * cck * (1 + 0.007 * (k.coins || 0));
   // peloton vivant, sans tricher : même règle pour tous, calculée sur le milieu du peloton et jamais sur les joueurs. À la traîne, on a le vent
   // dans le dos (+5 % au plus) ; un robot échappé lève un peu le pied (−4 % au plus). Un joueur en tête n'est jamais freiné. Dernier tour : +3 % pour tous.
-  max *= G.T.def.allure || 1; if (G.phase === "race" && !k.finished) { const ret = ((G.milieu || 0) - k.dist) / MAXV; max *= 1 + (ret > 0 ? Math.min(0.05, ret * 0.009) : k.human < 0 ? Math.max(-0.04, (ret + 1.2) * 0.008 * (ret < -1.2 ? 1 : 0)) : 0); if (k.lapShown >= LAPS) max *= 1.03; }
+  max *= G.T.def.allure || 1; if (G.phase === "race" && !k.finished) { const ret = ((G.milieu || 0) - k.dist) / MAXV; max *= 1 + (ret > 0 ? Math.min(0.05, ret * 0.009) : k.human < 0 ? Math.max(-0.04, (ret + 1.2) * 0.008 * (ret < -1.2 ? 1 : 0)) : 0); if (k.lapShown >= tours()) max *= 1.03; }
   if (k.slip > 0.25) max *= 1.035; // déjà un peu porté par le sillage
   const slope = (k.T ? k.T.y : 0) * Math.cos(k.psi); k.slope = slope;
   // anti-gravité : la pente ne change plus la vitesse (looping, mur, spirale : on garde toujours la même allure)
@@ -868,9 +870,11 @@ function stepKart(k, dt) {
   const lap = Math.floor(k.dist / T.secLen) + 1;
   if (!k.finished && lap > k.lapShown) {
     k.lapShown = lap;
-    if (lap > LAPS) finishKart(k);
-    else if (lap > 1 && k.human >= 0) { const w = T.closed ? "TOUR" : "SECTION"; if (lap === LAPS) { if (!G.dernierTour) { G.dernierTour = true; Sound.sfx("cheer"); } Sound.sfx("final"); Sound.fast(true); viewMsg(k, T.closed ? "TOUR FINAL !" : "DERNIÈRE SECTION !", 2.2); } else { Sound.sfx("lap"); viewMsg(k, w + " " + lap, 1.5); } }
+    if (k.human >= 0 && lap > (G.tourVu || 0)) { G.tourVu = lap; if (T.tour) T.tour(lap, G.t); G.uOmbre = null; }
+    if (lap > tours()) finishKart(k);
+    else if (lap > 1 && k.human >= 0) { const w = T.closed ? "TOUR" : "SECTION"; if (lap === tours()) { if (!G.dernierTour) { G.dernierTour = true; Sound.sfx("cheer"); } Sound.sfx("final"); Sound.fast(true); viewMsg(k, T.closed ? "TOUR FINAL !" : "DERNIÈRE SECTION !", 2.2); } else { Sound.sfx("lap"); viewMsg(k, w + " " + lap, 1.5); } }
   }
+  if (!k.finished && T.def.arrivee && k.dist >= (tours() - 1 + T.def.arrivee) * T.LL) finishKart(k); // l'arrivée est ailleurs que le départ
   k.wrong = Math.abs(k.psi) > 2.1 && k.v > 2 ? k.wrong + dt : 0;
   // tremplins, sauts (gravité vers la route : on colle dans les loopings)
   T.ramps.forEach((r) => { const a = relS(k.s, r.s); if (a >= 0 && a < (r.glide ? 11 : 7) && Math.abs(k.d) < r.w && !k.air && k.v > 8) {
@@ -926,6 +930,12 @@ function finishKart(k) {
   k.finished = true; k.finishTime = G.raceT;
   if (k.place <= 3 || k.human >= 0) for (let i = 0; i < 70; i++) spark(k.x + (Math.random() - 0.5) * 8, k.y + 3 + Math.random() * 3, k.z + (Math.random() - 0.5) * 8, ["#ff5d8f", "#ffd60a", "#3a86ff", "#2bb24c", "#ffffff"][i % 5], (Math.random() - 0.5) * 14, 8 + Math.random() * 10, (Math.random() - 0.5) * 14, 1.6 + Math.random(), 0.45, 0, 0.7);
   if (k.human >= 0) { Sound.sfx("finish"); buzz(k, [100, 80, 100, 80, 300]); rankKarts(); viewMsg(k, "ARRIVÉE ! " + k.place + (k.place === 1 ? "er" : "e"), 99); const v = views.find((x) => x.k === k); if (v) v.dom.querySelector(".fin").style.opacity = 1; if (G.finishT == null) G.finishT = G.raceT; }
+}
+/* course du matin au soir (T.journee, le Grand Tour) : la lumière suit le joueur de tête ; les ombres sont recalculées une vingtaine de fois */
+function journee() {
+  const T = G.T; if (!T || !T.journee) return; let d = 0; if (G.phase === "race" || G.phase === "done") for (const k of G.karts) if (k.human >= 0) d = Math.max(d, k.dist); const total = (tours() - (T.def.arrivee ? 1 - T.def.arrivee : 0)) * T.LL, u = window.VK_heure ?? Math.max(0, Math.min(1, d / total));
+  if (G.uJour != null && Math.abs(u - G.uJour) < 0.0015) return; G.uJour = u; const q = T.journee(u); heureDuJour(q, ciel, hemi, sun, scene.fog); G.fog0 = null;
+  if (G.uOmbre == null || Math.abs(u - G.uOmbre) > 0.045) { G.uOmbre = u; if (!window.VK_sansOmbres) ombresPiste(T, sun, renderer, 4096, q.ombre); }
 }
 function viewMsg(k, txt, dur) { const v = views.find((x) => x.k === k); if (!v) return; const m = v.dom.querySelector(".msg"); m.textContent = txt; m.style.opacity = 1; v.msgT = dur; }
 
@@ -1212,7 +1222,7 @@ function hud(dt) {
   views.forEach((v) => {
     const k = v.k, d = v.dom;
     if (hudAcc > 0.1) {
-      d.querySelector(".lap i").textContent = Math.max(1, Math.min(LAPS, k.lapShown || 1)); d.querySelector(".lap u").textContent = k.coins || 0;
+      d.querySelector(".lap i").textContent = Math.max(1, Math.min(tours(), k.lapShown || 1)); d.querySelector(".lap u").textContent = k.coins || 0;
       const pl = d.querySelector(".place"); if (v.pl !== k.place) { pl.classList.remove("gagne", "perd"); void pl.offsetWidth; if (v.pl && G.phase === "race") pl.classList.add(k.place < v.pl ? "gagne" : "perd"); v.pl = k.place; } pl.firstChild.textContent = k.place; pl.querySelector("sup").textContent = ord(k.place);
       pl.style.color = k.place === 1 ? "#ffd700" : k.place === 2 ? "#e6eef5" : k.place === 3 ? "#ffad60" : "#ffffff";
       const s = G.slots[k.human]; d.querySelector(".lk").textContent = s && !s.kb && (s.gone || muet(s)) && !k.finished ? "⚠️ téléphone perdu : pilote automatique" : "";
@@ -1243,7 +1253,7 @@ function hud(dt) {
   if (phoneAcc > 0.2) {
     phoneAcc = 0;
     G.karts.forEach((k) => { if (k.human < 0) return; const s = G.slots[k.human]; if (!s || s.kb) return;
-      hub.send(s.pid, { t: "hud", ph: G.phase, pl: k.place, lap: Math.max(1, Math.min(LAPS, k.lapShown || 1)), it: k.roulette > 0 ? "?" : k.item, cnt: k.cnt, fin: k.finished, n: KARTS }); });
+      hub.send(s.pid, { t: "hud", ph: G.phase, pl: k.place, lap: Math.max(1, Math.min(tours(), k.lapShown || 1)), laps: tours(), it: k.roulette > 0 ? "?" : k.item, cnt: k.cnt, fin: k.finished, n: KARTS }); });
   }
 }
 let miniBase = null, miniScale = 1, miniOff = [0, 0];
@@ -1308,7 +1318,7 @@ function endRace() {
   sessionStorage.setItem("vk_cup", JSON.stringify(G.cup));
   G.results = r.map((k, i) => ({ char: k.char, human: k.human, time: k.finished ? k.finishTime : null, pts: POINTS[i] }));
   G.resT = performance.now(); resultats();
-  G.karts.forEach((k) => { if (k.human < 0) return; const s = G.slots[k.human]; if (s && !s.kb) hub.send(s.pid, { t: "hud", ph: "results", pl: k.place, lap: LAPS, it: null, fin: true, n: KARTS }, true); });
+  G.karts.forEach((k) => { if (k.human < 0) return; const s = G.slots[k.human]; if (s && !s.kb) hub.send(s.pid, { t: "hud", ph: "results", pl: k.place, lap: tours(), laps: tours(), it: null, fin: true, n: KARTS }, true); });
   pushLobby();
 }
 
@@ -1339,7 +1349,7 @@ function loop(now) {
     }
   }
   acc += dt;
-  if (acc >= STEP) G.T.update(G.t); // décor et obstacles : une fois par image, pas à chaque pas
+  if (acc >= STEP) { G.T.update(G.t); journee(); } // décor et obstacles : une fois par image, pas à chaque pas
   while (acc >= STEP) {
     acc -= STEP; memoriser();
     if (G.phase === "race" || G.phase === "done") G.raceT += STEP;
@@ -1410,7 +1420,7 @@ window.VK_sim = (sec, suivre) => { // suivre : caméras et pilotes suivent penda
   if (G.phase === "intro" || G.phase === "count") { if (G.phase === "intro") endIntro(); G.phase = "race"; $("#count").textContent = ""; $("#lights").classList.remove("show"); }
   const n = Math.round(sec / STEP); G.karts.forEach((k) => { k.av = null; });
   for (let s = 0; s < n && G.phase !== "results"; s++) {
-    G.raceT += STEP; G.t += STEP; G.T.update(G.t);
+    G.raceT += STEP; G.t += STEP; G.T.update(G.t); journee();
     G.karts.forEach((k) => stepKart(k, STEP)); collide(); stepObjs(STEP);
     G.T.boxes.forEach((b, i) => { if (!b.alive) { b.t -= STEP; if (b.t <= 0) { b.alive = true; G.boxMeshes[i].visible = true; } } });
     rankKarts(); if (window.VK_camHook) window.VK_camHook(STEP); if (suivre && s > n - 90) { G.karts.forEach((k) => visual(k, STEP)); views.forEach((v) => cameraFor(v, STEP)); }

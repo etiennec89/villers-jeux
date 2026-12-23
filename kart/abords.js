@@ -136,7 +136,8 @@ export function garnirAbords(T, def) {
   // fonte : un maillage « fin » (caché tôt) et un « grand » par tronçon, plus les parties allumées
   const bacs = new Map(), cou = [0, 0, 0], vitres = Th.vitres ? new THREE.Color(Th.vitres) : null; let tri = 0; // vitres : couleur des fenêtres allumées des modèles, la nuit
   poses.forEach((o) => { for (const l of nuit ? [0, 1] : [0]) { if (l && !o.q.l.some((x) => x)) continue; const k = o.t + (o.grand ? "g" : "f") + l; if (!bacs.has(k)) bacs.set(k, { l, grand: o.grand, o: [] }); bacs.get(k).o.push(o); } });
-  const morceaux = T.morceaux || (T.morceaux = []), g = new THREE.Group(); g.name = "abords";
+  const morceaux = T.morceaux || (T.morceaux = []), g = new THREE.Group(); if (T.plus) morceaux.push(...T.plus); // blocs déjà fondus par le circuit (les vraies maisons)
+  g.name = "abords";
   const ajouter = (geo, mat, petit) => { geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, mat); m.userData.garder = true; m.userData.abord = true; m.castShadow = mat === MAT; m.receiveShadow = mat === MAT; g.add(m); morceaux.push({ m, c: geo.boundingSphere.center, r: geo.boundingSphere.radius, petit, abord: true, tri: trier(geo) }); return m; };
   for (const b of bacs.values()) { let nv = 0, ni = 0; const garde = b.o.map((o) => { const q = o.q; if (!nuit) return null; const s = []; for (let k = 0; k < q.i.length; k += 3) if (q.l[q.i[k]] === b.l) s.push(q.i[k], q.i[k + 1], q.i[k + 2]); return s; });
     b.o.forEach((o, j) => { nv += o.q.l.length; ni += garde[j] ? garde[j].length : o.q.i.length; }); if (!ni) continue;

@@ -64,6 +64,11 @@ export function eclairer(def, hemi, soleil) {
   hemi.color.set(A.ciel); hemi.groundColor.set(A.sol); hemi.intensity = A.fond; soleil.color.set(A.soleil); soleil.intensity = A.force; soleil.position.copy(SOLEIL.value).multiplyScalar(160); return A;
 }
 
+/* une journée entière pendant la course : q = { ciel: [haut, milieu, brume], dir, soleil, force, voute, sol, fond, nuages, coulNuages, etoiles } (dir : le vrai soleil du ciel) */
+export function heureDuJour(q, dome, hemi, soleil, brume) {
+  SOLEIL.value.fromArray(q.dir).normalize(); COUL_SOLEIL.value.copy(q.soleil); CIEL_HAUT.value.copy(q.ciel[0]); CIEL_BAS.value.copy(q.ciel[2]); if (brume) brume.color.copy(q.ciel[2]);
+  hemi.color.copy(q.voute); hemi.groundColor.copy(q.sol); hemi.intensity = q.fond; soleil.color.copy(q.soleil); soleil.intensity = q.force; dome.teinter(q);
+}
 /* ---------- ciel ---------- */
 export function creerCiel() {
   const U = { haut: { value: col("#5fb4ff") }, milieu: { value: col("#d8f0ff") }, bas: CIEL_BAS, soleil: SOLEIL, coulSoleil: COUL_SOLEIL, coulNuages: { value: col("#ffffff") }, nuages: { value: 0.5 }, hz: { value: new THREE.Vector4(0, 0.1, 0, 0) }, hzPres: { value: col("#6a9c5c") }, hzLoin: { value: col("#a8c6b0") }, etoiles: { value: 0 }, lune: { value: 0 }, t: TEMPS, bruit: { value: texBruit() } };
@@ -97,14 +102,15 @@ export function creerCiel() {
         gl_FragColor = vec4(c, 1.0); #include <colorspace_fragment>
       }`) });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), m); dome.frustumCulled = false; dome.renderOrder = 100; // dessiné en dernier : seulement là où rien ne le cache
-  dome.name = "ciel"; dome.raycast = () => {};
-  dome.regler = (def) => { const A = ambiance(def); U.haut.value.set(def.sky[0]); U.milieu.value.set(def.sky[1]); U.coulNuages.value.set(A.coulNuages); U.nuages.value = A.nuages; U.etoiles.value = A.etoiles; U.lune.value = A.lune ? 1 : 0; const Z = def.horizon || HORIZONS[def.id] || (def.sea ? HORIZONS.port : def.night ? HORIZONS.ville : HORIZONS.haras); U.hz.value.set(Z[0], Z[3], 0, 0); U.hzPres.value.set(Z[1]); U.hzLoin.value.set(Z[2]); };
+  dome.name = "ciel"; dome.raycast = () => {}; let Z0 = HORIZONS.port;
+  dome.regler = (def) => { const A = ambiance(def); U.haut.value.set(def.sky[0]); U.milieu.value.set(def.sky[1]); U.coulNuages.value.set(A.coulNuages); U.nuages.value = A.nuages; U.etoiles.value = A.etoiles; U.lune.value = A.lune ? 1 : 0; const Z = def.horizon || HORIZONS[def.id] || (def.sea ? HORIZONS.port : def.night ? HORIZONS.ville : HORIZONS.haras); Z0 = Z; U.hz.value.set(Z[0], Z[3], 0, 0); U.hzPres.value.set(Z[1]); U.hzLoin.value.set(Z[2]); };
+  dome.teinter = (q) => { U.haut.value.copy(q.ciel[0]); U.milieu.value.copy(q.ciel[1]); U.coulNuages.value.copy(q.coulNuages); U.nuages.value = q.nuages; U.etoiles.value = q.etoiles; const k = 0.65 * (1 - Math.min(1, q.dir[1] / 0.5)); U.hzPres.value.set(Z0[1]).lerp(q.ciel[2], k); U.hzLoin.value.set(Z0[2]).lerp(q.ciel[2], k); };
   return dome;
 }
 
 /* ---------- ombres : une seule carte pour tout le circuit, rendue une fois quand la course est prête ---------- */
-export function ombresPiste(T, soleil, renderer, cote = 4096) {
-  const L = SOLEIL.value.clone().normalize(), O = soleil.shadow, cam = O.camera, base = new THREE.Matrix4().lookAt(L, new V3(), new V3(0, 1, 0)), inv = base.clone().invert();
+export function ombresPiste(T, soleil, renderer, cote = 4096, dir = null) { // dir : direction du soleil pour les ombres, si elle change pendant la course
+  const L = (dir ? new V3().fromArray(dir) : SOLEIL.value.clone()).normalize(), O = soleil.shadow, cam = O.camera, base = new THREE.Matrix4().lookAt(L, new V3(), new V3(0, 1, 0)), inv = base.clone().invert();
   let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity, e = Infinity, f = -Infinity; const p = new V3();
   for (let i = 0; i < T.N; i += 3) for (const h of [-6, 26]) { p.set(T.px[i], T.py[i] + h, T.pz[i]).applyMatrix4(inv); a = Math.min(a, p.x); b = Math.max(b, p.x); c = Math.min(c, p.y); d = Math.max(d, p.y); e = Math.min(e, p.z); f = Math.max(f, p.z); }
   const marge = 34, centre = new V3((a + b) / 2, (c + d) / 2, f + 160).applyMatrix4(base);

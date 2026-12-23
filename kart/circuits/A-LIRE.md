@@ -18,7 +18,10 @@ Chaque circuit du menu a son fichier ici (`honfleur.js`, `bocage.js`, `neiges.js
 | `w, elargi, bas` | largeur (`w` × 1,5 = mètres), élargissement en ligne droite (0,34 par défaut), largeur du bas-côté (3,2 m) |
 | `slopeK, bank, penche(r, i, segs)` | force des pentes, des virages relevés |
 | `piste` | revêtement `{ base, motif, rive, axe, fleche }` ; motifs : dalles, paves, terre, glace, basalte, bitume, planches |
+| `points` | à la place de `path`, un tracé posé sur un plan : `[x, z, rayon du virage, hauteur, { l: largeur, g: genre }]` (voir `grandtour-trace.js`) |
+| `tours, arrivee` | nombre de tours (3 par défaut) ; fraction du tour où se trouve l'arrivée du dernier tour, si elle n'est pas au départ |
 | `sols` | revêtement de certains tronçons : `[premier, dernier, piste]` |
+| `cotes` | couleur du bas-côté de certains tronçons : `[premier, dernier, couleur, couleur]` |
 | `bords` | bordure de certains tronçons à la place de la rambarde : `[premier, dernier, { h, e, c, dessus, dessin(g, l, h), long }]` |
 | `lumiere, horizon, genre` | soleil et ciel, silhouette au loin, matière du sol (voir `../rendu.js`) |
 | `envols` | tremplins de vol, en fraction du tour |
@@ -35,6 +38,7 @@ Chaque circuit du menu a son fichier ici (`honfleur.js`, `bocage.js`, `neiges.js
 - `teinter(x, z, h, pente, couleur)` : sa couleur.
 - `sol(x, z)` : hauteur où poser un objet, si elle diffère du terrain.
 - `aLeau(x, z)`, `sansTribune(i, côté)` : endroits à laisser libres.
+- `journee(u)` : la lumière selon l'avancée de la course (0 à 1), format de `heureDuJour()` dans `../rendu.js` ; `tour(k, t)` : prévient que le premier joueur entame le tour k (le décor peut changer) ; `sansPanneau(x, z)`, `sansFanion(i)`.
 - `accelerateurs, pieces` : `[{ s, d }]` en plus.
 - `plage(s, d)` : 0 normal, 1 bas-côté roulant à pleine vitesse, 2 très lent ; avec `ouverte(dans)`, `baieS`, `annonce` pour un raccourci qui s'ouvre et se ferme.
 - `decorer(D)` : construit le décor (`D.group, D.anim, D.at, D.R, D.terrainH, D.frame, D.posAt, D.clear`) et rend `{ monuments, reserves, obstacles }` ; un obstacle : `{ s, d, m, r, bouge: (t) => ({ s, d, h, cap, actif, visible }) }`.

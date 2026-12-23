@@ -12,7 +12,7 @@ Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **À cha
 - **Tester soi-même** avant de livrer, et montrer des captures (personnages, circuits, manette).
 - **Personnages et décors originaux uniquement** (pas de personnages ou marques existants).
 - Sons **pas forts**.
-- Kart : la caméra montre **toujours** le kart ; **aucun mur ne coupe la piste** ; une course dure **2 min 30 à 3 min 30**.
+- Kart : la caméra montre **toujours** le kart ; **aucun mur ne coupe la piste** ; une course dure **2 min 30 à 3 min 30** (le Grand Tour de Villers : 4 tours d'une minute, demandé par Etienne).
 - **Ne rien acheter**, aucune API payante.
 - **Garder** le dépôt GitHub, Supabase et l'adresse du lien / QR code.
 - `kart/config.js` et `atelier/config.js` contiennent la vraie config Supabase : **les garder tels quels dans le dépôt**. Pour tester en local sans Supabase, utiliser une copie où le fichier vaut `window.CONFIG={};` (mode local par BroadcastChannel).
@@ -23,7 +23,7 @@ Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **À cha
 | Dossier | Contenu |
 |---|---|
 | `index.html` | Menu d'accueil des jeux (tuiles, clavier) |
-| `kart/` | **Villers Kart** : `jeu.js` (écran télé, circuits, course), `manette.html` (téléphone), `pilots.js` (pilotes 3D), `galeries.js` (tunnels, salles), `rendu.js` (qualité, ombres), `fusion.js` (décor groupé, allégé de loin), `carrosserie.js` (karts), `objets.js` et `icones.js` (objets), `abords.js` (bords de piste), `circuits/` (un fichier par circuit, mode d'emploi dans `circuits/A-LIRE.md`), `villers.js` (le Tour de Villers), `tracks.js` (moteur, liste `AU_MENU` des six circuits proposés, les douze anciens en réserve : `kart/?tous=1`), `formes.js` (formes communes), `music.js`, `persos/` (portraits .webp), `pilotes/` (modèles .glb), `vendor/` (Three.js r160) |
+| `kart/` | **Villers Kart** : `jeu.js` (écran télé, circuits, course), `manette.html` (téléphone), `pilots.js` (pilotes 3D), `galeries.js` (tunnels, salles), `rendu.js` (qualité, ombres), `fusion.js` (décor groupé, allégé de loin), `carrosserie.js` (karts), `objets.js` et `icones.js` (objets), `abords.js` (bords de piste), `circuits/` (un fichier par circuit, mode d'emploi dans `circuits/A-LIRE.md`), `circuits/grandtour*.js` (**le Grand Tour de Villers** : la vraie ville, 4 tours, du matin au soir ; `outils/ville/extraire.mjs` refait `grandtour-ville.js`), `villers.js` (l'ancien Tour de Villers, en réserve), `tracks.js` (moteur, liste `AU_MENU` des six circuits proposés, les douze anciens en réserve : `kart/?tous=1`), `formes.js` (formes communes), `music.js`, `persos/` (portraits .webp), `pilotes/` (modèles .glb), `vendor/` (Three.js r160) |
 | `atelier/` | **L'Atelier de Villers** : `index.html` (écran), `joueur.html` (téléphone), `persos/` (portraits plus petits) |
 | `boum/` | **Villers Boum !** (bomberman, contribution d'Aurel) : voir `REPRISE.md` et `boum/outils/` ; `npm test` (66 tests) |
 | `bagarre/` | **La Bagarre des Cabines** : plateformes sur la digue, 2 à 8 joueurs |
@@ -65,7 +65,7 @@ Fichiers : `kart/persos/<id>.webp` (buste détouré 622×680), `atelier/persos/<
 - Serveur local : `node serveur/serveur.mjs 8765` puis `http://localhost:8765` ; il remplace Supabase, aucune config à changer.
 - **Après tout changement dans `commun/`** : `node accueil/tournee.mjs` (chaque jeu s'ouvre, un téléphone suit). Tableau complet des tests dans `ARCHITECTURE.md`.
 - **Tests rapides** quand on ajoute seulement des personnages ou qu'on touche à la manette : `outils/tests-kart/kquick.sh id1,id2,...` (manette + course, pilotes en jeu, Boum debout/marche + `npm test`, atelier), en parallèle, ~1 min 30.
-- **Tests complets** seulement quand on touche aux circuits ou aux règles : caméra (`kt52`, et `bords.mjs` le long des murs), incohérences (`kt58`), balayage géométrique (`kt80`), pilotes test par voie (`kt81`), durée des courses (`kt2`), raccourci de la baie (`raccourci.mjs`), volume (`kt65`). Un circuit se donne par son nom (`node kt80.js honfleur`) ; `TOUS=1` ajoute la réserve.
+- **Tests complets** seulement quand on touche aux circuits ou aux règles : caméra (`kt52`, et `bords.mjs` le long des murs), incohérences (`kt58`), balayage géométrique (`kt80`), pilotes test par voie (`kt81`), durée des courses (`kt2`), raccourci de la baie (`raccourci.mjs`), volume (`kt65`), décor qui change à chaque tour (`actes.mjs grandtour 4@0.36`). Un circuit se donne par son nom (`node kt80.js honfleur`) ; `TOUS=1` ajoute la réserve.
 - Crochets de test dans le jeu : `VK_want`, `VK_kb`, `VK_start`, `VK_sim(secondes)`, `VK.aerial` (caméra forcée), `VK_lanes`.
 
 ## En attente / idées

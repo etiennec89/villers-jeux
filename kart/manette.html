@@ -270,7 +270,7 @@ function updHud() {
   const ic = hd.it || ""; if (it.dataset.v !== ic) { it.dataset.v = ic; it.querySelector("span").innerHTML = window.VKIcone(ic); it.title = window.VKNom(ic); }
   const c = it.querySelector("small"); c.textContent = hd.it && hd.cnt > 1 && hd.it !== "?" ? "×" + hd.cnt : ""; c.style.display = c.textContent ? "" : "none";
   $("#place").innerHTML = hd.pl ? hd.pl + "<sup>" + (hd.pl === 1 ? "er" : "e") + "</sup>" : "–";
-  $("#lap").textContent = hd.fin ? "ARRIVÉE !" : "TOUR " + (hd.lap || 1) + "/3";
+  $("#lap").textContent = hd.fin ? "ARRIVÉE !" : "TOUR " + (hd.lap || 1) + "/" + (hd.laps || 3);
 }
 /* ---------- tactile ---------- */
 let lastSend = 0, sendT = null;
