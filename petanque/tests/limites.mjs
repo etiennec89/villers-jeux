@@ -42,7 +42,7 @@ try {
   await dire(tir); await dire({ ...tir, angle: 0.2 }); await attendre(tv, '!PETANQUE.partie().ouvert');
 
   // Page rechargée pendant que la boule roule : le téléphone sait que c'est parti.
-  await t.send('Page.reload'); await attendre(t, `${V}.tour === ${tour} && /Regarde la télé/.test(document.querySelector('.consigne')?.textContent) || ${V}.tour > ${tour}`); await capture(t, '03-boule-partie');
+  await t.send('Page.reload'); await attendre(t, `${V}.tour === ${tour} && /Regarde la télé/.test(document.querySelector('.consigne, .piste strong')?.textContent) || ${V}.tour > ${tour}`); await capture(t, '03-boule-partie');
   assert.ok(await t.ev(`${V}.tour === ${tour}`), 'rechargé pendant le lancer');
   await attendre(tv, `PETANQUE.partie().tour > ${tour}`); assert.equal(await tv.ev('PETANQUE.etat().boules.length'), avant + 1, 'une seule boule malgré le double envoi');
 

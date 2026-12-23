@@ -1,18 +1,30 @@
-/* Un doigt pour viser, un geste vers l'avant pour lancer. Aucun saut au toucher. */
+/* Trois façons de lancer, au choix sur le téléphone :
+   bras     tourner le téléphone pour viser, balancer le bras pour lancer (gyroscope, geste.js) ; les yeux restent sur la télé
+   glisser  tout l'écran est une piste : de côté pour viser, un coup sec vers l'avant pour lancer, sans regarder non plus
+   precis   le plan du terrain, et la boule qu'on tire du doigt */
 import { creerManette, el, portrait, pluriel } from '../commun/manette-kit.js';
 import { apercu, trouverLancer, R_BOULE, R_BUT } from './physique.js';
 import { cm } from './regles.js';
 import { depuisGeste, souffle, angleBorne, PAS_FIN, versPlan, versTerrain, borner, secondes, NOMS, CRIS } from './visee.js';
+import { creerBras, creerGlisse, quaternion, forceDe, apprendre, REF } from './geste.js';
 let messageVue = null;
+/* ---------- façon de lancer et élan habituel : gardés dans ce téléphone ---------- */
+const MODES = [['bras', 'Bras'], ['glisser', 'Glisser'], ['precis', 'Précis']], lire = (k) => { try { return localStorage.getItem('petanque_' + k); } catch { return null; } }, ecrire = (k, x) => { try { localStorage.setItem('petanque_' + k, x); } catch { /* navigation privée */ } };
+const Capteur = window.isSecureContext ? window.DeviceOrientationEvent : null, demande = !!Capteur && typeof Capteur.requestPermission === 'function';
+let autorise = !demande, sansCapteur = !Capteur, choix = MODES.some(([m]) => m === lire('geste')) ? lire('geste') : 'bras', ecranFixe = false;
+const modeActuel = () => choix === 'bras' && sansCapteur ? 'glisser' : choix;
+/* pendant l'élan, l'écran ne doit pas tourner : plein écran et portrait, quand le téléphone le permet (Android) */
+function fixerEcran() { const d = document.documentElement; if (ecranFixe || !screen.orientation?.lock || !d.requestFullscreen || !matchMedia('(pointer:coarse)').matches) return; ecranFixe = true; (document.fullscreenElement ? Promise.resolve() : d.requestFullscreen({ navigationUI: 'hide' })).then(() => screen.orientation.lock('portrait')).catch(() => {}); }
 creerManette({ jeu: 'petanque', titre: 'Pétanque sur la digue', orientation: 'portrait', vues: { lancer, placer: lancer, tribune, mene }, sur: { message(m) { messageVue?.(m); } } });
 function lancer(zone, v, envoyer, o) {
   zone.classList.add('petanque-zone');
   const E = v.etat, pose = v.type === 'placer', reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let vivant = true, raf = 0, doigtPlan = null, ancienX = 0, geste = null, envoye = false, ferme = false, dernierEnvoi = -Infinity, signature = '', dernierApercu = -Infinity, arcSignature = '', arc = null, cran = -1;
+  const mode = pose ? 'precis' : modeActuel(), aveugle = mode !== 'precis';
   let selection = { x: 0, z: E.cercle.z - E.sens * 8 }, cibleForce = .5, recherche = 0;
   const l = { ...v.lancer, ...o.memo.lancer }, plan = el('canvas', { class: 'petanque-plan', 'aria-label': pose ? 'Choisis où poser le cochonnet' : 'Glisse horizontalement pour viser', role: 'img' });
   const temps = el('time'), entete = el('header', null, el('strong', null, 'À toi !'), el('span', null, v.symbole + ' ' + v.equipe), el('span', null, pose ? 'Pose le cochonnet' : v.but ? 'Lance le cochonnet' : v.distance == null ? 'Le point est libre' : (v.tient ? 'Vous tenez : ' : 'À battre : ') + cm(v.distance)), temps);
-  const commandes = el('div', { class: 'petanque-commandes' }), pad = el('div', { class: 'petanque-pad' }, entete, plan, commandes); zone.append(pad);
+  const commandes = el('div', { class: 'petanque-commandes' }), pad = el('div', { class: 'petanque-pad' + (aveugle ? ' aveugle' : '') }, entete, plan, commandes); zone.append(pad);
   const contexte = plan.getContext('2d'); let largeur = 0, hauteur = 0, largeurPlan = 0;
   /* Le terrain entier occupe la gauche du canvas ; la loupe prend le reste s'il est assez large. */
   const cadre = () => ({ largeur: largeurPlan, hauteur, sens: E.sens, marge: 9 });
@@ -20,16 +32,16 @@ function lancer(zone, v, envoyer, o) {
   const proches = E.but ? E.boules.filter((b) => !b.dehors).map((b) => Math.hypot(b.x - E.but.x, b.z - E.but.z)).sort((a, b) => a - b).slice(0, 3) : [];
   const demi = borner((proches.at(-1) ?? 0.5) + 0.15, 0.45, 1.1);
   const physique = () => ({ terrain: E.terrain, cercle: E.cercle, sens: E.sens, objet: { id: 'aide', but: v.but }, boules: [], type: l.type, cible: E.but || { x: 0, z: E.cercle.z - E.sens * 8 }, effet: l.effet });
-  let zoneGeste, boule, jauge, marque, consigne;
+  let surMouvement = null, minuterie = null, zoneGeste, boule, jauge, marque, consigne;
   function chercherForce() {
     clearTimeout(recherche); recherche = setTimeout(() => {
-      if (!vivant || geste || pose) return; cibleForce = trouverLancer(physique()).lancer.force;
+      if (!vivant || geste || pose) return; cibleForce = trouverLancer(physique()).lancer.force; if (aveugle) return;
       let a = 0, b = 1; for (let i = 0; i < 20; i++) { const u = (a + b) / 2; if (u * u * (3 - 2 * u) < cibleForce) a = u; else b = u; }
       if (marque) marque.style.bottom = (10 + boule.clientHeight / 2 + 24 + (zoneGeste.clientHeight * .62 - 24) * (a + b) / 2) + 'px';
     }, 30);
   }
-  function angleVisible(t) { return angleBorne(l.angle + (reduit ? 0 : souffle(t / 1000, geste ? (t - geste.debut) / 1000 : 0))); }
-  function paquet(t, type = 'vise') { return { t: type, tour: v.tour, angle: angleVisible(t), force: l.force, type: l.type, effet: l.effet }; }
+  function angleVisible(t) { if (mode === 'bras') return l.angle; return angleBorne(l.angle + (reduit ? 0 : souffle(t / 1000, geste ? (t - geste.debut) / 1000 : 0))); }
+  function paquet(t, type = 'vise') { return { t: type, tour: v.tour, angle: angleVisible(t), force: aveugle && type === 'vise' ? borner(cibleForce, .01, 1) : l.force, type: l.type, effet: l.effet }; }
   function envoyerVisee(t) {
     if (pose || envoye || ferme || t - dernierEnvoi < 80) return;
     const m = paquet(t); m.angle = Math.round(m.angle * 10000) / 10000; const sig = JSON.stringify(m);
@@ -37,11 +49,13 @@ function lancer(zone, v, envoyer, o) {
   }
   function choisirType(type) { if (geste || envoye || ferme) return; l.type = type; for (const b of commandes.querySelectorAll('[data-type]')) b.setAttribute('aria-pressed', String(b.dataset.type === type)); chercherForce(); }
   if (!pose) {
+    commandes.append(el('div', { class: 'modes', role: 'group', 'aria-label': 'Façon de lancer' }, MODES.filter(([m]) => m !== 'bras' || !sansCapteur || choix === 'bras').map(([m, nom]) => el('button', { 'data-mode': m, 'aria-pressed': String(m === mode), onclick: () => { if (geste || envoye || ferme || (m === 'bras' && sansCapteur)) return; choix = m; ecrire('geste', m); if (m === 'bras') fixerEcran(); o.memo.lancer = { ...l, force: 0 }; o.redessiner(); }, disabled: m === 'bras' && sansCapteur }, nom))));
     if (!v.but) {
       const types = el('div', { class: 'types', role: 'group', 'aria-label': 'Type de lancer' });
       ['roulette', 'demi', 'portee', 'tir'].forEach((type, i) => { const dessin = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); dessin.setAttribute('viewBox', '0 0 50 22'); dessin.setAttribute('aria-hidden', 'true'); const chemin = document.createElementNS(dessin.namespaceURI, 'path'); chemin.setAttribute('d', ['M3 19 Q20 13 47 19', 'M3 19 Q20 -7 33 19 L47 19', 'M3 19 Q24 -17 44 19', 'M3 19 L47 6'][i]); dessin.append(chemin); types.append(el('button', { 'data-type': type, 'aria-pressed': String(type === l.type), onclick: () => choisirType(type) }, dessin, NOMS[type])); }); commandes.append(types);
       const effet = el('input', { type: 'range', min: -1, max: 1, step: .02, value: l.effet, 'aria-label': 'Effet gauche ou droite', oninput: (e) => { if (geste || envoye) return; const n = +e.target.value; l.effet = Math.abs(n) < .13 ? 0 : n; e.target.value = l.effet; }, onchange: chercherForce }); commandes.append(el('label', { class: 'effet' }, 'Effet', el('span', { 'aria-hidden': 'true' }, '↶'), effet, el('span', { 'aria-hidden': 'true' }, '↷')));
     }
+    if (aveugle) piste(); else {
     consigne = el('span', { class: 'consigne' }, v.but ? 'Saisis le cochonnet et glisse vers le haut ↑' : 'Saisis la boule et glisse vers le haut ↑'); jauge = el('div', { class: 'jauge-geste' }); marque = el('span', { class: 'marque-but' }, v.but ? '— 8 mètres' : '— cochonnet');
     boule = el('div', { class: 'boule-acier' + (v.but ? ' bois' : ''), tabindex: 0, role: 'button', 'aria-label': 'Boule : glisser vers le haut pour lancer' });
     zoneGeste = el('div', { class: 'lancer-zone', id: 'lancer-zone' }, consigne, jauge, marque, boule); commandes.append(zoneGeste);
@@ -56,8 +70,49 @@ function lancer(zone, v, envoyer, o) {
     }
     boule.addEventListener('pointerup', (e) => finir(e)); boule.addEventListener('pointercancel', (e) => finir(e, true)); boule.addEventListener('lostpointercapture', (e) => finir(e, true));
     boule.addEventListener('keydown', (e) => { if (envoye || ferme) return; if (e.key === 'ArrowUp') l.force = borner(l.force + .05, .05, 1); else if (e.key === 'ArrowDown') l.force = borner(l.force - .05, .05, 1); else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (l.force <= 0) { l.force = .5; return; } envoye = true; envoyer(paquet(performance.now(), 'tir')); consigne.textContent = 'Bien parti !'; } else return; e.preventDefault(); });
+    }
     chercherForce();
   } else commandes.append(el('p', { class: 'aide-pose' }, 'Touche la zone claire du plan, puis pose.'), el('button', { class: 'poser', id: 'poser', onclick: (e) => { if (envoye || ferme) return; envoye = true; e.target.disabled = true; envoyer({ t: 'poser', tour: v.tour, ...selection }); } }, 'Poser ici'));
+  /* ---------- sans regarder : une grande piste, le bras ou le doigt ---------- */
+  function piste() {
+    const bras = mode === 'bras', b = bras ? creerBras() : null, g = bras ? null : creerGlisse();
+    const titre = el('strong'), aide = el('span'), jauge = el('i', { class: 'elan' }), rond = el('div', { class: 'rond' + (v.but ? ' bois' : '') });
+    zoneGeste = el('div', { class: 'lancer-zone piste ' + mode, id: 'lancer-zone' }, jauge, el('div', { class: 'texte' }, titre, aide), rond); commandes.append(zoneGeste);
+    consigne = titre; const dire = (t, a) => { titre.textContent = t; aide.textContent = a; };
+    const repos = () => bras ? dire('Pose ton pouce ici', 'Pointe le téléphone vers la télé et tiens-le bien') : dire('Regarde la télé', '← glisse de côté pour viser → puis un coup sec vers le haut pour lancer');
+    function partir(vitesse) {
+      if (envoye || ferme) return; const ref = +lire('elan_' + mode) || REF[mode], r = forceDe(vitesse, ref, cibleForce); ecrire('elan_' + mode, apprendre(ref, vitesse, cibleForce, mode, !lire('elan_' + mode)).toFixed(2));
+      l.force = r.force; const m = paquet(performance.now(), 'tir'); envoye = true; geste = null; envoyer(m); o.memo.lancer = { ...l, force: 0 }; o.vibrer([20, 30, 60]); zoneGeste.classList.remove('tenu'); zoneGeste.classList.add('envoye');
+      dire(r.u > 1.18 ? 'Sacré élan !' : r.u < .85 ? 'Tout en douceur…' : 'Beau geste !', 'Regarde la télé');
+    }
+    zoneGeste.addEventListener('contextmenu', (e) => e.preventDefault());
+    if (bras && !autorise) { // iPhone : le mouvement se demande une fois, sur un appui ; ailleurs il arrive souvent sans rien demander
+      surMouvement = (e) => { if (e.alpha != null && !autorise) { autorise = true; o.redessiner(); } }; addEventListener('deviceorientation', surMouvement);
+      zoneGeste.classList.add('attente'); dire('Lance avec le bras !', 'Ton téléphone va demander la permission de suivre ses mouvements'); rond.remove();
+      zoneGeste.append(el('button', { class: 'poser', id: 'mouvement', onclick: () => Capteur.requestPermission().then((x) => x === 'granted').catch(() => false).then((x) => { if (x) autorise = true; else { sansCapteur = true; o.avis?.('Mouvement refusé : lance en glissant le doigt'); } if (vivant) o.redessiner(); }) }, 'Autoriser le mouvement')); return;
+    }
+    repos();
+    if (!bras) {
+      zoneGeste.addEventListener('pointerdown', (e) => { if (geste || envoye || ferme) return; e.preventDefault(); zoneGeste.setPointerCapture(e.pointerId); geste = { id: e.pointerId, debut: performance.now() }; g.baisse(e.timeStamp, e.clientX, e.clientY); zoneGeste.classList.add('tenu'); });
+      zoneGeste.addEventListener('pointermove', (e) => { if (geste?.id !== e.pointerId) return; for (const c of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) l.angle = angleBorne(l.angle + g.bouge(c.timeStamp, c.clientX, c.clientY) * PAS_FIN * 1.3); rond.style.transform = `translate(calc(-50% + ${(l.angle / .32 * 90).toFixed(1)}px), 0)`; });
+      zoneGeste.addEventListener('pointerup', (e) => { if (geste?.id !== e.pointerId) return; const r = g.leve(e.timeStamp); geste = null; zoneGeste.classList.remove('tenu'); if (r) partir(r.vitesse); });
+      for (const nom of ['pointercancel', 'lostpointercapture']) zoneGeste.addEventListener(nom, (e) => { if (geste?.id === e.pointerId) { geste = null; zoneGeste.classList.remove('tenu'); } });
+      return;
+    }
+    let recu = false, fin = 0;
+    const lacher = () => { if (!geste) return; geste = null; zoneGeste.classList.remove('tenu'); jauge.style.height = '0%'; if (!envoye) { repos(); if (fin > 0) dire('Un peu plus d’élan !', 'Garde le pouce posé et balance le bras vers la télé'); } fin = 0; };
+    surMouvement = (e) => {
+      if (e.alpha == null || e.beta == null || e.gamma == null) return; recu = true; if (!geste || envoye || ferme) return;
+      const r = b.mesurer(e.timeStamp, quaternion(e.alpha, e.beta, e.gamma)); l.angle = angleBorne(l.angle + r.vise); jauge.style.height = borner(r.vitesse / 5, 0, 100) + '%'; if (r.elan && !geste.elan) o.vibrer(10); geste.elan = r.elan;
+      if (r.lancer) { partir(r.lancer); jauge.style.height = '0%'; }
+    };
+    addEventListener('deviceorientation', surMouvement);
+    setTimeout(() => { if (vivant && !recu) { sansCapteur = true; o.avis?.('Ce téléphone ne donne pas ses mouvements ici : lance en glissant le doigt'); o.redessiner(); } }, 1200);
+    zoneGeste.addEventListener('pointerdown', (e) => { if (envoye || ferme) return; e.preventDefault(); clearTimeout(fin); fin = 0; if (geste) { geste.id = e.pointerId; return; } geste = { id: e.pointerId, debut: performance.now() }; b.armer(); zoneGeste.setPointerCapture(e.pointerId); zoneGeste.classList.add('tenu'); dire('Tourne pour viser', 'puis balance le bras vers la télé. Garde-le bien en main !'); o.vibrer(15); });
+    // le pouce se lève souvent en plein élan : on écoute encore un peu avant de renoncer
+    for (const nom of ['pointerup', 'pointercancel']) zoneGeste.addEventListener(nom, (e) => { if (geste?.id !== e.pointerId) return; if (nom === 'pointerup') fixerEcran(); clearTimeout(fin); fin = setTimeout(lacher, 450); });
+    minuterie = () => clearTimeout(fin);
+  }
   function pointer(e) {
     const r = plan.getBoundingClientRect(); if (pose) { const p = versTerrain({ x: e.clientX - r.left, y: e.clientY - r.top }, cadre()); selection = { x: borner(p.x, -1.5, 1.5), z: borner(p.z, -7, 7) }; }
     else { if (Math.abs(e.clientX - ancienX) > 1) o.memo.vise = true; l.angle = angleBorne(l.angle + (e.clientX - ancienX) * PAS_FIN); } ancienX = e.clientX;
@@ -93,6 +148,7 @@ function lancer(zone, v, envoyer, o) {
   }
   function dessiner(t) {
     if (!vivant) return;
+    if (aveugle) { if (!envoye) envoyerVisee(t); temps.textContent = v.fin ? secondes(v.fin, window.VILLERS_MANETTE?.S.decalage, Date.now()) + ' s' : ''; raf = requestAnimationFrame(dessiner); return; }
     const r = plan.getBoundingClientRect(), ratio = Math.min(devicePixelRatio || 1, 3);
     if (r.width !== largeur || r.height !== hauteur) { largeur = r.width; hauteur = r.height; largeurPlan = Math.max(120, (hauteur - 18) * 4 / 15 + 26); if (largeur - largeurPlan < 128) largeurPlan = largeur; if (!pose) chercherForce(); plan.width = Math.round(largeur * ratio); plan.height = Math.round(hauteur * ratio); contexte.setTransform(ratio, 0, 0, ratio, 0, 0); }
     contexte.clearRect(0, 0, largeur, hauteur); const a = versPlan({ x: -2 * E.sens, z: -7.5 * E.sens }, cadre()), b = versPlan({ x: 2 * E.sens, z: 7.5 * E.sens }, cadre()); contexte.fillStyle = '#b7a283'; contexte.fillRect(a.x, a.y, b.x - a.x, b.y - a.y); contexte.strokeStyle = '#5d4d39'; contexte.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
@@ -114,11 +170,11 @@ function lancer(zone, v, envoyer, o) {
     temps.textContent = v.fin ? secondes(v.fin, window.VILLERS_MANETTE?.S.decalage, Date.now()) + ' s' : ''; raf = requestAnimationFrame(dessiner);
   }
   messageVue = (m) => { if (m.tour === v.tour && m.t === 'ferme') { ferme = true; if (consigne) consigne.textContent = 'Regarde la télé…'; } };
-  const annuler = () => { geste = null; doigtPlan = null; if (!envoye) l.force = 0; if (boule) boule.style.bottom = ''; if (jauge) jauge.style.height = '0%'; };
+  const annuler = () => { if (mode === 'bras' && geste && !document.hidden) return; geste = null; zoneGeste?.classList.remove('tenu'); doigtPlan = null; if (!envoye) l.force = 0; if (boule) boule.style.bottom = ''; if (jauge) jauge.style.height = '0%'; };
   const cache = () => { if (document.hidden) annuler(); };
   addEventListener('blur', annuler); addEventListener('orientationchange', annuler); document.addEventListener('visibilitychange', cache);
   envoyer({ t: 'pret', tour: v.tour }); raf = requestAnimationFrame(dessiner);
-  return () => { vivant = false; cancelAnimationFrame(raf); clearTimeout(recherche); messageVue = null; zone.classList.remove('petanque-zone'); removeEventListener('blur', annuler); removeEventListener('orientationchange', annuler); document.removeEventListener('visibilitychange', cache); };
+  return () => { vivant = false; cancelAnimationFrame(raf); clearTimeout(recherche); minuterie?.(); if (surMouvement) removeEventListener('deviceorientation', surMouvement); messageVue = null; zone.classList.remove('petanque-zone'); removeEventListener('blur', annuler); removeEventListener('orientationchange', annuler); document.removeEventListener('visibilitychange', cache); };
 }
 function tribune(zone, v, envoyer, o) {
   let choisi = o.memo.pari ?? v.choisi, ferme = false, dernierCri = 0;
