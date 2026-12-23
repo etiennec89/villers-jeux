@@ -723,11 +723,11 @@ function botControl(k, dt) {
   if (k.ink > 0) desired += Math.sin(G.t * 4 + k.n) * 0.35;
   let da = desired - k.psi; da = Math.atan2(Math.sin(da), Math.cos(da));
   const sloppy = Math.max(0, 1 - k.stat) * 2.2; if (sloppy > 0) da += Math.sin(G.t * 1.7 + k.n * 3) * sloppy * 0.25;
-  const c = { s: Math.max(-1, Math.min(1, da * 2.8)), a: 1, b: 0, d: 0, use: false };
+  const c = { s: Math.max(-1, Math.min(1, da * 3.6)), a: 1, b: 0, d: 0, use: false };
   if (T.def.fall && Math.abs(k.d) > hh * 0.7) c.s = Math.max(-1, Math.min(1, c.s - Math.sign(k.d) * 0.6 * Math.sign(Math.cos(k.psi))));
   if (Math.abs(da) > 1.2 && k.v > 12) c.b = 1;
-  // vitesse maximale pour passer le virage (capacité de braquage ≈ 1,15 rad/s, 1,3 en dérapage)
-  const cap = (k.driftDir ? 1.3 : 1.15) * (T.def.fall ? 0.85 : 1), vmax = kmax > 0.002 ? cap / kmax : 999;
+  // vitesse maximale pour passer le virage (capacité de braquage ≈ 1,15 rad/s dans un virage, 1,2 en dérapage)
+  const cap = (k.driftDir ? 1.2 : 1.15) * (T.def.fall ? 0.85 : 1), vmax = kmax > 0.002 ? cap / kmax : 999;
   if (k.v > vmax + 2) c.a = 0; if (k.v > vmax + 7) c.b = 1;
   if (kmax * Math.max(0, k.v) > 0.8 && k.v > 18 && !b.drift) b.drift = 0.6 + Math.min(1.2, kmax * 30);
   b.drift = Math.max(0, (b.drift || 0) - dt); if (kmax * Math.max(0, k.v) < 0.35) b.drift = Math.min(b.drift, 0.1);
@@ -822,13 +822,15 @@ function stepKart(k, dt) {
       const pal = palier(k.charge); if (pal) { k.boost = Math.max(k.boost, [0, 0.6, 1.15, 1.7][pal]); k.v = Math.max(k.v, Math.min(MAXV * 1.12, k.v + 2 + pal * 2)); k.coupAv = 0.4 + pal * 0.25; k.human >= 0 && Sound.sfx(pal > 1 ? "boost" : "mini"); }
       k.driftDir = 0; k.charge = 0;
     }
-    let turn;
+    let turn; const route = k.route = (k.route || 0) + (-0.5 * (T.kyAt(k.s) + T.kyAt(k.s + 9)) * k.v - (k.route || 0)) * Math.min(1, dt * 8); // ce qu'il faut braquer pour suivre la route ici (rad/s)
     // en dérapage : on tourne dans le sens du dérapage, mais la direction permet de l'ouvrir ou de le refermer
-    // on entre vite (0,3 s) dans un arc large ; la direction le resserre ou l'ouvre
+    // l'arc épouse le virage quand on ne touche à rien ; la direction le resserre ou l'ouvre (on n'est jamais obligé de contre-braquer)
     if (k.driftDir) { const t = st * k.driftDir, c0 = k.charge; k.driftIn = Math.min(1, (k.driftIn || 0) + dt / 0.3);
-      const want = k.driftDir * (0.68 + (t < 0 ? 0.82 : 0.6) * t); turn = (k.turn0 || 0) + (want - (k.turn0 || 0)) * k.driftIn; k.charge += dt * (0.8 + Math.max(0, t) * 0.8); // contre-braquer (t < 0) ouvre franchement le dérapage, jusqu'à aller presque droit
+      const base = Math.max(0.3, Math.min(0.9, route * k.driftDir)), want = k.driftDir * (base + (t < 0 ? Math.max(0.5, base - 0.05) : 0.34) * t); turn = (k.turn0 || 0) + (want - (k.turn0 || 0)) * k.driftIn; k.charge += dt * (0.8 + Math.max(0, t) * 0.8); // contre-braquer (t < 0) ouvre franchement le dérapage, jusqu'à aller presque droit
       const p1 = palier(k.charge); if (p1 > palier(c0)) { k.palT = G.t; if (k.human >= 0) { Sound.sfx("charge" + p1); buzz(k, [15 + p1 * 10]); } } }
-    else turn = st * 1.75 * (1 - 0.3 * Math.min(1, k.v / MAXV));
+    else { const e = st * (0.6 + 0.4 * Math.abs(st)), sens = Math.sign(e); turn = e * (1.62 - 0.72 * Math.min(1, Math.max(0, k.v) / MAXV)) + 0.55 * e * Math.max(0, sens * route); } // doux autour du centre, plus calme à fond, un peu d'aide dans les virages
+    // lancé, plus le kart est déjà de travers, moins il continue à se mettre en travers (sinon il finit à 90° de la route) ; revenir dans l'axe reste franc
+    if (!k.air && Math.abs(k.psi) < 1.6 && (turn - route) * k.psi > 0) { const u = Math.max(0, Math.min(1, (Math.abs(k.psi) - 0.28) / 0.6)), vit = Math.max(0, Math.min(1, (k.v - 12) / 10)); turn = route + (turn - route) * (1 - 0.85 * u * u * (3 - 2 * u) * vit); }
     k.turnNow = turn;
     if (onIce) turn *= 0.45;
     if (k.air) turn *= k.glide ? 1.1 : k.rampAir ? 0.75 : 0.95;
