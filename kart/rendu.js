@@ -131,17 +131,19 @@ export function ombresKarts(n) {
 /* ---------- eau ---------- */
 export function eau(couleur, opt = {}) {
   const c = col(couleur), U = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { fonce: { value: c.clone().multiplyScalar(0.62) }, clair: { value: c.clone().lerp(col("#ffffff"), 0.22) }, opacite: { value: opt.opacite ?? 0.94 }, ech: { value: opt.echelle || 1 }, vague: { value: opt.vague ?? 1 }, ecume: { value: opt.ecume ?? 0.5 }, lueur: { value: opt.lueur || 0 } }]);
+  if (opt.reflet) Object.assign(U, opt.reflet.uniformes); // reflet propre à un circuit : { uniformes, code } ; le code définit vec4 reflet(vec3 point, vec3 rayon) (couleur, force)
   Object.assign(U, { t: TEMPS, soleil: SOLEIL, coulSoleil: COUL_SOLEIL, cielBas: CIEL_BAS, cielHaut: CIEL_HAUT, bruit: { value: texBruit() } });
   return new THREE.ShaderMaterial({ uniforms: U, transparent: true, fog: true, side: opt.side || THREE.DoubleSide, depthWrite: opt.ecrire !== false,
     vertexShader: glsl(`varying vec3 vW; #include <fog_pars_vertex>
       void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition; #include <fog_vertex>
       }`),
-    fragmentShader: glsl(`uniform vec3 fonce, clair, soleil, coulSoleil, cielBas, cielHaut; uniform float opacite, ech, vague, ecume, lueur, t; uniform sampler2D bruit; varying vec3 vW; #include <common> #include <fog_pars_fragment>
+    fragmentShader: glsl(`uniform vec3 fonce, clair, soleil, coulSoleil, cielBas, cielHaut; uniform float opacite, ech, vague, ecume, lueur, t; uniform sampler2D bruit; varying vec3 vW; #include <common> #include <fog_pars_fragment> ${opt.reflet ? opt.reflet.code : ""}
       void main(){ vec3 v = cameraPosition - vW; float dist = length(v); v /= dist; vec2 p = vW.xz * 0.02 * ech;
         vec4 a = texture2D(bruit, p + vec2(t * 0.013, t * 0.009)), b = texture2D(bruit, p * 2.3 + vec2(-t * 0.021, t * 0.017)), c = texture2D(bruit, p * 0.31 + vec2(t * 0.004, -t * 0.003));
         float loin = 1.0 / (1.0 + dist * 0.006); vec2 g = ((a.rg - 0.5) + (b.rg - 0.5) * 0.7) * 0.9 * vague * loin; vec3 n = normalize(vec3(g.x, 1.0, g.y)); if (v.y < 0.0) n.y = -n.y;
         float fr = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0); float h = a.b * 0.6 + b.b * 0.4;
         vec3 k = mix(fonce, clair, smoothstep(0.32, 0.72, h * 0.75 + c.b * 0.35)); k = mix(k, mix(cielBas, cielHaut, 0.35), clamp(0.12 + fr * 0.75, 0.0, 0.8));
+        ${opt.reflet ? "{ vec3 nR = normalize(vec3(g.x * 0.3, 1.0, g.y * 0.3)); vec4 q = reflet(vW, reflect(-v, nR)); k = mix(k, q.rgb, q.a * clamp(0.5 + fr, 0.0, 0.92)); }" : ""}
         vec3 r = reflect(-v, n); float sp = pow(max(0.0, dot(r, soleil)), 90.0); k += coulSoleil * sp * 0.9;
         float e = smoothstep(0.60, 0.70, h) * smoothstep(0.42, 0.62, c.b) * ecume * (0.6 + 0.4 * a.a); k = mix(k, vec3(1.0), clamp(e, 0.0, 0.8)); k += clair * lueur;
         gl_FragColor = vec4(k, clamp(opacite + fr * 0.2 + e * 0.3, 0.0, 1.0)); #include <colorspace_fragment> #include <fog_fragment>
@@ -172,6 +174,8 @@ export function texSol(genre, c1, c2, rep) {
       g.globalAlpha = 0.5; for (let i = 0; i < 1500; i++) { g.fillStyle = rgb(mel(r()), 0.8 + r() * 0.4); g.fillRect(r() * w, r() * h, 2, 2); }
     } else if (genre === "roche" || genre === "beton") {
       g.globalAlpha = 0.5; for (let i = 0; i < 420; i++) { const x = r() * w, y = r() * h, R = 4 + r() * 14; partout(w, h, x, y, R, (a, b) => { g.fillStyle = rgb(mel(r()), 0.75 + r() * 0.55); g.beginPath(); for (let q = 0; q < 6; q++) { const an = q * 1.05 + i, m = R * (0.7 + 0.3 * Math.sin(i * 3 + q * 2)); g.lineTo(a + Math.cos(an) * m, b + Math.sin(an) * m); } g.fill(); }); }
+    } else if (genre === "pave") { // pavés réguliers, joints doux
+      const N = 12, H = h / N; g.globalAlpha = 1; g.fillStyle = rgb(mel(0.5), 0.84); g.fillRect(0, 0, w, h); for (let y = 0; y < N; y++) for (let x = 0; x < 8; x++) { const X = x * w / 8 + (y % 2) * w / 16; g.fillStyle = rgb(mel(r()), 0.95 + r() * 0.1); for (const dx of X + w / 8 > w ? [0, -w] : [0]) { g.beginPath(); g.roundRect(X + dx + 1.5, y * H + 1.5, w / 8 - 3, H - 3, 7); g.fill(); } }
     } else { // herbe : des brins clairs et sombres
       g.lineCap = "round"; for (let i = 0; i < 5200; i++) { const x = r() * w, y = r() * h, l = 5 + r() * 11, a = -Math.PI / 2 + (r() - 0.5) * 1.3; g.globalAlpha = 0.55; g.strokeStyle = rgb(mel(r()), 0.72 + r() * 0.62); g.lineWidth = 1 + r() * 1.4; partout(w, h, x, y, 16, (p, q) => { g.beginPath(); g.moveTo(p, q); g.lineTo(p + Math.cos(a) * l, q + Math.sin(a) * l); g.stroke(); }); }
       g.globalAlpha = 0.85; for (let i = 0; i < 26; i++) { g.fillStyle = ["#fff8e0", "#ffe27a", "#ffffff"][i % 3]; g.beginPath(); g.arc(r() * w, r() * h, 1.6 + r() * 1.2, 0, 7); g.fill(); }
