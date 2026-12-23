@@ -5,7 +5,6 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { F, p, ajouterObjets } from "../abords.js";
 import { assembler } from "../fusion.js";
-import { arbreCone } from "../formes.js";
 
 /* le tracé : [longueur, virage, pente en fin de tronçon, genre, largeur] ; les numéros servent partout dans ce fichier */
 const TRACE = [
@@ -113,8 +112,10 @@ function creer(K) {
     const Vd = L("#ffffff", { vertexColors: true, side: THREE.DoubleSide }), Bd = LUM("#ffffff", { vertexColors: true, side: THREE.DoubleSide }), obstacles = [], reserves = [];
 
     /* ----- la forêt : des sapins serrés derrière ceux du bord de piste ----- */
-    { const l = [[], []]; for (let i = 0; i < n; i += 3) for (const sd of [-1, 1]) for (const e of [17, 25, 34, 45]) { if (enVol(i) || i > segs[ELAN][0] - 4 && i < segs[41][0] || i > segs[RUE][0] - 30 && e < 40 || R() < 0.42) continue; const d = sd * (HB[i] + e + R() * 6), x = px[i] + nx[i] * d + (R() - 0.5) * 6, z = pz[i] + nz[i] * d + (R() - 0.5) * 6; if (!clear(x, z, 26 + (e > 30 ? 6 : 0)) || Math.hypot(x - V.x, z - V.z) < 105 || dansLac(x, z) < 1.15) continue; const [j, dj] = pres(x, z); if (dj < HB[j] + 13) continue; l[(i + e) % 2].push({ x, y: terrainH(x, z) - 0.4, z, sx: 1 + R() * 0.75, ry: R() * 6 }); }
-      lot(arbreCone("#5e4152", "#25786f", 8.5, true), Vc, l[0]); lot(arbreCone("#5e4152", "#1f6472", 10, true), Vc, l[1]); }
+    { const l = new Map(); for (let i = 0; i < n; i += 3) for (const sd of [-1, 1]) for (const e of [17, 25, 34, 45]) { if (enVol(i) || i > segs[ELAN][0] - 4 && i < segs[41][0] || i > segs[RUE][0] - 30 && e < 40 || R() < 0.42) continue; const d = sd * (HB[i] + e + R() * 6), x = px[i] + nx[i] * d + (R() - 0.5) * 6, z = pz[i] + nz[i] * d + (R() - 0.5) * 6; if (!clear(x, z, 26 + (e > 30 ? 6 : 0)) || Math.hypot(x - V.x, z - V.z) < 105 || dansLac(x, z) < 1.15) continue; const [j, dj] = pres(x, z); if (dj < HB[j] + 13) continue; const q = Math.floor(i / 70) * 2 + (i + e) % 2; if (!l.has(q)) l.set(q, []); l.get(q).push({ x, y: terrainH(x, z) - 0.4, z, sx: 1 + R() * 0.75, ry: R() * 6 }); }
+      // sapins du fond : trois cônes ouverts, assez pour des arbres vus derrière d'autres ; un lot tous les 140 m, que la caméra peut écarter
+      const loin = (h, v) => assembler([[1, 0, 0.44], [0.76, 0.26, 0.4], [0.5, 0.52, 0.38]].flatMap(([k, y, t], i) => { const co = (r, hh, yy, c) => [new THREE.ConeGeometry(r, hh, 7, 1, true), mat(0, yy, 0, i * 0.5), c]; return [co(2.8 * k, h * t, 1.3 + h * (y + t / 2), v[i]), co(2.8 * k * 0.66, h * t * 0.66, 1.42 + h * (y + t * 0.67), NEIGE)]; }).concat([[F.cyl(0.4, 0.5, 1.8, 5), mat(0, 0.8, 0), "#5e4152"]]));
+      const G2 = [loin(8.5, ["#1f6a62", "#25786f", "#2f8a7c"]), loin(10, ["#1b5866", "#1f6472", "#2a7683"])]; l.forEach((q, k) => { const im = lot(G2[k % 2], Vc, q); im.userData.garder = true; im.computeBoundingSphere(); }); }
 
     /* ----- le télésiège : gare du haut, pylônes, sièges qui montent et descendent au-dessus du slalom ----- */
     { const a = at(8, -(HB[8] + 9), 0), b = at(mil(6, 0.3), HB[mil(6, 0.3)] + 9, 0), A = new THREE.Vector3(a[0], a[1] + 10, a[2]), Bz = new THREE.Vector3(b[0], b[1] + 12, b[2]), dir = Bz.clone().sub(A), len = dir.length(); dir.normalize(); const cap = Math.atan2(dir.x, dir.z), cx = Math.cos(cap), cz = -Math.sin(cap), pts = [], N = 12;
