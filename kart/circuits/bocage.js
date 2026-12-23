@@ -303,7 +303,7 @@ function creerBocage(K) {
 }
 
 export default {
-  id: "bocage", name: "Le Bocage", emoji: "🍎", mot: "Grimpez au pommier géant et envolez-vous !", music: "haras",
+  id: "bocage", name: "Le Bocage", emoji: "🍎", mot: "Grimpez au pommier géant !", music: "haras",
   sky: ["#69bdf7", "#e2f4ff"], fog: "#d6eddc", fogFar: 540, ground: ["#8fd65a", "#79c74a"], genre: "herbe", road: "#c79a63", curb: ["#ff9dbd", "#ffffff"],
   w: 12, elargi: 0.1, bas: 2.6, type: "closed", path: PATH, lenK: LENK, bank: 0.9, fixed: "tonneau", hills: 0, obst: "mouton", sansFleurs: true, sable: 13, sableCoul: ["#93d45c", "#6fb845"], agCoul: "#ffd94f", portique: ["#ff7fa8", "#5fb58a"], dessous: "#e2b27a",
   lumiere: { dir: [-0.42, 0.62, 0.5], soleil: "#fff2d4", force: 2.5, ciel: "#e4f1ff", sol: "#a9c077", fond: 1.6, nuages: 0.5 }, horizon: [0, "#9ed289", "#cbe8c6", 0.10],

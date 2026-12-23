@@ -3,7 +3,7 @@
 cd "$(dirname "$0")" || exit 1; IDS=${1:-theo,christelle}; export GPU=${GPU-1}; t0=$(date +%s); ko=0
 titre() { echo; echo "== $1"; }
 lancer() { titre "$1"; shift; timeout 200 "$@" || { echo "ÉCHEC : $*"; ko=1; }; }
-J=$(node -e 'const c=["eve","classique","bolide","atalante"];console.log(JSON.stringify(process.argv[1].split(",").map((x,k)=>[x,c[k%4],(k*2)%12])))' "$IDS")
+J=$(node -e 'const c=["eve","classique","bolide","atalante"];console.log(JSON.stringify(process.argv[1].split(",").map((x,k)=>[x,c[k%4],(k*2)%6])))' "$IDS")
 lancer "manette et course" node kq_phone.js
 lancer "pilotes en jeu" node kmine.js "$J"
 [ -f ../../boum/t_stand.html ] && lancer "Boum debout et marche" node kstand.js "$IDS"

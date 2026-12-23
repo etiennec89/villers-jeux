@@ -511,7 +511,7 @@ export function buildTrack(def, scene) {
     const f = frame(s), g = new THREE.Group(), pm = lambert(c1), BAR = BARAt(s), W = 2 * halfAt(s);
     [-1, 1].forEach((sd) => { const p = new THREE.Mesh(new THREE.BoxGeometry(1.2, 10, 1.2), pm); p.position.set(0, 5, sd * (BAR + 1.2)); g.add(p); });
     const t = banTex(txt, c1, c2), bm = new THREE.MeshLambertMaterial({ map: t });
-    const b = new THREE.Mesh(new THREE.BoxGeometry(1, 2.6, 2 * BAR + 3.5), [lambert("#1d3557"), lambert("#1d3557"), lambert("#1d3557"), lambert("#1d3557"), bm, bm]); b.position.y = 10; g.add(b);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1, 2.6, 2 * BAR + 3.5), [bm, bm, lambert("#1d3557"), lambert("#1d3557"), lambert("#1d3557"), lambert("#1d3557")]); b.position.y = 10; g.add(b);
     const line = new THREE.Mesh(new THREE.PlaneGeometry(3.2, W), new THREE.MeshLambertMaterial({ map: chk })); line.rotation.x = -Math.PI / 2; line.position.y = 0.08; g.add(line);
     const M = new THREE.Matrix4().makeBasis(f.T, f.U, f.R); g.quaternion.setFromRotationMatrix(M); g.position.copy(f.p); group.add(g);
   }

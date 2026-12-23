@@ -8,6 +8,8 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 
 ## En cours (branche `contributions`, pas encore sur `main`)
 
+## 23/12/2026 : six circuits redessinés
+
 ### Nouveau
 - **Kart, six circuits au lieu de treize**, redessinés un par un avec chacun son moment fort : Tour de Villers, Port d'Honfleur, Le Bocage, Station des neiges, Mont-Saint-Michel et Villers by night. *(Aurel, 23/12)*
 
@@ -15,6 +17,9 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Kart, la route** : plus étroite, avec un revêtement et des bordures qui changent en chemin, et un décor bien plus proche. *(Aurel, 23/12)*
 - **Kart, choix du circuit** : six grandes images, avec le moment fort de chaque circuit. *(Aurel, 23/12)*
 - **Lancer Villers Jeux** : la télé s'ouvre dans sa propre fenêtre Chrome, sur la carte graphique puissante du PC, sans rien régler. *(Aurel, 23/12)*
+
+### Corrigé
+- **Kart, le portique** de départ et d'arrivée : son texte se lit enfin, il était collé sur les côtés. *(Aurel, 23/12)*
 
 ### Technique
 - **Kart** : un fichier par circuit dans `kart/circuits/` (mode d'emploi : `A-LIRE.md`) ; les images du menu portent le nom du circuit. *(Aurel, 23/12)*
