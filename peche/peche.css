@@ -1,0 +1,12 @@
+/* La pêche en Hobie Cat — télé : le nom des bancs, la plus belle prise, et la jauge de tension au-dessus de chaque bateau. */
+#plus { position:absolute; inset:0; pointer-events:none; } #plus > div { position:absolute; left:0; top:0; }
+#plus .record { left:calc(var(--u) * 1.6); top:calc(var(--u) * 5.8); padding:.3em 1.1em; border-radius:2em; background:#fff8e8ee; font-weight:900; font-size:calc(var(--u) * 1.7); }
+.banc { padding:.12em .8em; border-radius:2em; background:#0c4a6edd; color:#fff; font-weight:900; font-size:calc(var(--u) * 1.4); white-space:nowrap; } .banc.or { background:var(--jaune); color:var(--encre); font-size:calc(var(--u) * 1.8); }
+.ligne { z-index:3; width:calc(var(--u) * 11); display:flex; flex-direction:column; align-items:center; gap:calc(var(--u) * .3); } .ligne.robot { width:calc(var(--u) * 5); z-index:2; }
+.ligne .mot { font-weight:900; font-size:calc(var(--u) * 1.7); line-height:1.1; padding:.1em .7em; border-radius:1em; background:#14304f; color:#fff; white-space:nowrap; } .ligne.robot .mot { display:none; }
+.ligne.touche .mot { font-family:var(--police-titre); font-weight:400; font-size:calc(var(--u) * 3); background:var(--jaune); color:var(--encre); animation:mord .12s infinite alternate; } @keyframes mord { from { transform:rotate(-3deg); } to { transform:rotate(3deg) scale(1.08); } }
+.ligne.touche.robot .mot { display:block; font-size:calc(var(--u) * 1.6); } .ligne.fort .mot { background:#c7371c; } .ligne.mou .mot { background:#1f6fa8; }
+.tension { position:relative; width:100%; height:calc(var(--u) * 1.7); border-radius:calc(var(--u) * .9); background:linear-gradient(90deg, #4aa3df 0 40%, #f0a23a 80%, #e4391e); box-shadow:0 0 0 calc(var(--u) * .28) #fffdf6, 0 0 0 calc(var(--u) * .42) #14304f; } .ligne:not(.lutte) .tension, .ligne:not(.lutte) .pris, .robot .tension { display:none; }
+.tension .vert { position:absolute; top:0; bottom:0; left:var(--v0); right:var(--v1); background:#35b56a; } .tension .aiguille { position:absolute; top:calc(var(--u) * -.5); bottom:calc(var(--u) * -.5); left:calc(min(1, var(--t, .5)) * 100%); width:calc(var(--u) * .7); translate:-50% 0; border-radius:1em; background:#fffdf6; box-shadow:0 0 0 calc(var(--u) * .18) #14304f; }
+.pris { width:82%; height:calc(var(--u) * .8); border-radius:1em; background:#14304fcc; overflow:hidden; } .robot .pris { width:100%; } .pris i { display:block; height:100%; background:var(--jaune); transform-origin:0 50%; transform:scaleX(var(--p, 0)); }
+@media (prefers-reduced-motion:reduce) { .ligne.touche .mot { animation:none; } }
