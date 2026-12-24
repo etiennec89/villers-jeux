@@ -6,7 +6,7 @@ Des jeux de soirée à jouer à plusieurs : le jeu s'affiche sur un **grand écr
 
 | Jeu | Joueurs | En deux mots |
 |---|---|---|
-| 🏎️ [**Villers Kart**](kart/) | 1 à 4, plus des robots | Course en 3D sur six circuits normands, des rues de Villers au Mont-Saint-Michel, objets de la plage normande, dérapages et turbos |
+| 🏎️ [**Villers Kart**](kart/) | 1 à 4, plus des robots | Course en 3D sur six circuits normands, du Grand Tour de la vraie ville de Villers au Mont-Saint-Michel, objets de la plage normande, dérapages et turbos |
 | 💣 [**Villers Boum !**](boum/) | 2 à 32, plus des robots | Arène à bombes : six décors, équipes, couronne, et les éliminés reviennent en crabes |
 | 🥊 [**La Bagarre des Cabines**](bagarre/) | 2 à 8, plus des robots | On se trempe à coups de frite et de seau d'eau, on s'abrite derrière son bouclier, et BAM ! à la mer |
 | 🎓 [**Le Grand Quiz de la Digue**](quiz/) | 2 à 24 | Huit épreuves, 420 questions, seul ou en équipe |
@@ -69,6 +69,6 @@ python -m http.server 8000        # suffit pour regarder les pages
 ## Crédits
 
 - 3D : [Three.js](https://threejs.org/), livré dans `kart/vendor/`. Mise en relation des téléphones : Supabase Realtime, sans table ni donnée enregistrée.
-- Plan des rues : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL).
+- La ville de Villers : maisons, rues, terrains et relief © [IGN](https://geoservices.ign.fr/) (BD TOPO, Parcellaire Express, LiDAR HD, BD ORTHO), licence ouverte Etalab 2.0. Quelques lieux repérés avec [OpenStreetMap](https://www.openstreetmap.org/copyright) (© les contributeurs, ODbL).
 - L'église Saint-Martin a été modelée en regardant des photos de Wikimedia Commons de Doalex, Pymouss, GFreihalter et René Hourdry (CC BY-SA). Aucune photo n'est dans le dépôt.
 - Jeux, personnages, décors et textes : créations originales.

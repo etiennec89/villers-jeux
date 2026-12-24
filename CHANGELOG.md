@@ -22,6 +22,7 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Nouveau jeu, la pêche au trémail** : à marée basse, chacun son filet. On tape pile quand le poisson se prend dedans, plusieurs fois pour un gros, et on laisse passer les petits, les crabes et le phoque qui troue les filets. Entre deux marées, le plus rapide à remonter son filet gagne un bonus. *(Etienne, 24/12)*
 
 ### Mieux
+- **Menu** : des noms courts sur les 19 tuiles, lisibles de loin ; le nom entier s'affiche au-dessus. *(24/12)*
 - **Chasse au trésor** : les 40 énigmes et les ammonites sont réécrites pour la vraie ville. *(Etienne, 23/12)*
 
 ### Corrigé

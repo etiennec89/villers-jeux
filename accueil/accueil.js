@@ -13,7 +13,7 @@ const tuiles = JEUX.map((j, i) => {
   const a = document.createElement("a"); a.className = "jeu"; a.href = j.id + "/"; a.dataset.jeu = j.id; a.style.setProperty("--c", j.couleur); a.setAttribute("aria-label", `${j.nom}. ${j.accroche} ${j.joueurs}`);
   const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); im.src = `accueil/vignettes/${j.id}.webp`; a.append(im);
   const bout = (c, t) => { const s = document.createElement("span"); s.className = c; s.textContent = t; a.append(s); };
-  if (i < 9) bout("touche", i + 1); if (j.id === dernier) bout("dernier", "Dernier joué"); bout("nom", j.nom);
+  if (i < 9) bout("touche", i + 1); if (j.id === dernier) bout("dernier", DEUX ? "Dernier" : "Dernier joué"); bout("nom", (DEUX && j.court) || j.nom);
   a.addEventListener("focus", () => choisir(i)); a.addEventListener("mouseenter", () => choisir(i)); nav.append(a); return a;
 });
 let ici = -1, salon = null, montrer = () => {};
