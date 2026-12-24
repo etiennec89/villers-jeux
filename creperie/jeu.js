@@ -1,4 +1,4 @@
-/* Coup de feu à la crêperie — l'écran de la télé : carte du service, cuisine en direct, bilan en étoiles, podium.
+/* Coup de feu au Mermoz — l'écran de la télé : carte du service, cuisine en direct, bilan en étoiles, podium.
    Règles : regles.js ; cuisines : niveaux.js ; robots et conseils : bot.js ; dessin : rendu.js. Accès console et tests : window.CREPERIE.
    Captures et essais : ?bots=4 remplit la salle, &aller lance, &depart=4, &services=2, &mode=duel, &duree=30 (secondes par service),
    &saut=40 commence à la 40e seconde (tout le monde joué par les robots jusque-là), &robots laisse les robots tenir aussi les places humaines. */
@@ -11,13 +11,13 @@ import { sons } from "./sons.js";
 import { url } from "./icones.js";
 
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), racine = $("creperie"), zAth = $("ath"), zMots = $("mots"), zPan = $("panneau");
-const EQUIPES = [{ nom: "Les Caramel", couleur: "#b3560f" }, { nom: "Les Myrtille", couleur: "#4a56b8" }], THEME = { digue: "plage", quai: "port", ponton: "mont", place: "haras", camion: "foret" };
+const EQUIPES = [{ nom: "Les Caramel", couleur: "#b3560f" }, { nom: "Les Myrtille", couleur: "#4a56b8" }], THEME = { salle: "haras", terrasse: "plage", digue: "plage", quai: "port", ponton: "mont", place: "haras", camion: "foret" };
 const RECORD = "villers_creperie_records", img = (n, c) => el("img", { src: url(n), alt: "", class: c || "" });
 const records = () => { try { return JSON.parse(localStorage.getItem(RECORD)) || {}; } catch (e) { return {}; } };
 let rendu = null, G = null, boucle = 0, avant = 0;
 
 const salle = creerSalle({
-  jeu: "creperie", titre: "Coup de feu à la crêperie", accroche: "Tous en cuisine : ça commande, ça brûle, ça crie. Ensemble !",
+  jeu: "creperie", titre: "Coup de feu au Mermoz", accroche: "Tous en cuisine : ça commande, ça brûle, ça crie. Ensemble !",
   min: 1, max: 8, bots: true,
   options: [
     { id: "mode", nom: "Jeu", valeurs: [{ v: "ensemble", nom: "Ensemble" }, { v: "duel", nom: "Deux cuisines" }], defaut: "ensemble" },

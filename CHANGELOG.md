@@ -15,6 +15,7 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Balade, nouveaux lieux** : Le Mermoz et sa véranda, le dinosaure de verdure dans les jardins de l'office de tourisme, le 9 rue de Strasbourg, le court de la rue des Tennis, le centre nautique. *(Etienne, 23/12)*
 - **Balade, le plan sur le téléphone** : « Le centre » ou « Toute la ville », avec le nom des rues ; on touche un lieu puis « Y aller ». *(Etienne, 23/12)*
 - **Kart, « Le Grand Tour de Villers »** : la course dans la vraie ville, à sa vraie place : départ au 9 rue de Strasbourg, office de tourisme et son dinosaure, mairie, kiosque, église, raccourci vers le domaine du manoir, marais, rue des Tennis, casino, digue, arrivée sur la plage. 4 tours d'une minute, du lever au coucher du soleil. Le mariage avance à chaque tour : l'église, le cocktail, le dîner, la fête et son feu d'artifice. S'ouvre aussi depuis la Balade (9 rue de Strasbourg). L'ancien Tour de Villers reste en réserve (`kart/?tous=1`). *(Etienne, 23/12)*
+- **Coup de feu au Mermoz** : la cuisine à plusieurs se passe maintenant au restaurant Le Mermoz : la salle et sa véranda face à la mer, la terrasse sous les stores vert et blanc, le ponton et le camion de la maison. *(Etienne, 23/12)*
 
 ### Mieux
 - **Chasse au trésor** : les 40 énigmes et les ammonites sont réécrites pour la vraie ville. *(Etienne, 23/12)*

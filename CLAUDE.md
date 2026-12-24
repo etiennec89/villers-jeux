@@ -35,7 +35,7 @@ Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **À cha
 | `accueil/` | Le menu : `jeux.js` = la seule liste des jeux (mettre `pret: true` pour en montrer un), essais : `node accueil/essai.mjs`, et `node accueil/tournee.mjs` (ouvre chaque jeu, un téléphone suit) à lancer après tout changement commun |
 | `villers/` | **Balade à Villers** : la ville (`monde.js`, décor des autres jeux) et la promenade à plusieurs (`balade.js`), chasse au trésor, `editeur.html` + `feuille.html` (chasse maison), `visite.html` (visite solo) |
 | `maries/` | **Les Mariés** : 120 questions, album, livre d'or |
-| `creperie/` | **Coup de feu à la crêperie** : cuisine à plusieurs, 8 services |
+| `creperie/` | **Coup de feu au Mermoz** : cuisine à plusieurs, 8 services |
 | `petanque/` | **Pétanque sur la digue** : physique, robots, 3 terrains |
 | `menteurs/` | **Le Dico des menteurs** : 260 entrées |
 | `plage/` | **Les Jeux de la plage** : tournoi de 8 petites épreuves |

@@ -1,4 +1,4 @@
-/* Coup de feu à la crêperie — le téléphone : carte du service (« service »), stick du kit pendant la cuisine, vote au bilan (« bilan »).
+/* Coup de feu au Mermoz — le téléphone : carte du service (« service »), stick du kit pendant la cuisine, vote au bilan (« bilan »).
    Les deux boutons disent ce qu'ils vont faire (vue « stick » mise à jour par la télé) ; ce que l'on tient s'affiche en bas (message « main »). */
 import { creerManette, el } from "../commun/manette-kit.js";
 import { url } from "./icones.js";
@@ -6,7 +6,7 @@ import { url } from "./icones.js";
 const images = (l, t = 96) => l.map((n) => el("img", { src: url(n, t), alt: "", draggable: "false" }));
 const tenu = el("div", { id: "c-tenu", "aria-hidden": "true" });
 creerManette({
-  jeu: "creperie", titre: "Coup de feu à la crêperie", orientation: "paysage",
+  jeu: "creperie", titre: "Coup de feu au Mermoz", orientation: "paysage",
   sur: { message(m) { if (m && m.t === "main" && Array.isArray(m.l)) tenu.replaceChildren(el("span", null, m.l.length ? "En main" : "Mains libres"), ...images(m.l)); } },
   vues: {
     stick: "stick",

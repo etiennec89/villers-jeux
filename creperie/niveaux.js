@@ -7,7 +7,7 @@
    ~ ^ sols couverts par la marée    = soufflet du camion : ils disparaissent selon « coupures » (secondes) */
 export const NIVEAUX = [
   {
-    id: "fournee", nom: "Première fournée", lieu: "Le kiosque de la digue", decor: "digue", heure: "matin", guide: true,
+    id: "fournee", nom: "Première fournée", lieu: "Le Mermoz, la salle", decor: "salle", heure: "matin", guide: true,
     astuce: "Suis la flèche à ta couleur",
     ingredients: ["sucre", "citron"], recettes: [["sucre"], ["sucre", "citron"]], cadence: 25, patience: 80, repere: [420, 840, 1210, 1480],
     plan: [
@@ -20,7 +20,7 @@ export const NIVEAUX = [
       "##B#b##V##"]
   },
   {
-    id: "vent", nom: "Avis de coup de vent", lieu: "La terrasse face au large", decor: "digue", heure: "vent", ventDir: 1,
+    id: "vent", nom: "Avis de coup de vent", lieu: "La terrasse du Mermoz", decor: "terrasse", heure: "vent", ventDir: 1,
     astuce: "Le vent éteint les billigs : mets-toi devant, ou rallume avec le bouton bleu",
     ingredients: ["sucre", "citron", "chocolat"], recettes: [["sucre"], ["chocolat"], ["sucre", "citron"]], cadence: 24, patience: 72, repere: [280, 580, 970, 1260],
     vents: [28, 58, 88, 118],
@@ -34,7 +34,7 @@ export const NIVEAUX = [
       "##K#k##A#V#"]
   },
   {
-    id: "mouette", nom: "La mouette a l'œil", lieu: "Le port aux goélands", decor: "quai", heure: "midi",
+    id: "mouette", nom: "La mouette a l'œil", lieu: "Le Mermoz, côté plage", decor: "terrasse", heure: "midi",
     astuce: "Cours vers la mouette pour la chasser avant qu'elle ne picore",
     ingredients: ["sucre", "chocolat", "fraise"], recettes: [["sucre"], ["chocolat"], ["chocolat", "fraise"], ["sucre", "fraise"]], cadence: 25, patience: 74, repere: [410, 840, 1200, 1460],
     mouettes: [22, 44, 66, 84, 102, 120, 134],
@@ -48,7 +48,7 @@ export const NIVEAUX = [
       "##A##K##V##"]
   },
   {
-    id: "maree", nom: "Marée montante", lieu: "La cuisine sur le ponton", decor: "ponton", heure: "midi",
+    id: "maree", nom: "Marée montante", lieu: "Le ponton du Mermoz", decor: "ponton", heure: "midi",
     astuce: "Quand l'eau coupe la cuisine, fais passer par le plan du milieu… ou lance !",
     ingredients: ["sucre", "citron", "caramel"], recettes: [["caramel"], ["sucre"], ["sucre", "citron"]], cadence: 26, patience: 80, repere: [280, 530, 870, 1170],
     coupures: { "~": { debut: 26, haut: 15, bas: 21, peau: "eau" } },
@@ -62,7 +62,7 @@ export const NIVEAUX = [
       "#3#Bb   k##V##"]
   },
   {
-    id: "car", nom: "Un car de touristes", lieu: "La place du casino", decor: "place", heure: "soir",
+    id: "car", nom: "Un car de touristes", lieu: "Le Mermoz, un soir d'été", decor: "salle", heure: "soir",
     astuce: "Tout le car commande la même crêpe : préparez-la en série",
     ingredients: ["caramel", "pomme", "jambon", "fromage"], recettes: [["caramel"], ["caramel", "pomme"], ["jambon", "fromage"], ["fromage"]], cadence: 27, patience: 76, repere: [270, 650, 1250, 1600],
     cars: [30, 70, 108], mouettes: [90],
@@ -76,7 +76,7 @@ export const NIVEAUX = [
       "###A##K##Vv#"]
   },
   {
-    id: "camion", nom: "Le camion qui se dédouble", lieu: "La route de la corniche", decor: "camion", heure: "matin",
+    id: "camion", nom: "Le camion qui se dédouble", lieu: "Le camion du Mermoz", decor: "camion", heure: "matin",
     astuce: "Le camion s'ouvre en deux : lance les ingrédients par-dessus la route",
     ingredients: ["chocolat", "fraise", "sucre"], recettes: [["chocolat"], ["sucre"], ["chocolat", "fraise"]], cadence: 27, patience: 82, repere: [190, 490, 700, 1030],
     coupures: { "=": { debut: 24, haut: 13, bas: 21, peau: "route" } }, virages: [14, 45, 78, 112, 138],
@@ -121,7 +121,7 @@ export const NIVEAUX = [
 /* Duel : deux cuisines identiques côte à côte, plus compactes pour rester lisibles à 4 mètres. */
 export const DUELS = [
   {
-    id: "duel-digue", nom: "Duel sur la digue", lieu: "Les deux kiosques", decor: "digue", heure: "midi",
+    id: "duel-digue", nom: "Duel au Mermoz", lieu: "Les deux cuisines du Mermoz", decor: "salle", heure: "midi",
     astuce: "Quatre services d'affilée envoient la mouette chez les voisins",
     ingredients: ["sucre", "citron", "chocolat"], recettes: [["sucre"], ["chocolat"], ["sucre", "citron"]], cadence: 24, patience: 72, repere: [390, 750, 1100, 1350],
     plan: [
