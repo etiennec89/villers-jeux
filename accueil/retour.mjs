@@ -16,7 +16,7 @@ try {
   await tv.send("Page.navigate", { url: base + "villers/?salle=RTVA&qualite=3" }); await attendre(tv, `window.VB && !!VB.ville`, 60000); await attendre(tel, ici("villers/manette.html"));
   await tv.ev(`VB.salle.ajouterClavier && VB.salle.ajouterClavier()`); await tel.ev(`(document.querySelector("[data-char], .v-ami, .v-choix-ami") || { click() {} }).click()`); await wait(900);
   await tv.ev(`VB.salle.lancer()`); const joue = await attendre(tv, `VB.salle.phase === "jeu" && !!VB.G && VB.M.liste.length > 0`); verif("la balade démarre", joue);
-  await tv.ev(`(() => { const m = VB.M.liste[0]; VB.aller(m.cle, 60, -110); })()`); await wait(3600); const ou = JSON.parse(await tv.ev(`JSON.stringify(VB.M.liste.map((m) => [m.x, m.z])[0])`));
+  await tv.ev(`(() => { const m = VB.M.liste[0]; VB.aller(m.cle, 60, -110); })()`); verif("la balade retient l'endroit", await attendre(tv, `(sessionStorage.villers_partie_villers_RTVA || "").includes("[60,-110]")`)); const ou = JSON.parse(await tv.ev(`JSON.stringify(VB.M.liste.map((m) => [m.x, m.z])[0])`));
   await tv.ev(`setTimeout(() => VillersSalon.aller("quiz", "villers"), 20)`); await attendre(tv, ici("quiz/")); await attendre(tel, ici("quiz/manette.html"));
   verif("la télé propose « Retour à la balade »", await attendre(tv, `document.getElementById("villers-menu") && document.getElementById("villers-menu").textContent.includes("balade")`)); await wait(1200);
   await tel.ev(maison); verif("le téléphone propose la balade", await tel.ev(`document.getElementById("vs-voile").textContent.includes("balade")`)); if (process.argv[2]) await tel.shot("retour-2.png");

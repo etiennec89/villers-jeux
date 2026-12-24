@@ -7,6 +7,8 @@ export const PAR_AMI = { /* lucie: "anciens" */ };  // exceptions, ami par ami
 // Sans toucher au code : le bouton « Personnages » du menu d'accueil règle la même chose, pour ce navigateur seulement.
 // La télé envoie son choix aux téléphones (commun/salon.js) : ils montrent les mêmes visages qu'elle.
 // Pour un essai rapide : ?anciens=1 (ou ?anciens=0) dans l'adresse d'un jeu l'emporte sur tout.
+// Arrivés après les anciens modèles (décembre 2026) : ils n'existent qu'en nouveau style, quel que soit le réglage.
+export const SANS_ANCIEN = new Set(["alice", "blandine", "juliette", "arnaudc", "solene", "thomas", "emeric"]);
 const CLE = "villers_visages", VALIDES = ["nouveaux", "anciens"], bon = (v) => (VALIDES.includes(v) ? v : null);
 
 /** Choix gardé dans ce navigateur : { tous: "nouveaux" | "anciens" | null, amis: { id: … } } */
@@ -19,6 +21,7 @@ const garder = (c) => { try { if (!c.tous && !Object.keys(c.amis).length) localS
 
 /** Style à utiliser pour un ami : adresse, puis choix du menu (ami, tous), puis réglage du dépôt (ami, tous). */
 export function style(id, adresse = typeof location === "undefined" ? "" : location.search) {
+  if (SANS_ANCIEN.has(id)) return "nouveaux";
   const q = new URLSearchParams(adresse); if (q.has("anciens")) return q.get("anciens") === "0" ? "nouveaux" : "anciens";
   const c = lire(); return c.amis[id] || c.tous || bon(PAR_AMI[id]) || bon(PAR_DEFAUT) || "nouveaux";
 }

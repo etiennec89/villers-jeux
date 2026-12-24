@@ -9,7 +9,8 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 ## En cours (branche `villers-reel`, pas encore sur `main`)
 
 ### Nouveau
-- **Bouton « maison » sur tous les téléphones** : on revient au menu des jeux sans aller à l'ordinateur. Une confirmation évite de couper une partie par mégarde. *(Etienne, 23/12)*
+- **Sept nouveaux personnages** : Alice, Blandine, Juliette, Arnaud C., Solène, Thomas et Emeric, dans tous les jeux. On est maintenant 42. *(Etienne, 24/12)*
+- **Bouton « maison » sur les deux premiers téléphones connectés** : ils ramènent tout le monde au menu des jeux sans aller à l'ordinateur, avec une confirmation. Si l'un des deux part plus de deux minutes, le suivant prend le relais ; il retrouve son bouton en revenant. *(Etienne, 24/12)*
 - **Retour à la balade** : un jeu ouvert depuis la Balade à Villers y ramène, à l'endroit exact où l'on était, sur la télé comme sur le téléphone. *(Etienne, 23/12)*
 - **Balade : la vraie ville de Villers-sur-Mer**, à l'échelle 1. Les 2 300 vraies maisons (contour, hauteur, toit), les vraies rues avec leurs plaques, les jardins, haies et clôtures, le relief, les étangs du marais, la voie ferrée, la digue et ses descentes. Église, place, mairie, casino, office de tourisme, gare, Paléospace et falaises sont à leur vraie place. *(Etienne, 23/12)*
 - **Balade, nouveaux lieux** : Le Mermoz et sa véranda, le dinosaure de verdure dans les jardins de l'office de tourisme, le 9 rue de Strasbourg, le court de la rue des Tennis, le centre nautique. *(Etienne, 23/12)*

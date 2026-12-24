@@ -9,7 +9,7 @@ import { MeshoptDecoder } from "./vendor/meshopt_decoder.module.js";
 import { creerAvatar, aUnAvatar, precharger as prechargerAvatar, vivre } from "../commun/avatars/avatar.js";
 import { style } from "../commun/avatars/choix.js";
 
-export const PILOTS = new Set(["astrid","etienne","judith","arnaud","vinciane","luc","amance","anais","anatole","aurelien","lucie","cyprien","guillaume","ihab","benoit","simon","theophane","alix","ranto","dorian","guillaumep","malcolm","melissa","julie","jerome","noa","pierre","nanny","tatankoko","cesar","theo","antoine","clement","christelle"]); // personnages déjà modélisés en 3D (les autres gardent leur portrait)
+export const PILOTS = new Set(["astrid","etienne","judith","arnaud","vinciane","luc","amance","anais","anatole","aurelien","lucie","cyprien","guillaume","ihab","benoit","simon","theophane","alix","ranto","dorian","guillaumep","malcolm","melissa","julie","jerome","noa","pierre","nanny","tatankoko","cesar","theo","antoine","clement","christelle","alice","blandine","juliette","arnaudc","solene","thomas","emeric"]); // personnages déjà modélisés en 3D (les autres gardent leur portrait)
 export const hasPilot = (id) => PILOTS.has(id);
 const nouveau = (id) => aUnAvatar(id) && style(id) !== "anciens";
 const CACHE = new Map(), loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);

@@ -1,6 +1,6 @@
 /* Menu d'accueil : les tuiles se pilotent au clavier, à la souris ou depuis n'importe quel téléphone du salon.
    La ville en 3D se charge ensuite, derrière : si elle manque ou si l'ordinateur peine, le décor de plage reste. */
-import { choisirTous, choisirAmi, oublier, style } from "../commun/avatars/choix.js";
+import { choisirTous, choisirAmi, oublier, style, SANS_ANCIEN } from "../commun/avatars/choix.js";
 const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), M = window.VILLERS_MARIAGE;
 const JEUX = window.VILLERS_JEUX.filter((j) => j.pret || q.has("tout")), DEUX = JEUX.length > 8, colonnes = DEUX ? Math.ceil(JEUX.length / 2) : Math.max(6, JEUX.length);
 
@@ -52,15 +52,15 @@ document.addEventListener("villers-mariage", prive); prive();
 /* ---------- visages : nouveaux ou anciens ---------- */
 const amis = (window.VILLERS_AMIS || []).map((a) => (Array.isArray(a) ? { id: a[0], nom: a[1] } : a)).filter((a) => a.id !== "calvin"), fiches = new Map();
 function peindre() {
-  for (const [id, b] of fiches) { const s = style(id, ""); b.dataset.style = s; b.setAttribute("aria-label", `${b.title} : visage ${s === "anciens" ? "ancien" : "nouveau"}, toucher pour changer`); }
-  for (const b of document.querySelectorAll("[data-tous]")) b.setAttribute("aria-pressed", [...fiches.keys()].every((id) => style(id, "") === b.dataset.tous));
+  for (const [id, b] of fiches) { const s = style(id, ""); b.dataset.style = s; b.setAttribute("aria-label", SANS_ANCIEN.has(id) ? `${b.title} : nouveau visage seulement` : `${b.title} : visage ${s === "anciens" ? "ancien" : "nouveau"}, toucher pour changer`); }
+  for (const b of document.querySelectorAll("[data-tous]")) b.setAttribute("aria-pressed", [...fiches.keys()].filter((id) => !SANS_ANCIEN.has(id)).every((id) => style(id, "") === b.dataset.tous));
   if (salon) salon.annoncer(); // les téléphones montrent les mêmes visages
 }
 function ouvrirVisages() {
   if (!fiches.size) for (const a of amis) {
     const b = document.createElement("button"); b.className = "ami"; b.type = "button"; b.title = a.nom; const i = document.createElement("i"), n = document.createElement("span"); n.textContent = a.nom;
-    for (const d of ["portraits", "portraits-anciens"]) { const im = new Image(); im.alt = ""; im.src = `commun/avatars/${d}/${a.id}.webp`; i.append(im); }
-    b.append(i, n); b.onclick = () => { choisirAmi(a.id, b.dataset.style === "anciens" ? "nouveaux" : "anciens"); peindre(); }; fiches.set(a.id, b); $("#amis").append(b);
+    const seul = SANS_ANCIEN.has(a.id); for (const d of seul ? ["portraits"] : ["portraits", "portraits-anciens"]) { const im = new Image(); im.alt = ""; im.src = `commun/avatars/${d}/${a.id}.webp`; i.append(im); }
+    b.append(i, n); b.classList.toggle("seul", seul); if (!seul) b.onclick = () => { choisirAmi(a.id, b.dataset.style === "anciens" ? "nouveaux" : "anciens"); peindre(); }; fiches.set(a.id, b); $("#amis").append(b);
   }
   peindre(); $("#visages").showModal();
 }

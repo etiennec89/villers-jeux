@@ -103,6 +103,7 @@ function assembler(F, B) { // → { nœud: géométrie }
   const joue = F.tete === "bebe" ? .012 : 0; // oreilles agrandies autour de leur attache
   for (const s of [-1, 1]) { const q = P("oreilles").map((r) => demi(r, s)); t.poser(q, F, { e: [F.oreilles, F.oreilles, F.oreilles], c: [-.012, .245, s * .255], d: [0, 0, s * (F.larg - 1) * .26 + s * joue] }); }
   if (chevelu) t.poser(P(coif), F, { e: E, plafond: pl, sommet: pl && pl + marge });
+  if (F.frange && !pl) t.poser(P("coif_frange").map((r) => garder(r, (x, y, z) => x > .09 && y > .27 && Math.abs(z) < .2)), F, { e: E, d: [.006, 0, 0] }); // une frange devant un chignon ou une queue
   if (F.lunettes) { const k = F.lunettes[2] || 1; t.poser(P("lunettes_" + F.lunettes[0]), F, { e: [1, F.haut * k, F.larg * k], c: [0, F.lunettes[2] ? .262 : 0, 0] }); }
   if (F.chapeau) t.poser(P("chapeau_" + F.chapeau[0]), F, { e: E });
   for (const n of F.plus) if (SUR_TETE.test(n)) t.poser(P(n), F, { e: /lunettes/.test(n) ? E : [1, 1, 1], d: [0, 0, 0] });
@@ -118,8 +119,9 @@ function assembler(F, B) { // → { nœud: géométrie }
   if (F.objet) tas("objet").poser(P("objet_" + F.objet), F);
   return Object.fromEntries(Object.entries(T).map(([n, q]) => [n, q.geometrie()]));
 }
-function demi(r, s) { // garde les triangles d'un seul côté (z du signe de s)
-  const map = new Map(), out = { role: r.role, p: [], n: [], o: [], i: [] }; for (let q = 0; q < r.i.length; q += 3) { if (r.p[r.i[q] * 3 + 2] * s < 0) continue; for (let d = 0; d < 3; d++) { const v = r.i[q + d]; if (!map.has(v)) { map.set(v, out.o.length); for (let e = 0; e < 3; e++) { out.p.push(r.p[v * 3 + e]); out.n.push(r.n[v * 3 + e]); } out.o.push(r.o[v]); } out.i.push(map.get(v)); } } return out; }
+const demi = (r, s) => garder(r, (x, y, z) => z * s >= 0, 1); // un seul côté (z du signe de s)
+function garder(r, dedans, nb = 3) { // garde les triangles dont les « nb » premiers sommets passent le test
+  const map = new Map(), out = { role: r.role, p: [], n: [], o: [], i: [] }; for (let q = 0; q < r.i.length; q += 3) { let ok = true; for (let d = 0; d < nb; d++) { const v = r.i[q + d] * 3; if (!dedans(r.p[v], r.p[v + 1], r.p[v + 2])) ok = false; } if (!ok) continue; for (let d = 0; d < 3; d++) { const v = r.i[q + d]; if (!map.has(v)) { map.set(v, out.o.length); for (let e = 0; e < 3; e++) { out.p.push(r.p[v * 3 + e]); out.n.push(r.n[v * 3 + e]); } out.o.push(r.o[v]); } out.i.push(map.get(v)); } } return out; }
 
 /* ---------- visage : texture partagée par personnage, expression par décalage ---------- */
 function texture(F, taille) { const x = new THREE.CanvasTexture(peindreVisages(F, taille)); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; x.userData.keep = true; return x; }

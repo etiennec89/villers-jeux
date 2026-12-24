@@ -14,7 +14,9 @@ export const AMIS = [
   ["guillaumep", "Guillaume P.", "#588157"], ["malcolm", "Malcolm", "#e9c46a"], ["melissa", "Mélissa", "#c08552"], ["julie", "Julie", "#7b2d3b"],
   ["jerome", "Jérôme", "#2d6a4f"], ["noa", "Noa", "#3d3d3d"], ["pierre", "Pierre", "#7aa6d8"], ["nanny", "Nanny", "#2e7d4f"],
   ["tatankoko", "Tata Nkoko", "#8fa6c9"], ["cesar", "César", "#e3b21f"], ["theo", "Théo", "#3a5a8c"], ["antoine", "Antoine", "#1f4d2e"],
-  ["clement", "Clément", "#d4a45e"], ["christelle", "Christelle", "#ec8fb8"], ["calvin", "Calvin", "#b6e000"]
+  ["clement", "Clément", "#d4a45e"], ["christelle", "Christelle", "#ec8fb8"],
+  ["alice", "Alice", "#a4243b"], ["blandine", "Blandine", "#6b7fa3"], ["juliette", "Juliette", "#1f7a6d"], ["arnaudc", "Arnaud C.", "#4a4e69"], ["solene", "Solène", "#d4a373"], ["thomas", "Thomas", "#7f5539"], ["emeric", "Emeric", "#e63322"],
+  ["calvin", "Calvin", "#b6e000"]
 ].map(([id, nom, couleur]) => ({ id, nom, couleur, get img() { return portrait2D(id); } }));
 
 export const AMI = Object.fromEntries(AMIS.map((a) => [a.id, a]));

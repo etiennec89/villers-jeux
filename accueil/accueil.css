@@ -56,6 +56,7 @@ dialog::backdrop { background:#0b1c30b0; }
 .ami i { display:flex; gap:calc(var(--u)*.2); }
 .ami img { width:50%; aspect-ratio:1; border-radius:calc(var(--u)*.6); opacity:.34; filter:grayscale(.8); transition:opacity .15s; }
 .ami[data-style=nouveaux] img:first-child, .ami[data-style=anciens] img:last-child { opacity:1; filter:none; background:#fff; box-shadow:0 0 0 calc(var(--u)*.22) var(--vert); }
+.ami.seul { cursor:default; } .ami.seul i { justify-content:center; }
 .ami:focus-visible { outline:3px solid var(--encre); }
 .v-bouton[aria-pressed=true] { background:var(--vert); color:#fff; --ombre-b:var(--vert-fonce); }
 @media (prefers-reduced-motion:reduce) { .jeu, #choix.change, #ville { transition:none; animation:none; } }
