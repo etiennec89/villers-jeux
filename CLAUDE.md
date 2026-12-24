@@ -37,9 +37,12 @@ Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **À cha
 | `maries/` | **Les Mariés** : 120 questions, album, livre d'or |
 | `creperie/` | **Coup de feu au Mermoz** : cuisine à plusieurs, 8 services |
 | `petanque/` | **Pétanque sur la digue** : physique, robots, 3 terrains |
+| `tennis/` | **Le tennis de la rue des Tennis** : simple, double, roi du court ; vrai court, vraies maisons |
+| `regate/` | **La régate de Villers** : voiliers, vent, risées, 3 parcours, écran partagé jusqu'à 8 |
 | `menteurs/` | **Le Dico des menteurs** : 260 entrées |
 | `plage/` | **Les Jeux de la plage** : tournoi de 8 petites épreuves |
 | `serveur/` | Serveur local pour jouer sans Internet (`Lancer Villers Jeux.bat`) |
+| `commun/plein-air/` | Le socle du tennis, de la régate, de la pêche et du trémail : déroulement (`jeu.js`), image (`vue.js`), personnages (`ami.js`), bateaux ; test de bout en bout : `GPU=1 node commun/plein-air/tests/e2e.mjs tennis` |
 | `commun/` | `net2.js` (réseau v2 : canal rapide « d » + canal fiable « c », préfixes `villerskart-` / `atelier-`), `menu.js` (bouton Menu des jeux) |
 | `outils/` | Outils de fabrication des pilotes 3D, tests du kart et maquettes : voir `outils/README.md` |
 

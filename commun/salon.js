@@ -18,7 +18,7 @@
   if (!window.VillersReseau && script && document.readyState === "loading") document.write('<script src="' + racine + 'commun/net2.js"></' + "script>"); // s'exécute avant la suite de la page
   const PAGES = { menu: "manette.html", kart: "kart/manette.html", boum: "boum/manette.html", atelier: "atelier/joueur.html" };
   const ECRANS = { menu: "", kart: "kart/", boum: "boum/", atelier: "atelier/" };
-  for (const j of ["villers", "probable", "imposteur", "plage", "maries", "petanque", "bagarre", "creperie", "menteurs", "quiz", "musique", "ceremonie"]) { PAGES[j] = j + "/manette.html"; ECRANS[j] = j + "/"; }
+  for (const j of ["villers", "probable", "imposteur", "plage", "maries", "petanque", "bagarre", "creperie", "menteurs", "quiz", "musique", "ceremonie", "tennis", "regate", "peche", "tremail"]) { PAGES[j] = j + "/manette.html"; ECRANS[j] = j + "/"; }
   const LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
   const serveur = () => (window.VillersReseau ? window.VillersReseau.serveur() : null);

@@ -42,6 +42,7 @@ Des clins d'œil privés (fête, mariage) sont cachés dans les jeux. **Prénoms
 | `villers/` | la ville en 3D (`monde.js`, `plan.js`), la balade à plusieurs, la chasse au trésor et son atelier (`editeur.html`, `feuille.html`) |
 | `kart/`, `boum/`, `atelier/` | jeux d'origine, avec leur propre salle d'attente |
 | `bagarre/`, `quiz/`, `probable/`, `musique/`, `imposteur/`, `menteurs/`, `petanque/`, `creperie/`, `plage/`, `maries/`, `ceremonie/` | jeux sur le kit commun |
+| `tennis/`, `regate/`, `peche/`, `tremail/` | jeux de plein air : `commun/plein-air/` (`jeu.js` déroule la partie, `vue.js` dessine, `ami.js` les personnages) ; dans chaque dossier, `regles.js` (pur, testé), `scene.js` (image), `jeu.js` (affichages) |
 
 Personnages 3D dans un jeu : passer par `boum/persos.js` (corps animé) ou `commun/avatars/avatar.js`. Portraits : `portrait()` du kit. Les deux respectent le choix des visages, il n'y a rien à faire de plus.
 

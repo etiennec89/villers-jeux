@@ -17,6 +17,8 @@ Des jeux de soirée à jouer à plusieurs : le jeu s'affiche sur un **grand écr
 | 🎭 [**L'Imposteur**](imposteur/) | 3 à 16 | Tout le monde a le même mot, sauf un |
 | 📖 [**Le Dico des menteurs**](menteurs/) | 3 à 16 | Inventer une fausse réponse et la faire croire aux autres |
 | 🎯 [**Pétanque sur la digue**](petanque/) | 1 à 12, plus des robots | On lance avec le bras, téléphone en main, ou d'un geste du doigt ; la tribune parie |
+| 🎾 [**Le tennis de la rue des Tennis**](tennis/) | 1 à 8, plus des robots | Le court à sa vraie place ; simple, double, ou « roi du court » à partir de cinq |
+| ⛵ [**La régate de Villers**](regate/) | 1 à 8, plus des robots | Trois parcours de bouées devant la digue, écran partagé, vent, risées et seaux d'eau |
 | 🥞 [**Coup de feu au Mermoz**](creperie/) | 1 à 8, plus des robots | Tous en cuisine, avec la marée et les mouettes |
 | 🏖️ [**Les Jeux de la plage**](plage/) | 1 à 20, plus des robots | Un tournoi de petites épreuves sur le sable, au hasard ou au choix parmi huit |
 | 💐 [**Les Mariés**](maries/) | 4 à 24 | Un duo vedette répond en secret, les invités parient |

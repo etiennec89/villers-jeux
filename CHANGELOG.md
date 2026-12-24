@@ -16,6 +16,8 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Balade, le plan sur le téléphone** : « Le centre » ou « Toute la ville », avec le nom des rues ; on touche un lieu puis « Y aller ». *(Etienne, 23/12)*
 - **Kart, « Le Grand Tour de Villers »** : la course dans la vraie ville, à sa vraie place : départ au 9 rue de Strasbourg, office de tourisme et son dinosaure, mairie, kiosque, église, raccourci vers le domaine du manoir, marais, rue des Tennis, casino, digue, arrivée sur la plage. 4 tours d'une minute, du lever au coucher du soleil. Le mariage avance à chaque tour : l'église, le cocktail, le dîner, la fête et son feu d'artifice. S'ouvre aussi depuis la Balade (9 rue de Strasbourg). L'ancien Tour de Villers reste en réserve (`kart/?tous=1`). *(Etienne, 23/12)*
 - **Coup de feu au Mermoz** : la cuisine à plusieurs se passe maintenant au restaurant Le Mermoz : la salle et sa véranda face à la mer, la terrasse sous les stores vert et blanc, le ponton et le camion de la maison. *(Etienne, 23/12)*
+- **Nouveau jeu, le tennis de la rue des Tennis** : le court à sa vraie place, entouré des vraies maisons. On vise avec le stick et on frappe quand l'anneau se referme sur la balle ; lobs, amortis, smashs. Seul contre un robot, en simple, en double, ou « roi du court » de 5 à 8. *(Etienne, 24/12)*
+- **Nouveau jeu, la régate de Villers** : trois parcours de bouées devant la digue, écran partagé jusqu'à huit, vent, risées, turbo et seaux d'eau. *(Etienne, 24/12)*
 
 ### Mieux
 - **Chasse au trésor** : les 40 énigmes et les ammonites sont réécrites pour la vraie ville. *(Etienne, 23/12)*
@@ -24,6 +26,7 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Reprise d'une partie** : si la télé rechargeait la page deux fois de suite, la partie interrompue était perdue. *(23/12)*
 
 ### Technique
+- `commun/plein-air/` : le socle des jeux de plein air. `villers/quartier.js` : un morceau de la vraie ville à poser dans n'importe quel jeu. *(24/12)*
 - Les tests de navigateur marchent aussi avec Edge, sans installer Chrome. *(23/12)*
 - Ville : données ouvertes de l'IGN (BD TOPO, cadastre, LiDAR HD, BD ORTHO) dans `villers/donnees.js`, refaites par `villers/outils/reel.mjs`. *(23/12)*
 - Kart : un circuit peut suivre un vrai plan (`points`), choisir son nombre de tours (`tours`), finir ailleurs qu'au départ (`arrivee`), changer de lumière et de décor en course (`journee`, `tour`). Voir `kart/circuits/A-LIRE.md`. *(23/12)*
