@@ -7,16 +7,17 @@ import * as THREE from "../vendor/three.module.min.js";
 import { eau } from "../rendu.js";
 import { colline, cheval } from "../formes.js";
 import { TUNNELS } from "../galeries.js";
-import { pierre, ganivelle, haie, lisse } from "../villers.js";
+import { pierre, ganivelle, haie, lisse, lisseBrune } from "../villers.js";
 import { POINTS, LARGEUR, ECHELLE as S, enPiste } from "./grandtour-trace.js";
 import { GENRES, MAISONS, OBJETS, CLOTURES, MONUMENTS, ETANGS } from "./grandtour-ville.js";
-import { Bloc, batir, cloture, caractere } from "../../villers/batir.js";
+import { Bloc, batir, cloture } from "../../villers/batir.js";
 import { matiereMaison } from "../../villers/facades.js";
 import { journee, creerFete } from "./grandtour-fete.js";
+import { batiments, equiper, ARBRES } from "./grandtour-haras.js";
 export { journee };
 
 const doux = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-TUNNELS.domaine = { name: "RACCOURCI DU DOMAINE", wall: "#e9d8b4", dark: "#bfa477", lamp: "#ffd98a", deco: "pierres", face: ["#7dbb52", "#69a744"], sign: ["#7a2f45", "#fff3e0"] };
+TUNNELS.domaine = { name: "LA SALLE DU DÎNER", wall: "#f6e6c6", dark: "#6b4329", lamp: "#ffdc9a", deco: "poutres", face: ["#7dbb52", "#69a744"], sign: ["#7a2f45", "#fff3e0"] };
 /* le vrai trait de côte (le mur de la digue), d'ouest en est */
 const COTE = [[-1400, 330], [-825, 64], [-677, -5], [-546, -66], [-417, -128], [-394, -129], [-327, -159], [-262, -189], [-152, -239.5], [-82, -271], [-46, -289], [-33, -304], [9, -323], [58, -347], [96, -361], [150, -388], [240, -434], [328, -481], [372, -505], [456, -553.5], [900, -800]];
 const BORDC = COTE.slice(0, -1).map(([ax, az], i) => { const [bx, bz] = COTE[i + 1], l = Math.hypot(bx - ax, bz - az); return { ax, az, tx: (bx - ax) / l, tz: (bz - az) / l, l }; });
@@ -32,12 +33,6 @@ function lireMaisons() {
   const l = [], M = MAISONS; let i = 0; while (i < M.length) { const [np, nt, forme, goutte, faite, teinte, mur, dr, genre, n, rue] = M.slice(i, (i += 11)), poly = []; for (let k = 0; k < np; k++) poly.push([M[i++] / 10, M[i++] / 10]); const murs = M.slice(i, (i += np)), toits = []; for (let k = 0; k < nt; k++, i += 6) toits.push({ x: M[i] / 10, z: M[i + 1] / 10, l: M[i + 2] / 10, p: M[i + 3] / 10, a: M[i + 4] / 1000, h: M[i + 5] / 10 });
     const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]), x = (Math.min(...xs) + Math.max(...xs)) / 2, z = (Math.min(...zs) + Math.max(...zs)) / 2, t = toits[0]; l.push({ n, poly, murs, toits, forme, goutte: goutte / 10, faite: faite / 10, teinte, mur, ardoise: !!(dr & 1), annexe: !!(dr & 2), boutique: !!(dr & 4), genre: GENRES[genre], rue: rue / 10, x, z, l: t ? t.l : Math.max(...xs) - Math.min(...xs), p: t ? t.p : Math.max(...zs) - Math.min(...zs), r: Math.max(...poly.map((p) => Math.hypot(p[0] - x, p[1] - z))) }); }
   return l;
-}
-/* une maison simple pour le domaine : rectangle l × p, style voulu (0 enduit, 1 brique, 2 pierre, 3 colombages) */
-const TEINTE = (r, g, b) => (r >> 3 << 10) | (g >> 3 << 5) | b >> 3;
-function batisse(x, z, l, p, goutte, faite, forme, ardoise, style, porte = 2) {
-  const poly = [[x - l / 2, z - p / 2], [x + l / 2, z - p / 2], [x + l / 2, z + p / 2], [x - l / 2, z + p / 2]], long = l >= p, b = { poly, murs: [1, 1, 1, 1], toits: [{ x, z, l: long ? l : p, p: long ? p : l, a: long ? 0 : Math.PI / 2, h: faite }], forme, goutte, faite, teinte: ardoise ? TEINTE(88, 96, 108) : TEINTE(168, 92, 62), mur: style === 3 ? 0 : [3, 4, 1][style], ardoise, annexe: false, boutique: false, genre: "", rue: 9, x, z, l, p, r: Math.hypot(l, p) / 2 };
-  b.murs[porte] = 2; for (b.n = 5; b.n < 900; b.n++) if (caractere(b).style === style) break; return b;
 }
 const DOM = { x: 178, z: 13 }; // milieu de la pelouse, sur le plan
 const VILLE = [[0, 9], [15, 24]], enVille = (k) => k <= 9 || k >= 15;
@@ -65,10 +60,10 @@ export function creer(K) {
     if (k === 13 || k === 12) c.lerp(COUL.pre, 0.6 * tache);
     if (k === 14 || etang(X, Z) < 18) c.lerp(COUL.marais, 0.7).lerp(COUL.vase, doux(6, 0, etang(X, Z)));
     if (enVille(k) && k < 21) c.lerp(COUL.pave, doux(HB0[i] + 9, HB0[i] + 3, d) * 0.9);
-    const lx = X - DOM.x, lz = Z - DOM.z; if (k >= 11 && k <= 13) { const al = Math.max(doux(4.4, 3, Math.abs(lz + 9.6)) * (Math.abs(lx) < 38 ? 1 : 0), doux(3.6, 2.4, Math.abs(Math.abs(lx) - 36)) * (lz > -14 && lz < 20 ? 1 : 0)); c.lerp(COUL.gravier, al); }
+    const lx = X - DOM.x, lz = Z - DOM.z; if (k >= 11 && k <= 13) { const al = Math.max(doux(1.08, 0.94, Math.hypot(lx / 45, (lz + 3) / 13.5)), doux(3.6, 2.4, Math.abs(Math.abs(lx) - 38)) * (lz > -14 && lz < 20 ? 1 : 0)); c.lerp(COUL.gravier, al); /* la cour de gravier rosé */ }
     if (du > -9) c.lerp(COUL.sable, doux(-7, -2, du)).lerp(COUL.mouille, doux(58, 80, du)); return c;
   }
-  const maisons = lireMaisons(), dom = [batisse(3, -19, 22, 13, 5.6, 11.5, 1, false, 3), batisse(-10.5, -19, 6, 16, 5.2, 10.6, 1, false, 3), batisse(0, -39, 26, 9, 3.4, 7.8, 1, false, 3), batisse(-42, -31, 7, 20, 3, 7, 1, false, 3, 1), batisse(41, -28, 7, 20, 3, 7, 1, false, 3, 3), batisse(4, 60, 34, 14, 4.8, 11, 1, true, 1, 0), batisse(-62, 52, 40, 8, 3, 6.8, 1, true, 1, 0)];
+  const maisons = lireMaisons(), dom = batiments();
   dom.forEach((b) => { b.poly.forEach((q) => { q[0] += DOM.x; q[1] += DOM.z; }); b.x += DOM.x; b.z += DOM.z; b.toits.forEach((t) => { t.x += DOM.x; t.z += DOM.z; }); }); maisons.push(...dom);
   const chezEux = (x, z, m) => { const X = RX(x), Z = RZ(z); for (const b of maisons) { if (Math.hypot(b.x - X, b.z - Z) > b.r + m) continue; for (let i = 0, j = b.poly.length - 1; i < b.poly.length; j = i++) { const [ax, az] = b.poly[i], ux = b.poly[j][0] - ax, uz = b.poly[j][1] - az, t = Math.max(0, Math.min(1, ((X - ax) * ux + (Z - az) * uz) / (ux * ux + uz * uz || 1))); if (Math.hypot(X - ax - ux * t, Z - az - uz * t) < m) return true; } } return false; };
   const domaine = (x, z) => { const a = RX(x) - DOM.x, b = RZ(z) - DOM.z; return Math.abs(a) < 52 && b > -48 && b < 17; };
@@ -84,7 +79,8 @@ export function creer(K) {
     const sR = (x, z) => brut(...W(x, z)) / S, mat = matiereMaison(), blocs = new Map(), bloc = (x, z) => { const k = Math.floor(x / 72) + "," + Math.floor(z / 72); if (!blocs.has(k)) blocs.set(k, Bloc()); return blocs.get(k); }, morceaux = [];
     for (const b of maisons) { const h = b.poly.map(([x, z]) => sR(x, z)); b.y = Math.max(sR(b.x, b.z), h.reduce((a, q) => a + q, 0) / h.length); b.bas = Math.min(...h) - 1.2; batir(bloc(b.x, b.z), b); }
     for (let i = 0, k = 0; i < CLOTURES.length; i += 5, k++) { const q = CLOTURES.slice(i, i + 4).map((v) => v / 10); cloture(bloc((q[0] + q[2]) / 2, (q[1] + q[3]) / 2), [...q, CLOTURES[i + 4]], k, sR); }
-    for (const [a, b, c, d, k] of [[-52, -47, 52, -47, 4], [-52, -47, -52, 1, 4], [52, -47, 52, 14, 4], [-27, -13, -14, -13, 2], [15, -13, 37, -13, 2]]) cloture(bloc(DOM.x + (a + c) / 2, DOM.z + (b + d) / 2), [a + DOM.x, b + DOM.z, c + DOM.x, d + DOM.z, k], 7, sR);
+    for (const [a, b, c, d, k] of [[-52, -47, 52, -47, 4], [-50, -25, -27, -25, 2], [20, -10.6, 30, -10.6, 2], [34, -10.6, 42, -10.6, 2]]) cloture(bloc(DOM.x + (a + c) / 2, DOM.z + (b + d) / 2), [a + DOM.x, b + DOM.z, c + DOM.x, d + DOM.z, k], 7, sR);
+    equiper(bloc(DOM.x, DOM.z), dom, DOM, sR, (x, z) => { const [a, b] = W(x, z), [i, d] = pres(a, b); return d > HB0[i] + 2.2; });
     for (const B of blocs.values()) { if (B.vide) continue; const g = B.finir(), m = new THREE.Mesh(g, mat); m.scale.setScalar(S); m.position.set(-cx, 0, -cz); m.userData.garder = true; group.add(m); const s = g.boundingSphere; morceaux.push({ m, c: s.center.clone().multiplyScalar(S).add(m.position), r: s.radius * S }); }
     /* ----- trottoirs le long des rues ----- */
     const dalles = toile(256, 128, (g) => { g.fillStyle = "#d8cfbf"; g.fillRect(0, 0, 256, 128); for (let y = 0; y < 2; y++) for (let x = -1; x < 5; x++) { g.fillStyle = (x + y) % 3 ? "#e6ddcc" : "#d9cfbb"; g.fillRect(x * 64 + (y % 2) * 32 + 1.5, y * 64 + 1.5, 61, 61); } }), mD = L("#ffffff", { map: dalles, side: THREE.DoubleSide }), pas = SPACING / 5;
@@ -116,7 +112,9 @@ export function creer(K) {
     const monuments = []; for (const [id, x, z, a, e] of MONUMENTS) { const [u, v] = W(x, z); monuments.push({ id, x: u, y: brut(u, v) - 0.05, z: v, a, e: e * S }); }
     for (const id in OBJETS) { const q = OBJETS[id]; for (let i = 0; i < q.length; i += 4) { const [x, z] = W(q[i] / 10, q[i + 1] / 10); if (domaine(x, z)) continue; monuments.push({ id, x, y: brut(x, z) - 0.05, z, a: q[i + 2] / 100, e: q[i + 3] / 100 * S }); } }
     // un rideau d'arbres autour du domaine et au bord du raccourci
-    for (const [id, x, z, e] of [["arbre_rond", -58, -30, 1.5], ["arbre_rond", -57, -12, 1.4], ["arbre_pin", -60, -45, 1.6], ["arbre_rond", 58, -38, 1.5], ["arbre_pommier", 60, -20, 1.4], ["arbre_rond", -22, -52, 1.6], ["arbre_rond", 4, -55, 1.7], ["arbre_rond", 30, -53, 1.5], ["arbre_pommier", 30, 44, 1.4], ["arbre_pommier", 44, 56, 1.4], ["arbre_pommier", 60, 50, 1.4], ["arbre_pommier", 76, 44, 1.4], ["arbre_rond", 90, 60, 1.6], ["arbre_rond", -36, 60, 1.6], ["arbre_pin", 98, 38, 1.6], ["arbre_rond", -90, 66, 1.5], ["massif", -20, 15, 1.3], ["massif", 20, 15, 1.3], ["massif", -9, -11, 1.2], ["massif", 12, -11, 1.2], ["saule", 92, -44, 1.6], ["saule", 60, -62, 1.5], ["roseaux", 100, -70, 1.6], ["roseaux", 98, -90, 1.6], ["saule", 104, -110, 1.5]]) { const [a, b] = LD(x, z), [i, d] = pres(a, b); if (d < HB0[i] + 4 && id !== "massif" || d < HB0[i] + 1.5) continue; monuments.push({ id, x: a, y: brut(a, b) - 0.05, z: b, a: x, e: e * S * 0.9 }); }
+    for (const [id, x, z, e] of ARBRES) { const [a, b] = LD(x, z), [i, d] = pres(a, b); if (d < HB0[i] + 4 && id !== "massif" || d < HB0[i] + 1.5) continue; monuments.push({ id, x: a, y: brut(a, b) - 0.05, z: b, a: x, e: e * S * 0.9 }); }
+    // l'allée de grands arbres du haras, de part et d'autre de la route, sans cacher la cour
+    for (let i = mil(11, 0.05), k = 0; i < segs[13][1]; i += Math.round(15 / SPACING), k++) for (const sd of [-1, 1]) { const j = J(i), e = (1.75 + (k * 7 + sd) % 3 * 0.14) * S, q = at(j, sd * (HB0[j] + 4.4 * e / S + 1), 0), X = RX(q[0]) - DOM.x, Z = RZ(q[2]) - DOM.z; if (Z < 22 && X > -44 && X < 46 || pres(q[0], q[2])[1] < HB0[j] + 6 || chezEux(q[0], q[2], 4) || etang(RX(q[0]), RZ(q[2])) < 3 || monuments.some((m) => Math.hypot(m.x - q[0], m.z - q[2]) < 7)) continue; monuments.push({ id: "arbre_rond", x: q[0], y: brut(q[0], q[2]) - 0.05, z: q[2], a: k * 1.7, e }); }
     // les lampes des réverbères, allumées quand le jour baisse
     return { monuments, reserves: maisons.map((b) => { const [x, z] = W(b.x, b.z); return [x, z, b.r * S * 0.8]; }), obstacles: F.obstacles, morceaux, tour: F.tour };
   }
@@ -131,7 +129,7 @@ export default { id: "grandtour", name: "Le Grand Tour de Villers", emoji: "🌅
   penche: (r) => r * 0.3, piste: BITUME, loops: [], corks: [], ramps: [],
   sols: [[7, 9, { base: "#d2bfa0", motif: "paves", rive: "#17a9bf", axe: "#fffaf0", fleche: "#e6d9c4" }], [10, 10, { base: "#d9b896", motif: "dalles", rive: "#fff1d6", axe: "#fff1d6", fleche: "#f0dcc0" }], [11, 13, { base: "#e8c4a8", motif: "terre", rive: "#fffaf0", axe: "#fffaf0", fleche: "#f7e2cf" }], [14, 14, { base: "#b98650", motif: "planches", rive: "#f4e6c8", axe: "#fff3d6", fleche: "#d9ab74" }], [18, 20, { base: "#e2cfae", motif: "dalles", rive: "#17a9bf", axe: "#fffaf0", fleche: "#f6ead2" }], [21, 23, { base: "#e0bd82", motif: "terre", rive: "#fff3d6", axe: "#fffaf0", fleche: "#f3dcae" }]],
   cotes: [[7, 9, "#d9cdb4", "#cbbd9f"], [18, 20, "#e6dac0", "#d8c9aa"], [21, 23, "#edd6a0", "#dfc48a"]],
-  bords: [[0, 9, muretVille], [10, 10, { h: 0.6, e: 0.6, dessus: "#efe2c8", dessin: pierre, long: 6 }], [11, 13, { h: 0.85, e: 0.3, c: "#ffffff", dessus: "#ffffff" }], [14, 14, { dessin: lisse, h: 0.9, e: 0.4, dessus: "#d6a468", long: 7 }], [15, 17, { dessin: haie, h: 0.75, e: 0.9, dessus: "#6fae4c", long: 6 }], [18, 20, { h: 0.4, e: 0.5, c: "#fff6e4", dessus: "#17a9bf" }], [21, 23, { dessin: ganivelle, h: 0.8, e: 0.35, dessus: "#d9b67e", long: 5 }], [24, 24, muretVille]],
+  bords: [[0, 9, muretVille], [10, 10, { h: 0.6, e: 0.6, dessus: "#efe2c8", dessin: pierre, long: 6 }], [11, 13, { dessin: lisseBrune, h: 0.9, e: 0.32, dessus: "#4a3529", long: 7 }], [14, 14, { dessin: lisse, h: 0.9, e: 0.4, dessus: "#d6a468", long: 7 }], [15, 17, { dessin: haie, h: 0.75, e: 0.9, dessus: "#6fae4c", long: 6 }], [18, 20, { h: 0.4, e: 0.5, c: "#fff6e4", dessus: "#17a9bf" }], [21, 23, { dessin: ganivelle, h: 0.8, e: 0.35, dessus: "#d9b67e", long: 5 }], [24, 24, muretVille]],
   lumiere: { dir: [0.85, 0.13, -0.5], soleil: "#ffb27a", force: 2.3, ciel: "#d8d4f0", sol: "#c9a08a", fond: 1.35, nuages: 0.55, coulNuages: "#ffd0b8" }, horizon: [3, "#35a2c6", "#9ad3e8", 0.05], tunnel: ["domaine"], colline: ["#8fc25e", "#7db350"],
   abords: { suites: RIEN.suites, grands: [], guirlandes: ["#ffffff", "#17a9bf", "#ff8fb0", "#ffcf3d"], sansGuirlande: (u) => u > 0.3 && u < 0.72 || u > 0.85, aussi: [...new Set([...Object.keys(OBJETS), ...MONUMENTS.map((q) => q[0]), "saule", "roseaux", "massif", "arbre_rond", "arbre_pin", "arbre_pommier"])] },
   fixed: 0, hills: 0, obst: ["crabe", "mouton", "crabe"], mouettes: true, vignette: [0.79, 20, 9, 11], creer };

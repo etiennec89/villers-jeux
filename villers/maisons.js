@@ -6,6 +6,7 @@ import { MAISONS, CLOTURES, RUES, MONDE, rueProche, maisonEn, cote } from "./pla
 import { sol } from "./terrain.js";
 import { matiereMaison } from "./facades.js";
 import { Bloc, batir, cloture } from "./batir.js";
+import { jardin } from "./jardin.js";
 
 const CARRE = 160;
 const COMMERCES = /Général de Gaulle|Maréchal Foch|Michel d'Ornano|Maréchal Leclerc|Place Jean Mermoz|Avenue des Belges/;
@@ -30,7 +31,7 @@ function creerPlaques(scene) {
 export async function creerMaisons(scene, pause = async () => {}) {
   const blocs = new Map(), en = (x, z) => { const k = Math.floor(x / CARRE) + "," + Math.floor(z / CARRE); let b = blocs.get(k); if (!b) blocs.set(k, b = { murs: Bloc(), jardins: Bloc() }); return b; };
   let k = 0; for (const b of MAISONS) { if (b.otee) continue; batir(en(b.x, b.z).murs, b); if (++k % 500 === 0) await pause(); }
-  CLOTURES.forEach((c, i) => cloture(en((c[0] + c[2]) / 2, (c[1] + c[3]) / 2).jardins, c, i, sol)); await pause();
+  CLOTURES.forEach((c, i) => cloture(en((c[0] + c[2]) / 2, (c[1] + c[3]) / 2).jardins, c, i, sol)); jardin(en(165, -285).jardins, sol); await pause();
   const mat = matiereMaison(), g = new THREE.Group(); g.name = "maisons"; for (const [, b] of blocs) for (const [nom, q] of Object.entries(b)) { if (q.vide) continue; const m = new THREE.Mesh(q.finir(), mat); m.castShadow = m.receiveShadow = true; m.name = nom; m.matrixAutoUpdate = false; g.add(m); }
   scene.add(g); g.userData.plaques = creerPlaques(scene); return g;
 }

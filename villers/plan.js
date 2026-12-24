@@ -277,6 +277,14 @@ for (const b of BATIMENTS) { if (b.fixe || b.annexe || b.rue < 2.5) continue; co
 for (const p of EAUX) for (let i = 0; i < p.length; i++) { const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], l = Math.hypot(bx - ax, bz - az); for (let u = al() * 3; u < l; u += 2.2 + al() * 5) { const x = ax + (bx - ax) * u / l + (al() - 0.5) * 1.6, z = az + (bz - az) * u / l + (al() - 0.5) * 1.6; if (x < MONDE.x1 && rueProche(x, z).d > 2.5) objet("roseaux", x, z, al() * 6, 0, { e: 0.8 + al() * 0.6 }); } }
 
 // --- prés : vaches normandes (dessinées par vie.js)
+/** Le jardin de la Villa Georges, derrière la maison (jardin.js le dessine) : on y entre par l'allée, au nord de la maison. */
+export const JARDIN = { x0: 158, x1: 171.6, z0: -295, z1: -276, mur: [[159.2, -294.75], [172.1, -293.7]], allee: [[148.9, -289.3], [151.5, -289.8], [155, -289.9], [158.6, -288.9], [160.9, -286.4], [161.2, -283.2], [159.8, -280], [158.3, -277.6]], tetards: [[161.3, -293.3], [163.6, -293.1], [166.8, -292.9], [169.6, -292.6]], cerisier: [167.7, -282.6], rosierRose: [164.6, -278.9], rosiers: [[162.6, -290.4], [164.6, -290.6], [160.1, -291.4]],
+  arbustes: [[165.2, -292.9, 0.85, 3.3, "argent"], [168.3, -292.4, 0.95, 1.9, "laurier"], [170.3, -290.4, 0.9, 2.3, "rouge"], [170.6, -288.2, 1, 2.5, "laurier"], [170.4, -285.6, 0.9, 2.1, "fonce"], [170.2, -279.4, 0.9, 1.7, "jaune"], [170.4, -277.4, 0.8, 2, "laurier"], [167.6, -276.9, 0.8, 1.6, "fonce"], [161.6, -277, 0.7, 1.4, "laurier"], [159.7, -293.4, 0.7, 1.5, "jaune"]] };
+JARDIN.troncs = [...JARDIN.tetards.map(([x, z]) => [x, z, 0.25]), [...JARDIN.cerisier, 0.25], [...JARDIN.rosierRose, 0.8], ...JARDIN.rosiers.map(([x, z]) => [x, z, 0.4]), ...JARDIN.arbustes.map(([x, z, r]) => [x, z, r * 0.7])];
+export const auJardin = (x, z) => x > JARDIN.x0 && x < JARDIN.x1 && z > JARDIN.z0 && z < JARDIN.z1;
+for (let i = OBJETS.length; i--;) if (auJardin(OBJETS[i].x, OBJETS[i].z)) OBJETS.splice(i, 1); // les arbres relevés laissent la place à ceux des photos
+for (const q of CLOTURES) if (Math.hypot((q[0] + q[2]) / 2 - 166, (q[1] + q[3]) / 2 + 294.2) < 1) q.splice(0, 5, ...JARDIN.mur[0], ...JARDIN.mur[1], 8); /* le grand mur blanc */ else if (Math.hypot(q[0] - 147.4, q[1] + 289.5) < 0.3) q.splice(0, 2, 147.6, -291.1); // la haie de la rue laisse passer l'allée
+
 export const VACHES = []; for (let i = 0; i < 900 && VACHES.length < 24; i++) { const [x0, x1, z0, z1] = [[1400, 1480, -640, -560], [-420, -300, 40, 130], [1380, 1480, -520, -300], [-640, -480, 120, 320]][i % 4], x = melange(x0, x1, al()), z = melange(z0, z1, al()); if (rueProche(x, z).d < 9 || batPres(x, z, 4) || objPres(x, z, 2) || marePres(x, z, 3) || VACHES.some((v) => Math.hypot(v.x - x, v.z - z) < 5)) continue; VACHES.push({ x: r1(x), z: r1(z), ry: +(al() * 6).toFixed(2), r: 1 }); }
 
 export const CREDIT = "Ville réelle : © IGN (BD TOPO, cadastre, LiDAR HD, BD ORTHO), licence ouverte";

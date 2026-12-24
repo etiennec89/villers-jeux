@@ -1,7 +1,7 @@
 // Matières de la ville : sol peint par calcul (aucune image), mer, bâtiments. Uniformes communs : COMMUN (heure, marée, brume).
 import * as THREE from "../kart/vendor/three.module.min.js";
 import { champs, GRILLE, XS, ZS, BORD, PAS } from "./terrain.js";
-import { tirage, BOITE, ROSACE } from "./plan.js";
+import { tirage, BOITE, ROSACE, JARDIN } from "./plan.js";
 
 export { COMMUN, TROUS, bruit, matiereVille, matiereMaison } from "./facades.js";
 import { COMMUN, TROUS, bruit, lin } from "./facades.js";
@@ -19,7 +19,7 @@ export function matiereSol(pas) {
     s.vertexShader = "attribute vec3 bord; varying vec3 vBord; varying vec3 vMonde; varying float vPlat;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vBord = bord; vMonde = position; vPlat = normal.y;");
     s.fragmentShader = "varying vec3 vBord; varying vec3 vMonde; varying float vPlat; uniform sampler2D tChamps, tBruit, tSols; uniform vec4 uBoite, uSols; uniform float uNuit, uMer;\nfloat gHalo;\n" + s.fragmentShader
       .replace("#include <color_fragment>", `
-      { vec2 p = vMonde.xz; vec4 c = texture2D(tChamps, (p - uBoite.xy) / uBoite.zw); c.rgb = c.rgb * 12.75 - 4.0; c.a *= 1.2; vec2 us = (p - uSols.xy) / uSols.zw; vec3 so = texture2D(tSols, us).rgb; { vec2 k = step(vec2(0.0), us) * step(us, vec2(1.0)); so = mix(vec3(0.0, 0.0, 0.4), so, k.x * k.y); } vec4 b1 = texture2D(tBruit, p * 0.0041), b2 = texture2D(tBruit, p * 0.043), b3 = texture2D(tBruit, p * 0.31);
+      { vec2 p = vMonde.xz; vec4 c = texture2D(tChamps, (p - uBoite.xy) / uBoite.zw); c.rgb = c.rgb * 12.75 - 4.0; c.a *= 1.2; vec2 us = (p - uSols.xy) / uSols.zw; vec3 so = texture2D(tSols, us).rgb; { vec2 k = step(vec2(0.0), us) * step(us, vec2(1.0)); so = mix(vec3(0.0, 0.0, 0.4), so, k.x * k.y); } if (p.x > ${JARDIN.x0.toFixed(1)} && p.x < ${JARDIN.x1.toFixed(1)} && p.y > ${JARDIN.z0.toFixed(1)} && p.y < ${JARDIN.z1.toFixed(1)}) so = vec3(0.0, 0.0, 0.5); /* la pelouse de la villa : l'ombre d'un arbre y passait pour une cour */ vec4 b1 = texture2D(tBruit, p * 0.0041), b2 = texture2D(tBruit, p * 0.043), b3 = texture2D(tBruit, p * 0.31);
         float px = max(fwidth(p.x), fwidth(p.y)), fin = 1.0 - smoothstep(0.05, 0.22, px), d = vBord.x; gHalo = c.a;
         // herbe et prés
         vec3 herbe = mix(${lin("#78a552")}, ${lin("#94b95f")}, smoothstep(0.3, 0.7, b2.r)); herbe = mix(herbe, ${lin("#84ad50")}, b3.g * 0.5 * fin);

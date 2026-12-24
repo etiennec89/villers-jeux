@@ -4,7 +4,7 @@
 //   chemin(depart, arrivee)         plus court chemin à pied [{ x, z }…] ou null (guides, passants, tests)
 //   toit(x, y, z)                 un bâtiment occupe-t-il ce point de l'air ? (caméra : elle passe par-dessus les toits, pas dedans)
 //   ajouterObstacle / retirerObstacle   obstacles ajoutés par un jeu (calèche, coffre…)
-import { MONDE, BATIMENTS, OBJETS, DIGUE, RAMPES, FALAISES, EAUX, CLOTURES, VACHES, bord, coins, sDe } from "./plan.js";
+import { MONDE, BATIMENTS, OBJETS, DIGUE, RAMPES, FALAISES, EAUX, CLOTURES, JARDIN, VACHES, bord, coins, sDe } from "./plan.js";
 import { sol, terrain } from "./terrain.js";
 import { EMPREINTES, PAS_EMPREINTE as PE } from "./empreintes.js";
 
@@ -46,6 +46,7 @@ BATIMENTS.forEach((b, n) => {
 for (const [x0, z0, x1, z1] of CLOTURES) ligne(x0, z0, x1, z1, (k) => { plein[k] = 1; });
 for (const o of OBJETS) { if (o.arbre) disque(o.x, o.z, 0.35); else if (o.epi) boite({ x: o.x, z: o.z, ry: o.ry, l: 6, p: 0.5 }); else if (o.filet) boite({ x: o.x, z: o.z, ry: o.ry, l: 8.6, p: 0.3 }); else if (o.falaise) { boite({ x: o.x, z: o.z, ry: o.ry, l: 25, p: 15 }); empreinte(o); } else if (EMPREINTES[o.id]) empreinte(o); else if (o.voiture) boite({ x: o.x, z: o.z, ry: o.ry, l: 1.7, p: 4 }); else if (o.r > 0) disque(o.x, o.z, o.r); }
 for (const v of VACHES) disque(v.x, v.z, v.r);
+for (const [x, z, r] of JARDIN.troncs) disque(x, z, r);
 // muret de la digue, ouvert aux descentes ; joues des descentes ; bout de la digue
 const trou = (s) => RAMPES.some((r) => Math.abs(s - r.s) < r.l);
 for (let s = DIGUE.a; s <= DIGUE.b; s += 0.25) if (!trou(s)) { const p = bord(s, -0.25); disque(p.x, p.z, 0.3); }

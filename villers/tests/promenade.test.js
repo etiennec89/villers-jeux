@@ -16,6 +16,10 @@ test("la halle du marché se traverse, sur sa dalle, entre les étals", () => {
   const b = P.BATIMENTS.find((q) => q.id === "marche_couvert"); assert.ok(C.libre(b.x, b.z, 0.4) && C.atteignable(b.x, b.z)); assert.ok(sol(b.x, b.z) > terrain(b.x, b.z)); assert.ok(Math.abs(sol(b.x, b.z) - b.y - 0.21) < 0.02);
   const c = C.chemin({ x: b.x, z: b.z - 9 }, { x: b.x, z: b.z + 9 }); assert.ok(c && c.longueur < 26, "on ne fait pas le tour : " + (c && c.longueur)); assert.ok(!C.toit(b.x, b.y + 2, b.z) && C.toit(b.x, b.y + 5, b.z), "l'air est libre sous le toit seulement");
 });
+test("la Villa Georges : on entre dans son jardin par l'allée, on bute sur les troncs", () => {
+  const J = P.JARDIN, [x, z] = J.allee[4]; assert.ok(C.libre(x, z, 0.4) && C.atteignable(x, z), "le jardin est fermé"); const c = C.chemin({ x: 143, z: -289.3 }, { x, z }); assert.ok(c && c.longueur < 40, "on n'entre pas par l'allée : " + (c && c.longueur));
+  for (const [a, b] of [...J.tetards, J.cerisier]) assert.ok(!C.libre(a, b, 0.3)); assert.ok(!P.OBJETS.some((o) => P.auJardin(o.x, o.z)), "un arbre relevé pousse encore au milieu");
+});
 test("empreintes : chaque bâtiment arrête bien le marcheur, sans murer ses renfoncements", () => {
   let creux = 0; for (const b of P.BATIMENTS) { if (b.poly) { if (b.l > 4 && b.p > 4 && P.dansPolygone(b.x, b.z, b.poly)) assert.ok(C.occupe(b.x, b.z), "maison ouverte en " + b.x + ", " + b.z); continue; } assert.ok(b.id === "garage" || EMPREINTES[b.id], b.id); if (!b.ouvert) assert.ok(C.occupe(b.x, b.z), b.id + " : on entre par le milieu"); if (b.id === "casino") for (let u = -b.l / 2 + 0.5; u < b.l / 2; u += 0.5) for (let v = -b.p / 2 + 0.5; v < b.p / 2; v += 0.5) if (!C.occupe(b.x + u * Math.cos(b.ry) + v * Math.sin(b.ry), b.z - u * Math.sin(b.ry) + v * Math.cos(b.ry))) creux++; } assert.ok(creux > 20, "le perron du casino reste ouvert : " + creux);
   const e = P.lieuDe("eglise"), p = { x: e.x, z: e.z }; for (let i = 0; i < 300; i++) C.deplacer(p, 0.1, 0, 0.35); assert.ok(Math.hypot(p.x - e.x, p.z - e.z) < 6, "on s'arrête au portail, on n'entre pas dans la nef : " + p.x.toFixed(1));

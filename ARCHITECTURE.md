@@ -40,7 +40,7 @@ Des clins d'œil privés (fête, mariage) sont cachés dans les jeux. **Prénoms
 | `commun/modeles/` | décors 3D `.glb` (Blender) ; `commun/modeles/catalogue.js` les liste et les charge |
 | `outils/ville/` | scripts Blender qui fabriquent ces décors |
 | `serveur/` | serveur local (Node, sans dépendance) et partage Wi-Fi |
-| `villers/` | la ville en 3D (`monde.js`, `plan.js`), la balade à plusieurs, la chasse au trésor et son atelier (`editeur.html`, `feuille.html`) |
+| `villers/` | la ville en 3D (`monde.js`, `plan.js`), la balade à plusieurs, la chasse au trésor et son atelier (`editeur.html`, `feuille.html`). Maisons : `batir.js` (murs, toits) et `facades.js` (matières), partagés avec le kart ; `villa.js` (la Villa Georges, petites formes réutilisables), `jardin.js` (son jardin). Le haras du Grand Tour est dans `kart/circuits/grandtour-haras.js` |
 | `kart/`, `boum/`, `atelier/` | jeux d'origine, avec leur propre salle d'attente |
 | `bagarre/`, `quiz/`, `probable/`, `musique/`, `imposteur/`, `menteurs/`, `petanque/`, `creperie/`, `plage/`, `maries/`, `ceremonie/` | jeux sur le kit commun |
 | `tennis/`, `regate/`, `peche/`, `tremail/` | jeux de plein air : `commun/plein-air/` (`jeu.js` déroule la partie, `vue.js` dessine, `ami.js` les personnages) ; dans chaque dossier, `regles.js` (pur, testé), `scene.js` (image), `jeu.js` (affichages) |

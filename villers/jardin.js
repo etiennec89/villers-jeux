@@ -1,0 +1,41 @@
+// Le jardin de la Villa Georges (balade), d'après les photos d'Etienne : l'allée de gravier qui tourne autour de la tourelle, la pelouse à pâquerettes et
+// primevères, le grand mur blanc et ses platanes taillés en têtes de chat, le grand rosier rose, les rosiers jaunes et rouges, le cerisier d'automne.
+// Les emplacements sont dans plan.js (JARDIN), pour que l'on bute sur les troncs et pas sur le vide.
+import { JARDIN } from "./plan.js";
+import { tirage, rvb } from "./facades.js";
+import { boule, tige, pave } from "./villa.js";
+
+const V = { clair: "#86ab4e", vert: "#5d8a3e", fonce: "#3f6b3a", laurier: "#4a7a40", argent: "#aebda0", jaune: "#d9b53a", rouge: "#a8553a", orange: "#d9803a", ecorce: "#8a7763", pale: "#b7a58e", bois: "#6b5136" }, K = Object.fromEntries(Object.entries(V).map(([k, v]) => [k, rvb(v)]));
+export function jardin(B, sol) {
+  const J = JARDIN, al = tirage(923), h = (a, b) => a + (b - a) * al(); let n = 0; const s = () => ++n;
+  /* un morceau de sol coloré, posé juste au-dessus de l'herbe */
+  const plaque = (P, c, d = 0.05) => B.face(P.map(([x, z]) => [x, sol(x, z) + d, z]), P.map(([x, z]) => [x, z]), c, 304, 1, 1, 0.3, c, [0, 1, 0]);
+  /* un petit losange tourné au hasard : caillou, pâquerette, feuille */
+  const caillou = (x, z, r, c, d, e = 0.8) => { const a = al() * 6.283, C = Math.cos(a) * r, S = Math.sin(a) * r; plaque([[x - C, z - S], [x + S * e, z - C * e], [x + C, z + S], [x - S * e, z + C * e]], c, d); };
+  /* l'allée de gravier, bordée de terre, lissée entre ses points */
+  { const A = J.allee, C = []; for (let i = 0; i + 1 < A.length; i++) { const p = [A[Math.max(0, i - 1)], A[i], A[i + 1], A[Math.min(A.length - 1, i + 2)]], m = Math.ceil(Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]) / 0.7); for (let k = 0; k < m; k++) { const t = k / m, f = (e) => 0.5 * (2 * p[1][e] + (p[2][e] - p[0][e]) * t + (2 * p[0][e] - 5 * p[1][e] + 4 * p[2][e] - p[3][e]) * t * t + (3 * p[1][e] - p[0][e] - 3 * p[2][e] + p[3][e]) * t * t * t); C.push([f(0), f(1)]); } } C.push(A.at(-1));
+    const N = C.map((p, i) => { const a = C[Math.max(0, i - 1)], b = C[Math.min(C.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; }), bord = (i, d) => [C[i][0] + N[i][0] * d, C[i][1] + N[i][1] * d], G = rvb("#d0c7b5");
+    for (let i = 0; i + 1 < C.length; i++) { for (const [a, b] of [[-0.95, -0.32], [-0.32, 0.32], [0.32, 0.95]]) plaque([bord(i, a), bord(i, b), bord(i + 1, b), bord(i + 1, a)], G, 0.06); for (const d of [-1, 1]) plaque([bord(i, d * 0.95), bord(i, d * 1.12), bord(i + 1, d * 1.12), bord(i + 1, d * 0.95)], rvb("#7d6a4c"), 0.05); }
+    for (let i = 0; i < 900; i++) { const k = Math.floor(al() * (C.length - 1)), u = al(), d = h(-0.92, 0.92), a = bord(k, d), b = bord(k + 1, d); caillou(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, h(0.02, 0.05), rvb(["#f4efe4", "#a0957f", "#b9ab91", "#e6dfd0", "#8f8674"][i % 5]), 0.075); } }
+  const dehors = (x, z) => J.allee.some(([a, b]) => Math.hypot(a - x, b - z) < 1.7) || J.troncs.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + 0.2);
+  const pelouse = () => { for (let i = 0; i < 30; i++) { const x = h(J.x0 + 1.8, J.x1 - 1.6), z = h(J.z0 + 2.4, J.z1 - 1.4); if (!dehors(x, z)) return [x, z]; } return [J.x1 - 3, J.z1 - 3]; };
+  /* pâquerettes, primevères en touffes, feuilles tombées sous le cerisier */
+  for (let i = 0; i < 420; i++) { const [x, z] = pelouse(); caillou(x, z, h(0.025, 0.05), rvb(i % 6 ? "#ffffff" : "#ffe27a"), 0.09, 1); }
+  for (let i = 0; i < 26; i++) { const [x, z] = pelouse(), y = sol(x, z); boule(B, x, y + 0.05, z, 0.2, 0.1, 0.2, K.clair, { d: 0, s: s() }); for (let k = 0; k < 5; k++) boule(B, x + h(-0.15, 0.15), y + 0.17, z + h(-0.15, 0.15), 0.055, 0.04, 0.055, rvb(i % 4 ? "#fbeea0" : "#fffbe8"), { code: 304, d: 0, lisse: true }); }
+  for (let i = 0; i < 110; i++) { const a = al() * 6.283, r = Math.sqrt(al()) * 2.9, x = J.cerisier[0] + Math.cos(a) * r, z = J.cerisier[1] + Math.sin(a) * r, e = h(0.08, 0.13); if (x > J.x1 - 0.7) continue; caillou(x, z, e, rvb(["#e08a34", "#c9622c", "#e6b04a"][i % 3]), 0.085, 0.45); }
+  /* les platanes en têtes de chat, devant le mur */
+  J.tetards.forEach(([x, z], i) => { const y = sol(x, z), H = 2.75 + (i % 3) * 0.22, dx = (i % 2 ? 0.16 : -0.12), T = [x + dx, y + H, z + 0.05]; tige(B, [[x, y - 0.2, z], [x + dx * 0.2, y + 0.9, z], [x + dx * 0.9, y + 1.9, z + 0.03], T], 0.2, 0.14, K.ecorce, 7); for (let k = 0; k < 4; k++) { const a = k * 1.57 + i, bx = T[0] + Math.cos(a) * 0.3, bz = T[2] + Math.sin(a) * 0.26; tige(B, [[T[0], T[1] - 0.15, T[2]], [bx, T[1] + 0.18, bz]], 0.1, 0.08, K.ecorce, 5); boule(B, bx, T[1] + 0.24, bz, 0.17, 0.15, 0.17, rvb("#6f5c4a"), { code: 304, d: 0, s: s() }); }
+    boule(B, T[0], T[1] + 0.72, T[2], 0.92, 0.72, 0.85, i % 2 ? K.clair : rvb("#79a246"), { s: s() }); boule(B, T[0] + 0.42, T[1] + 0.42, T[2] + 0.16, 0.5, 0.42, 0.5, K.vert, { s: s() }); });
+  /* le treillis et le rosier grimpant sur le mur */
+  { const [[ax, az], [bx, bz]] = J.mur, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, x = ax + ux * L * 0.43 - uz * 0.16, z = az + uz * L * 0.43 + ux * 0.16, y = sol(x, z), T = rvb("#8a7a5c"); for (let k = -2; k <= 2; k++) pave(B, x + ux * k * 0.17, z + uz * k * 0.17, ux, uz, 0.035, 0.03, y + 0.35, y + 2.25, T); for (let k = 0; k < 9; k++) pave(B, x, z, ux, uz, 0.78, 0.03, y + 0.45 + k * 0.21, y + 0.48 + k * 0.21, T); }
+  /* massifs au pied du mur et de la haie : lauriers, photinias, arbuste argenté, forsythia */
+  for (const [x, z, r, H, c] of J.arbustes) { const y = sol(x, z), t = K[c]; boule(B, x, y + H * 0.42, z, r, H * 0.52, r, t, { s: s(), sol: y }); boule(B, x + r * 0.35, y + H * 0.72, z + r * 0.2, r * 0.68, H * 0.34, r * 0.68, t.map((v) => Math.min(255, v * 1.14)), { s: s(), sol: y }); if (c === "rouge") boule(B, x - r * 0.1, y + H * 0.92, z, r * 0.5, H * 0.16, r * 0.5, rvb("#c9533a"), { s: s(), sol: y }); if (c === "jaune") for (let k = 0; k < 16; k++) { const a = al() * 6.28; boule(B, x + Math.cos(a) * r * 0.95, y + H * h(0.35, 0.95), z + Math.sin(a) * r * 0.95, 0.07, 0.07, 0.07, rvb("#ffd93b"), { code: 304, d: 0 }); } }
+  /* rosiers : des cannes arquées, un feuillage bas, des fleurs sur le dessus */
+  const rosier = (x, z, r, H, vert, teintes, nb, taille, tombe) => { const y = sol(x, z); for (let k = 0; k < 7; k++) { const a = k * 0.9, c = Math.cos(a), q = Math.sin(a); tige(B, [[x + c * 0.08, y - 0.1, z + q * 0.08], [x + c * r * 0.25, y + H * 0.45, z + q * r * 0.25], [x + c * r * 0.6, y + H * 0.75, z + q * r * 0.6]], 0.035, 0.018, K.bois, 4); }
+    boule(B, x, y + H * 0.72, z, r * 0.8, H * 0.3, r * 0.74, vert, { s: s(), sol: y }); for (let k = 0; k < 6; k++) { const a = k * 1.05 + 0.3, d = r * 0.62; boule(B, x + Math.cos(a) * d, y + H * (tombe ? 0.5 + 0.1 * (k % 2) : 0.6), z + Math.sin(a) * d, r * 0.46, H * (tombe ? 0.3 : 0.2), r * 0.46, vert.map((v) => v * (0.92 + 0.06 * (k % 3))), { s: s(), sol: y }); }
+    for (let k = 0; k < nb; k++) { const a = k * 2.4, u = tombe ? -0.45 + 1.42 * al() : 0.1 + 0.85 * al(), q = Math.sqrt(1 - Math.min(0.98, u * u)), X = x + Math.cos(a) * q * r * 1.03, Z = z + Math.sin(a) * q * r * 1.0, Y = y + H * (0.64 + 0.4 * u), e = taille * h(0.8, 1.2); boule(B, X, Y, Z, e, e * 0.85, e, rvb(teintes[k % teintes.length]), { code: 304, d: 0, s: s() }); } };
+  rosier(...J.rosierRose, 1.75, 2.7, K.clair, ["#f6cfd2", "#fbe3e2", "#f1b9c0", "#fff0ee"], 330, 0.082, true);
+  J.rosiers.forEach(([x, z], i) => rosier(x, z, 0.72, 1.35, K.fonce, [["#ffe0a0", "#ffc46a", "#fff0cc"], ["#d3283a", "#b81f35"], ["#ff9a52", "#ffb877"]][i % 3], 22, 0.08, false));
+  /* le cerisier : tronc clair, feuilles orange */
+  { const [x, z] = J.cerisier, y = sol(x, z), F = [x + 0.12, y + 1.75, z]; tige(B, [[x, y - 0.2, z], [x + 0.03, y + 0.8, z], F], 0.19, 0.14, K.pale, 8); for (let k = 0; k < 6; k++) { const a = k * 1.047 + 0.4, c = Math.cos(a), q = Math.sin(a); tige(B, [F, [x + c * 0.75, y + 2.6, z + q * 0.75], [x + c * 1.45, y + 3.5, z + q * 1.45]], 0.085, 0.03, K.pale, 5); boule(B, x + c * 1.3, y + 3.35 + (k % 2) * 0.35, z + q * 1.3, 0.92, 0.66, 0.92, [K.orange, rvb("#e29a3f"), rvb("#c8642f")][k % 3], { s: s(), sol: y + 2 }); } boule(B, x, y + 4.1, z, 1.25, 0.8, 1.25, rvb("#e08c38"), { s: s(), sol: y + 2 }); }
+}
