@@ -1,0 +1,5 @@
+/* La pêche au trémail — téléphone : le bouton prend presque tout l'écran. */
+.zone.filet { display:flex; flex-direction:column; gap:14px; } .filet p { margin:0; text-align:center; font-weight:900; font-size:18px; line-height:1.25; }
+.gros { width:100%; flex:1 0 auto; min-height:max(240px, calc(100dvh - 260px)); border:0; border-radius:34px; color:#fff; font-family:var(--police-titre); font-size:clamp(52px, 19vw, 104px); touch-action:none; user-select:none; -webkit-user-select:none; background:repeating-linear-gradient(45deg, #ffffff1f 0 3px, #0000 3px 26px), repeating-linear-gradient(-45deg, #ffffff1f 0 3px, #0000 3px 26px), #14304f; box-shadow:0 8px 0 #0006, inset 0 0 0 8px var(--c), inset 0 0 0 13px #fff; }
+.gros span { display:block; pointer-events:none; } .gros.coup span { animation:coup .16s; } @keyframes coup { 0% { transform:scale(.8); } 100% { transform:none; } } .gros:active { transform:translateY(5px); box-shadow:0 3px 0 #0006, inset 0 0 0 8px var(--c), inset 0 0 0 13px #fff; }
+@media (prefers-reduced-motion:reduce) { .gros.coup span { animation:none; } }

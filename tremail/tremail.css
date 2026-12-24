@@ -1,0 +1,6 @@
+/* La pêche au trémail — télé : l'état de chaque filet, au-dessus de sa corde ; les portraits sont rangés sous les filets. */
+#plus { position:absolute; inset:0; pointer-events:none; } #puces { gap:0; } #puces .puce { flex:1 1 0; } #puces .num { right:calc(50% - var(--u) * 3.3); }
+.serie { position:absolute; translate:-50% -50%; padding:.12em .8em; border-radius:2em; background:#14304fdd; color:#fff; font-weight:900; font-size:calc(var(--u) * 1.45); white-space:nowrap; } .serie:empty { display:none; }
+.serie.x2 { background:var(--jaune); color:var(--encre); } .serie.x3 { background:#c7371c; font-size:calc(var(--u) * 1.65); } .serie.trou { background:#5b6b75; } .serie.tape { font-family:var(--police-titre); font-weight:400; font-size:calc(var(--u) * 2.3); background:var(--jaune); color:var(--encre); animation:secoue .1s infinite alternate; } @keyframes secoue { from { transform:rotate(-2.5deg); } to { transform:rotate(2.5deg) scale(1.06); } }
+#plus.serre .serie { font-size:calc(var(--u) * 1.3); padding:.1em .55em; } #plus.serre .serie.tape { font-size:calc(var(--u) * 1.6); }
+@media (prefers-reduced-motion:reduce) { .serie.tape { animation:none; } }

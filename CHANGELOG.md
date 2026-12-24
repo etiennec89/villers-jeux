@@ -19,6 +19,7 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Nouveau jeu, le tennis de la rue des Tennis** : le court à sa vraie place, entouré des vraies maisons. On vise avec le stick et on frappe quand l'anneau se referme sur la balle ; lobs, amortis, smashs. Seul contre un robot, en simple, en double, ou « roi du court » de 5 à 8. *(Etienne, 24/12)*
 - **Nouveau jeu, la régate de Villers** : trois parcours de bouées devant la digue, écran partagé jusqu'à huit, vent, risées, turbo et seaux d'eau. *(Etienne, 24/12)*
 - **Nouveau jeu, la pêche en Hobie Cat** : chacun son catamaran devant la vraie plage. On va sur un banc, on ferre quand le téléphone vibre, puis on mouline en gardant la ligne dans le vert. Le panier le plus lourd gagne. *(Etienne, 24/12)*
+- **Nouveau jeu, la pêche au trémail** : à marée basse, chacun son filet. On tape pile quand le poisson se prend dedans, plusieurs fois pour un gros, et on laisse passer les petits, les crabes et le phoque qui troue les filets. Entre deux marées, le plus rapide à remonter son filet gagne un bonus. *(Etienne, 24/12)*
 
 ### Mieux
 - **Chasse au trésor** : les 40 énigmes et les ammonites sont réécrites pour la vraie ville. *(Etienne, 23/12)*

@@ -40,6 +40,7 @@ Lire aussi `ARCHITECTURE.md` (règles communes, kit des nouveaux jeux). **À cha
 | `tennis/` | **Le tennis de la rue des Tennis** : simple, double, roi du court ; vrai court, vraies maisons |
 | `regate/` | **La régate de Villers** : voiliers, vent, risées, 3 parcours, écran partagé jusqu'à 8 |
 | `peche/` | **La pêche en Hobie Cat** : bancs de poissons, ferrage, tension de la ligne ; poissons dans `commun/plein-air/poissons.js` et `especes.js` |
+| `tremail/` | **La pêche au trémail** : jeu de rythme, un seul bouton, tapes datées à l'heure de la télé (`commun/horloge.js`) |
 | `menteurs/` | **Le Dico des menteurs** : 260 entrées |
 | `plage/` | **Les Jeux de la plage** : tournoi de 8 petites épreuves |
 | `serveur/` | Serveur local pour jouer sans Internet (`Lancer Villers Jeux.bat`) |

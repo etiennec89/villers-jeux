@@ -15,7 +15,7 @@ const PROPRE = {
   tennis: { stick: `Math.abs(${E}.F[0].but?.[0] ?? 0) >= 0`, avant: `${E}.serveur=0;${E}.phase="service";${E}.tp=0;${E}.lance=null;1`, bouton: `${E}.lance || ${E}.phase==="echange"` },
   regate: { stick: `Math.abs(${E}.F[0].barre) > 0.2`, avant: `${E}.F[0].jauge=1;1`, bouton: `${E}.F[0].boost > 0` },
   peche: { stick: `Math.hypot(${E}.F[0].vx, ${E}.F[0].vz) > 0.5`, avant: `(()=>{const f=${E}.F[0],b=${E}.bancs[0];f.x=b.x;f.z=b.z;return 1})()`, bouton: `${E}.F[0].etat !== "vogue"` },
-  tremail: { avant: "1", bouton: `${E}.F[0].coups > 0` }
+  tremail: { avant: `${E}.t=9;1`, bouton: `${E}.F[0].coups > 0` }
 }[jeu];
 try {
   const tv = await page(base + "?salle=PLEN&vite=1&graine=11", { nom: "TV", dir }); await taille(tv, 1920, 1080, false); verif("la télé affiche la salle", await attendre(tv, `document.querySelector("#v-code").textContent === "PLEN"`));
