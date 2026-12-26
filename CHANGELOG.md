@@ -6,7 +6,7 @@ Ce qui change pour les joueurs et pour ceux qui codent, du plus récent au plus 
 
 Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À savoir**
 
-## En cours (branche `villers-reel`, pas encore sur `main`)
+## 26/12/2026 : la vraie ville, quatre nouveaux jeux, menu en trois parties, pistes plus larges
 
 ### Nouveau
 - **Sept nouveaux personnages** : Alice, Blandine, Juliette, Arnaud C., Solène, Thomas et Emeric, dans tous les jeux. Cela fait 41 amis, plus Calvin. *(Etienne, 24/12)*
