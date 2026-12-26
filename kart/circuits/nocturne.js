@@ -162,7 +162,7 @@ const MOUILLE = { base: "#3b4266", motif: "bitume", rive: CYAN, axe: "#ffffff", 
 const PONTON = { base: "#94608c", motif: "planches", rive: ROSE, axe: "#fff0b8", fleche: "#ffc9b8", dessin: reflets([OR, ROSE], 0.32) };
 
 export default { id: "nocturne", name: "Villers by night", emoji: "🎡", music: "ville", mot: "L'envol dans le feu d'artifice", sky: ["#050a2c", "#2f3a94"], fog: "#2a3478", fogFar: 620, night: true,
-  ground: ["#4a4c98", "#40428a"], colline: ["#4a3f96", "#3a3282"], road: "#454a8c", curb: [ROSE, "#ffffff"], w: 11.2, elargi: 0.1, bas: 1.8, type: "closed", path: TRACE, lenK: LONGUEUR / 1800, bank: 0.9, demiVrille: 38,
+  ground: ["#4a4c98", "#40428a"], colline: ["#4a3f96", "#3a3282"], road: "#454a8c", curb: [ROSE, "#ffffff"], w: 14, elargi: 0.1, bas: 1.8, type: "closed", path: TRACE, lenK: LONGUEUR / 1800, bank: 0.9, demiVrille: 38,
   piste: MOUILLE, sols: [[2, 11, PONTON], [13, 13, { base: "#3f6fb0", motif: "dalles", rive: OR, axe: "#ffffff", fleche: "#8fc8ff", dessin: reflets([OR, "#ffffff", CYAN], 0.4) }], [14, 16, { base: "#5a3f9e", motif: "paves", rive: VERT, axe: VERT, fleche: "#9a7be0" }], [17, 17, { base: "#6e5470", motif: "paves", rive: OR, axe: "#fff0b8", fleche: "#b48ad0", dessin: reflets([OR, ROSE, CYAN], 0.5) }]],
   bords: [[13, 13, { h: 1.1, e: 0.8, c: "#e8386e", dessus: "#fff4e0" }], [17, 17, { h: 0.9, e: 0.6, c: "#7a45e0", dessus: "#ffd35a" }]],
   tunnel: ["fantome"], abords: ABORDS, videLibre: true, sable: 17, sableCoul: ["#2fa8c0", "#2590b0"],

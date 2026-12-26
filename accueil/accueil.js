@@ -1,49 +1,66 @@
-/* Menu d'accueil : les tuiles se pilotent au clavier, à la souris ou depuis n'importe quel téléphone du salon.
+/* Menu d'accueil : d'abord les gros jeux, puis les dossiers Mini-jeux et Bonus, qui s'ouvrent.
+   Les tuiles se pilotent au clavier, à la souris ou depuis n'importe quel téléphone du salon.
    La ville en 3D se charge ensuite, derrière : si elle manque ou si l'ordinateur peine, le décor de plage reste. */
 import { choisirTous, choisirAmi, oublier, style, SANS_ANCIEN } from "../commun/avatars/choix.js";
 const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), M = window.VILLERS_MARIAGE;
-const JEUX = window.VILLERS_JEUX.filter((j) => j.pret || q.has("tout")), DEUX = JEUX.length > 8, colonnes = DEUX ? Math.ceil(JEUX.length / 2) : Math.max(6, JEUX.length);
+const JEUX = window.VILLERS_JEUX.filter((j) => j.pret || q.has("tout"));
+const DOSSIERS = window.VILLERS_DOSSIERS.map((d) => ({ ...d, dossier: true, jeux: JEUX.filter((j) => j.groupe === d.id) })).filter((d) => d.jeux.length);
 
 /* ---------- tuiles ---------- */
-const larg = (94.8 - 1.1 * (colonnes - 1)) / colonnes; // hauteur occupée par les tuiles, pour poser le texte juste au-dessus
-const nav = $("#jeux"); nav.style.setProperty("--colonnes", colonnes); if (DEUX) nav.style.setProperty("--forme", "16/9");
-$("#scene").style.setProperty("--h-jeux", DEUX ? (larg * 9 / 16) * 2 + 1.1 : larg * 10.4 / 16); document.body.classList.toggle("court", DEUX);
-let dernier = null; try { dernier = localStorage.getItem("villers_dernier"); } catch (e) { /* navigation privée */ }
-const tuiles = JEUX.map((j, i) => {
-  const a = document.createElement("a"); a.className = "jeu"; a.href = j.id + "/"; a.dataset.jeu = j.id; a.style.setProperty("--c", j.couleur); a.setAttribute("aria-label", `${j.nom}. ${j.accroche} ${j.joueurs}`);
-  const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); im.src = `accueil/vignettes/${j.id}.webp`; a.append(im);
-  const bout = (c, t) => { const s = document.createElement("span"); s.className = c; s.textContent = t; a.append(s); };
-  if (i < 9) bout("touche", i + 1); if (j.id === dernier) bout("dernier", DEUX ? "Dernier" : "Dernier joué"); bout("nom", (DEUX && j.court) || j.nom);
-  a.addEventListener("focus", () => choisir(i)); a.addEventListener("mouseenter", () => choisir(i)); nav.append(a); return a;
-});
-let ici = -1, salon = null, montrer = () => {};
+const nav = $("#jeux"), RETOUR = { id: "retour", nom: "Retour", famille: "Menu", accroche: "Revenir aux gros jeux.", couleur: "#cfe3ee" }; let dernier = null; try { dernier = localStorage.getItem("villers_dernier"); } catch (e) { /* navigation privée */ }
+const parle = (n) => n + (n > 1 ? " jeux" : " jeu");
+let vue = null, liste = [], tuiles = [], colonnes = 1, ici = -1, salon = null, montrer = () => {}; // vue : null à l'ouverture, sinon le dossier ouvert
+function tuile(j, i) {
+  const a = document.createElement("a"), petit = !!vue && liste.length > 5; a.className = "jeu"; a.style.setProperty("--c", j.couleur);
+  if (j === RETOUR || j.dossier) { a.href = "#" + (j.dossier ? j.id : ""); a.dataset.dossier = j.id; a.classList.add(j.dossier ? "dossier" : "retour"); a.setAttribute("role", "button"); } else { a.href = j.id + "/"; a.dataset.jeu = j.id; }
+  a.setAttribute("aria-label", `${j.nom}. ${j.accroche} ${j.joueurs || ""}`);
+  for (const id of j.dossier ? j.jeux.slice(0, j.jeux.length < 4 ? 2 : 4).map((x) => x.id) : j === RETOUR ? [] : [j.id]) { const im = new Image(); im.alt = ""; im.onerror = () => im.remove(); im.src = `accueil/vignettes/${id}.webp`; a.append(im); }
+  const bout = (c, t) => { const s = document.createElement("span"); s.className = c; s.textContent = t; a.append(s); return s; }, n = vue ? i : i + 1;
+  if (n > 0 && n < 10) bout("touche", n); if (j.id === dernier) bout("dernier", petit ? "Dernier" : "Dernier joué"); if (j === RETOUR) bout("fleche", "←");
+  const nom = bout("nom", (petit && j.court) || j.nom); if (j.dossier) { const s = document.createElement("small"); s.textContent = parle(j.jeux.length); nom.append(s); }
+  a.addEventListener("focus", () => choisir(i)); a.addEventListener("mouseenter", () => choisir(i)); a.addEventListener("click", (e) => { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); lancer(i); }); return a;
+}
+// ouvre un dossier (ou le début du menu), et y choisit la tuile demandée
+function ouvrir(d, id) {
+  vue = d; liste = d ? [RETOUR, ...d.jeux] : [...JEUX.filter((j) => j.groupe === "gros"), ...DOSSIERS]; const n = liste.length, rangs = d && n > 5 ? 2 : 1; colonnes = Math.ceil(n / rangs);
+  // hauteur occupée par les tuiles, pour poser le texte juste au-dessus ; au début, les gros jeux prennent deux fois plus de place que les dossiers
+  const gros = d ? 0 : n - DOSSIERS.length, h = d ? (rangs === 2 ? ((94.8 - 1.1 * (colonnes - 1)) / colonnes) * 10 / 16 : 15) : Math.min(17, (94.8 - 1.1 * (n - 1)) / (gros * 16 / 9 + DOSSIERS.length * 0.93));
+  nav.style.setProperty("--h", h); nav.style.setProperty("--colonnes", d && rangs === 2 ? `repeat(${colonnes}, 1fr)` : d ? liste.map((j) => (j === RETOUR ? h * 0.8 : h * 16 / 9)).map((l) => `calc(var(--u)*${l.toFixed(2)})`).join(" ") : liste.map((j) => (j.dossier ? "0.93fr" : "1.778fr")).join(" "));
+  $("#scene").style.setProperty("--h-jeux", h * rangs + 1.1 * (rangs - 1)); document.body.classList.toggle("court", rangs === 2); document.body.classList.toggle("dans", !!d); $("#haut h1").textContent = d ? d.nom : "Les jeux de Villers"; $("#touche-retour").hidden = !d;
+  ici = -1; tuiles = liste.map(tuile); nav.replaceChildren(...tuiles); const k = liste.findIndex((j) => j.id === id); choisir(k >= 0 ? k : d ? 1 : 0);
+}
+const revenir = () => { if (vue) ouvrir(null, vue.id); };
+// le dossier où se trouve un jeu (null : il est visible au début)
+const rangement = (id) => DOSSIERS.find((d) => d.jeux.some((j) => j.id === id)) || null;
+function allerA(id) { const d = rangement(id); if (d !== vue) ouvrir(d, id); else choisir(liste.findIndex((j) => j.id === id)); }
 function choisir(i) {
-  i = (i + tuiles.length) % tuiles.length; if (i === ici) return; ici = i; const j = JEUX[i];
+  i = (i + tuiles.length) % tuiles.length; if (i === ici) return; ici = i; const j = liste[i];
   tuiles.forEach((t, k) => t.classList.toggle("choisi", k === i)); if (document.activeElement !== tuiles[i] && !$("#visages").open) tuiles[i].focus({ preventScroll: true });
   const c = $("#choix"); c.style.setProperty("--c", j.couleur); c.querySelector(".famille").textContent = j.famille; c.querySelector("h2").textContent = j.nom; c.querySelector("p").textContent = j.accroche;
-  c.querySelector(".joueurs").textContent = "👥 " + j.joueurs; c.querySelector(".duree").textContent = "⏱️ " + j.duree; c.classList.remove("change"); void c.offsetWidth; c.classList.add("change");
-  montrer(j); if (salon) salon.annoncer();
+  c.querySelector(".infos").hidden = !j.joueurs && !j.dossier; c.querySelector(".joueurs").textContent = j.dossier ? "🎲 " + parle(j.jeux.length) : "👥 " + j.joueurs; c.querySelector(".duree").textContent = "⏱️ " + j.duree; c.querySelector(".duree").hidden = !j.duree; c.classList.remove("change"); void c.offsetWidth; c.classList.add("change");
+  if (j.lieu) montrer(j); if (salon) salon.annoncer();
 }
-const lancer = (i) => { if (tuiles[i]) location.href = tuiles[i].href; };
+const lancer = (i) => { const j = liste[i]; if (!j) return; if (j === RETOUR) revenir(); else if (j.dossier) ouvrir(j); else location.href = j.id + "/"; };
 addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || $("#visages").open) return;
-  const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) return lancer(n[1] - 1);
+  const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) return lancer(vue ? +n[1] : n[1] - 1);
+  if ((e.code === "Escape" || e.code === "Backspace") && vue) { e.preventDefault(); return revenir(); }
   if (e.code === "KeyP") return ouvrirVisages();
-  const pas = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: DEUX ? colonnes : 1, ArrowUp: DEUX ? -colonnes : -1 }[e.code]; if (!pas) return; e.preventDefault();
+  const pas = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: colonnes < liste.length ? colonnes : 1, ArrowUp: colonnes < liste.length ? -colonnes : -1 }[e.code]; if (!pas) return; e.preventDefault();
   if (Math.abs(pas) === 1) choisir(ici + pas); else if (ici + pas >= 0 && ici + pas < tuiles.length) choisir(ici + pas);
 });
 
 /* ---------- salon : un seul QR code, et le téléphone sert de télécommande ---------- */
 if (window.VillersSalon) {
-  salon = window.VillersSalon.ecran("menu", () => ({ choix: JEUX[ici] && JEUX[ici].id, jeux: JEUX.map((j) => j.id) }));
+  salon = window.VillersSalon.ecran("menu", () => ({ choix: liste[ici] && liste[ici].id, jeux: JEUX.map((j) => j.id) }));
   const dessiner = () => { $("#qr").src = window.VillersQR.image(salon.urlManette); $("#qr").dataset.url = salon.urlManette; };
   $("#code").textContent = salon.code; dessiner(); document.addEventListener("villers-adresse", dessiner); $("#salon").hidden = false;
   document.addEventListener("villers-telecommande", (e) => { // vient du réseau : seuls un geste et un jeu de la liste sont acceptés
     const m = e.detail || {}, i = JEUX.findIndex((j) => j.id === m.jeu); if (i < 0 || $("#visages").open) return;
-    if (m.geste === "choisir") choisir(i); else if (m.geste === "lancer") { choisir(i); lancer(i); }
+    if (m.geste === "choisir") allerA(m.jeu); else if (m.geste === "lancer") { allerA(m.jeu); location.href = JEUX[i].id + "/"; }
   });
 }
-choisir(Math.max(0, JEUX.findIndex((j) => j.id === dernier)));
+ouvrir(null, (rangement(dernier) || { id: dernier }).id); // on commence toujours par les gros jeux, posé sur le dossier du dernier jeu joué
 
 /* ---------- clin d'œil privé (seulement avec le .env) ---------- */
 const prive = () => { const t = M ? M.phrase() : ""; $("#prive").textContent = t; $("#prive").hidden = !t; };
@@ -76,7 +93,7 @@ async function ville() {
   const v = await creerVille($("#ville"), { qualite: 1, auto: false, passants: 12, heure }), cam = v.camera, calme = matchMedia("(prefers-reduced-motion:reduce)").matches;
   const but = { x: 0, z: 0, a: 0, d: 40, h: 14 }, pos = new v.THREE.Vector3(), vise = new v.THREE.Vector3(), P = new v.THREE.Vector3(), V = new v.THREE.Vector3(); let pret = false;
   montrer = (j) => { const l = LIEUX.find((x) => x.id === j.lieu); if (l) Object.assign(but, { x: l.x, z: l.z, a: j.vue[0] * Math.PI / 180, d: j.vue[1], h: j.vue[2] }); };
-  montrer(JEUX[ici]);
+  montrer(liste[ici].lieu ? liste[ici] : JEUX[0]);
   let avant = performance.now(), depuis = 0, lentes = 0, arret = false;
   function image(t) {
     if (arret) return; requestAnimationFrame(image); if (document.hidden) { avant = t; return; }

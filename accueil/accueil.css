@@ -26,12 +26,18 @@
 #salon small { display:block; font-weight:700; font-size:calc(var(--u)*1.25); line-height:1.2; }
 
 /* tuiles */
-#jeux { position:absolute; left:calc(var(--u)*2.6); right:calc(var(--u)*2.6); bottom:calc(var(--u)*3.8); display:grid; grid-template-columns:repeat(var(--colonnes), 1fr); gap:calc(var(--u)*1.1); }
-.jeu { position:relative; display:block; aspect-ratio:var(--forme, 16/10.4); border-radius:calc(var(--u)*1); overflow:hidden; background:var(--c); color:#fff; text-decoration:none; outline:none; box-shadow:0 0 0 calc(var(--u)*.18) #ffffff55; transition:transform .16s cubic-bezier(.2,1.4,.4,1), box-shadow .16s; }
+#jeux { position:absolute; left:calc(var(--u)*2.6); right:calc(var(--u)*2.6); bottom:calc(var(--u)*3.8); display:grid; grid-template-columns:var(--colonnes); justify-content:start; gap:calc(var(--u)*1.1); }
+.jeu { position:relative; display:block; height:calc(var(--u)*var(--h)); border-radius:calc(var(--u)*1); overflow:hidden; background:var(--c); color:#fff; text-decoration:none; outline:none; box-shadow:0 0 0 calc(var(--u)*.18) #ffffff55; transition:transform .16s cubic-bezier(.2,1.4,.4,1), box-shadow .16s; }
 .jeu img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .jeu::after { content:""; position:absolute; inset:45% 0 0; background:linear-gradient(#0b1c3000, #0b1c30e6 75%); }
-.jeu .nom { position:absolute; z-index:1; left:calc(var(--u)*.8); right:calc(var(--u)*.8); bottom:calc(var(--u)*.6); font-weight:900; font-size:calc(var(--u)*1.45); line-height:1.08; text-shadow:0 1px 4px #000; }
-.court .jeu .nom { left:calc(var(--u)*.6); right:calc(var(--u)*.3); bottom:calc(var(--u)*.45); font-size:calc(var(--u)*1.4); white-space:nowrap; } .court .jeu .touche, .court .jeu .dernier { top:calc(var(--u)*.4); } .court .jeu .touche { left:calc(var(--u)*.4); } .court .jeu .dernier { right:calc(var(--u)*.4); padding:0 .4em; }
+.jeu .nom { position:absolute; z-index:1; left:calc(var(--u)*.8); right:calc(var(--u)*.8); bottom:calc(var(--u)*.6); font-weight:900; font-size:calc(var(--u)*2.3); line-height:1.08; text-shadow:0 1px 4px #000; }
+.jeu .nom small { display:block; font-weight:800; font-size:.62em; line-height:1.35; }
+/* dossiers : une planche de quatre images (ou deux) */
+.jeu.dossier img { width:50%; height:50%; inset:0 auto auto 0; } .jeu.dossier img:nth-of-type(2) { left:50%; } .jeu.dossier img:nth-of-type(3) { top:50%; } .jeu.dossier img:nth-of-type(4) { left:50%; top:50%; }
+.jeu.dossier img:nth-of-type(2):nth-last-of-type(1) { left:0; top:50%; } .jeu.dossier img:nth-of-type(1):nth-last-of-type(2), .jeu.dossier img:nth-of-type(2):nth-last-of-type(1) { width:100%; }
+.jeu.dossier::after { inset:34% 0 0; background:linear-gradient(#0b1c3000, #0b1c30f2 62%); }
+.jeu.retour { background:#0b1c30c9; } .jeu.retour::after { display:none; } .jeu .fleche { position:absolute; inset:0 0 22%; display:grid; place-items:center; font-weight:900; font-size:calc(var(--u)*4); } .jeu.retour .nom { text-align:center; left:0; right:0; }
+.court .jeu .nom { left:calc(var(--u)*.6); right:calc(var(--u)*.3); bottom:calc(var(--u)*.45); font-size:calc(var(--u)*1.7); white-space:nowrap; } .court .jeu .fleche { font-size:calc(var(--u)*3.2); } .court .jeu .touche, .court .jeu .dernier { top:calc(var(--u)*.4); } .court .jeu .touche { left:calc(var(--u)*.4); } .court .jeu .dernier { right:calc(var(--u)*.4); padding:0 .4em; }
 .jeu .touche { position:absolute; z-index:1; top:calc(var(--u)*.6); left:calc(var(--u)*.6); min-width:1.7em; text-align:center; font-weight:900; font-size:calc(var(--u)*1.25); line-height:1.7em; border-radius:.5em; background:#0b1c30c9; }
 .jeu .dernier { position:absolute; z-index:1; top:calc(var(--u)*.6); right:calc(var(--u)*.6); font-weight:900; font-size:calc(var(--u)*1.25); line-height:1.7em; padding:0 .6em; border-radius:.5em; background:var(--jaune); color:var(--encre); }
 .jeu.choisi { transform:translateY(calc(var(--u)*-.7)) scale(1.05); z-index:2; box-shadow:0 0 0 calc(var(--u)*.35) #fff, 0 0 0 calc(var(--u)*.75) var(--c), 0 calc(var(--u)*1.4) calc(var(--u)*2.4) #000a; }
@@ -67,6 +73,6 @@ dialog::backdrop { background:#0b1c30b0; }
   html.v-tele { --u:2.4vw; } .v-tele, .v-tele body { height:auto; overflow:auto; } #scene { position:static; padding:16px 16px 40px; } #voile { background:#0b1c30a0; }
   #haut, #choix, #salon, #jeux, #pied { position:static; width:auto; } #haut h1 { font-size:36px; } #choix, #salon, #credit, .touche, #pied .clavier { display:none; }
   #tel { display:block; margin:18px 0; padding:18px; border-radius:18px; background:var(--jaune); color:var(--encre); font-weight:900; font-size:20px; text-align:center; text-decoration:none; }
-  #jeux { grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; } .jeu .nom { font-size:16px; } #pied { margin-top:20px; font-size:15px; flex-wrap:wrap; }
+  #jeux { grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; } .jeu { height:auto; aspect-ratio:16/10.4; } .jeu .nom, .court .jeu .nom { font-size:16px; } .jeu .fleche, .court .jeu .fleche { font-size:32px; } #pied { margin-top:20px; font-size:15px; flex-wrap:wrap; }
   #amis { grid-template-columns:repeat(3,1fr); }
 }

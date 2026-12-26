@@ -500,7 +500,7 @@ function startRace(fromLobby, rejouer) {
   const lot = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); m.count = n; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); G.lots.push(m); return m; }; G.lots = [];
   G.coinMeshes = T.coins.map((cn) => { cn.alive = true; cn.t = 0; return { visible: true, position: T.posAt(cn.s, cn.d, 1.1), haut: T.frame(cn.s).U }; });
   if (G.opt.items === "aucun") T.boxes.length = 0;
-  G.boxMeshes = T.boxes.map((b) => { b.up = T.frame(b.s).U; b.base = T.posAt(b.s, b.d, 1.4); b.alive = true; b.t = 0; return { visible: true, position: b.base.clone() }; });
+  G.boxMeshes = T.boxes.map((b) => { b.up = T.frame(b.s).U; b.base = T.posAt(b.s, b.d, 1.15); b.alive = true; b.t = 0; return { visible: true, position: b.base.clone() }; });
   const mo = matObjets().mat; G.lotPieces = lot(geoCoquillage(), mo, G.coinMeshes.length); G.lotBoites = lot(geoSeau(), mo, G.boxMeshes.length); G.lotNoeuds = lot(geoGarniture(), mo, G.boxMeshes.length); G.boxMeshes.forEach((b, i) => G.lotBoites.setColorAt(i, tmpC.set(SEAUX[i % SEAUX.length])));
   tribunes(T, order.map((o) => o.char));
   // vues
@@ -924,7 +924,7 @@ function stepKart(k, dt) {
     }
   });
   // obstacles
-  T.obstacles.forEach((o) => { if (o.active !== false && Math.abs(relS(k.s, o.s)) < o.r + 1.4 && Math.abs(k.d - o.d) < o.r + 1.4 && Math.abs(k.h - (o.h || 0)) < 4) { if (k.star > 0 || k.rocket > 0) return; if (hit(k, o.kind === "voiture" || o.kind === "boule" ? 1.3 : 0.9)) k.v *= 0.4; else if (k.inv <= 0) k.v *= 0.5; } });
+  T.obstacles.forEach((o) => { if (o.active !== false && Math.abs(relS(k.s, o.s)) < o.r + 1.1 && Math.abs(k.d - o.d) < o.r + 1.1 && Math.abs(k.h - (o.h || 0)) < 4) { if (k.star > 0 || k.rocket > 0) return; if (hit(k, o.kind === "voiture" || o.kind === "boule" ? 1.3 : 0.9)) k.v *= 0.4; else if (k.inv <= 0) k.v *= 0.5; } });
   worldOf(k);
 }
 function finishKart(k) {
@@ -944,7 +944,7 @@ function collide() {
   const K = G.karts;
   for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) {
     const a = K[i], b = K[j]; if (a.fall > 0 || b.fall > 0) continue;
-    const ra = a.shrink > 0 ? 1.1 : a.giant > 0 ? 3.2 : 1.9, rb = b.shrink > 0 ? 1.1 : b.giant > 0 ? 3.2 : 1.9;
+    const ra = a.shrink > 0 ? 0.8 : a.giant > 0 ? 2.4 : 1.35, rb = b.shrink > 0 ? 0.8 : b.giant > 0 ? 2.4 : 1.35;
     const ds = relS(b.s, a.s), dd = b.d - a.d, dist = Math.hypot(ds, dd);
     if (dist > 0.01 && dist < ra + rb && Math.abs(a.h - b.h) < 3) {
       const push = (ra + rb - dist) / 2, ns = ds / dist, nd = dd / dist;
@@ -1077,8 +1077,9 @@ function pilotAnim(k, u, dt) {
 // halo posé sous le kart là où la route le retient (murs, boucles, spirales)
 const geoLueur = () => MAT.lueurG || (MAT.lueurG = new THREE.PlaneGeometry(6.4, 5).rotateX(-Math.PI / 2), MAT.lueurG.userData.keep = true, MAT.lueurG);
 function matLueur() { if (MAT.lueur) return MAT.lueur; const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 8, 32, 32, 32); g.addColorStop(0, "#dfffee"); g.addColorStop(0.5, "#5fe8a8"); g.addColorStop(1, "#000"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; MAT.lueur = new THREE.MeshBasicMaterial({ map: t, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.75 }); MAT.lueur.userData.keep = true; return MAT.lueur; }
+const TAILLE = 0.62; // taille des karts sur la piste (1 = maquette du garage) : petits devant une route large, on voit loin devant soi
 function visual(k, dt) {
-  const m = k.mesh, u = m.userData;
+  const m = k.mesh, u = m.userData, e1 = (u.ech || TAILLE) / 0.88; // e1 : pour que flammes, étincelles et poussière partent du bon endroit
   if (!k.T) worldOf(k);
   const b = kartBasis(k, (u.der = (u.der || 0) + (k.driftDir * 0.5 - (u.der || 0)) * Math.min(1, dt * 11)) + k.spinRot);
   tmpM.makeBasis(b.F, b.U, b.Z); m.quaternion.setFromRotationMatrix(tmpM);
@@ -1088,7 +1089,7 @@ function visual(k, dt) {
   u.body.rotation.z = k.trick && k.air && !k.glide ? u.body.rotation.z + dt * 13 : 0;
   if (u.glider) { const want = k.glide && k.air ? 1 : 0; u.gl = (u.gl || 0) + (want - (u.gl || 0)) * Math.min(1, dt * 7); u.glider.visible = u.gl > 0.03; u.glider.scale.setScalar(Math.max(0.03, u.gl)); u.glider.rotation.x = -(k.steerS || 0) * 0.25 * u.gl; }
   m.visible = true; // protégé après un choc : la carrosserie palpite en clair (plus bas), le kart reste toujours visible
-  const sc = (k.shrink > 0 ? 0.55 : k.giant > 0 ? 1.8 : 1) * 0.88;
+  const sc = (k.shrink > 0 ? 0.55 : k.giant > 0 ? 1.8 : 1) * TAILLE;
   u.body.rotation.x = (u.body.rotation.x || 0) + ((-(k.turnNow || 0) * 0.12 * Math.min(1, k.v / 20)) - (u.body.rotation.x || 0)) * Math.min(1, dt * 8); u.ech = (u.ech || sc) + (sc - (u.ech || sc)) * Math.min(1, dt * 8);
   { const h = Math.min(dt, 0.033); k.ecrV = (k.ecrV || 0) - ((k.ecr || 0) * 260 + (k.ecrV || 0) * 15) * h; k.ecr = Math.max(-0.32, Math.min(0.26, (k.ecr || 0) + k.ecrV * h)); m.scale.set(u.ech * (1 - k.ecr * 0.35 + (k.boost > 0 ? 0.03 : 0)), u.ech * (1 + k.ecr), u.ech * (1 - k.ecr * 0.35)); } // le kart s'écrase et se détend
   if (k.coupAv > 0) k.coupAv = Math.max(0, k.coupAv - dt * 2.2); u.body.rotation.z += (k.coupAv || 0) * 0.13 * (k.trick && k.air ? 0 : 1); // il se cabre au départ d'un turbo
@@ -1105,17 +1106,17 @@ function visual(k, dt) {
   if (u.cal && !u.rig) { const hello = G.phase === "count" || G.phase === "intro" || k.finished; u.cal.pose(hello ? "wave" : "drive", G.t, { steer: k.steerS || 0, seated: true }); }
   if (u.pil) pilotAnim(k, u, dt);
   if (k.star > 0) { tmpC.set("#ffb01f").multiplyScalar((0.45 + 0.3 * Math.sin(G.t * 13)) * (k.star < 1.5 && Math.floor(G.t * 8) % 2 ? 0.3 : 1)); u.brillait = true; u.peintures.forEach((p) => p.emissive.copy(tmpC)); } else if (k.inv > 0 && k.spin <= 0) { tmpC.setScalar(0.3 + 0.28 * Math.sin(G.t * 26)); u.brillait = true; u.peintures.forEach((p) => p.emissive.copy(tmpC)); } else if (u.brillait) { u.brillait = false; u.peintures.forEach((p) => p.emissive.setRGB(0, 0, 0)); }
-  u.flame.visible = k.boost > 0 || k.rocket > 0; if (u.flame.visible) { u.flame.scale.set(1, 0.8 + Math.random() * 0.6, 1); if (Math.random() < 0.85) { const p = m.position.clone().addScaledVector(b.F, -2.9).addScaledVector(b.U, 1).addScaledVector(b.Z, (Math.random() - 0.5) * 0.8); spark(p.x, p.y, p.z, Math.random() < 0.5 ? "#ffb02e" : "#ffe27a", b.F.x * k.v * 0.45, b.F.y * k.v * 0.45 + 1, b.F.z * k.v * 0.45, 0.22, 0.9, 1, 0); if (Math.random() < 0.5) spark(p.x, p.y, p.z, "#fff8e4", b.F.x * k.v * 0.5 + (Math.random() - 0.5) * 5, 2.5 + Math.random() * 3, b.F.z * k.v * 0.5 + (Math.random() - 0.5) * 5, 0.5, 0.42); } }
+  u.flame.visible = k.boost > 0 || k.rocket > 0; if (u.flame.visible) { u.flame.scale.set(1, 0.8 + Math.random() * 0.6, 1); if (Math.random() < 0.85) { const p = m.position.clone().addScaledVector(b.F, (-2.9) * e1).addScaledVector(b.U, (1) * e1).addScaledVector(b.Z, (Math.random() - 0.5) * 0.8); spark(p.x, p.y, p.z, Math.random() < 0.5 ? "#ffb02e" : "#ffe27a", b.F.x * k.v * 0.45, b.F.y * k.v * 0.45 + 1, b.F.z * k.v * 0.45, 0.22, 0.9, 1, 0); if (Math.random() < 0.5) spark(p.x, p.y, p.z, "#fff8e4", b.F.x * k.v * 0.5 + (Math.random() - 0.5) * 5, 2.5 + Math.random() * 3, b.F.z * k.v * 0.5 + (Math.random() - 0.5) * 5, 0.5, 0.42); } }
   if (k.rocket > 0 && !u.voile) { u.voile = voile(PBY[k.char].color); u.voile.position.set(u.rig ? -1.6 : -1.3, u.rig ? 2.6 : 0.9, 0); m.add(u.voile); } if (u.voile) { u.vl = (u.vl || 0) + ((k.rocket > 0 ? 1 : 0) - (u.vl || 0)) * Math.min(1, dt * 9); u.voile.visible = u.vl > 0.03; u.voile.scale.setScalar(Math.max(0.03, u.vl)); u.voile.rotation.set(Math.sin(G.t * 3) * 0.06, 0.28 + Math.sin(G.t * 2.3) * 0.1, 0); }
   if (k.spin <= 0 && k.spinRot) k.spinRot = 0;
-  if (k.palT && k.palT !== u.palVu) { u.palVu = k.palT; const c = PALCOUL[palier(k.charge)]; if (k.driftDir) for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, o = m.position.clone().addScaledVector(b.F, -1.4).addScaledVector(b.U, 0.35), d = b.F.clone().multiplyScalar(Math.cos(a)).addScaledVector(b.Z, Math.sin(a)); spark(o.x, o.y, o.z, c, d.x * 11 + b.F.x * k.v * 0.7, d.y * 11 + b.F.y * k.v * 0.7 + 2, d.z * 11 + b.F.z * k.v * 0.7, 0.34, 0.7); } }
+  if (k.palT && k.palT !== u.palVu) { u.palVu = k.palT; const c = PALCOUL[palier(k.charge)]; if (k.driftDir) for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, o = m.position.clone().addScaledVector(b.F, (-1.4) * e1).addScaledVector(b.U, (0.35) * e1), d = b.F.clone().multiplyScalar(Math.cos(a)).addScaledVector(b.Z, Math.sin(a)); spark(o.x, o.y, o.z, c, d.x * 11 + b.F.x * k.v * 0.7, d.y * 11 + b.F.y * k.v * 0.7 + 2, d.z * 11 + b.F.z * k.v * 0.7, 0.34, 0.7); } }
   if (k.driftDir && Math.random() < 0.8) {
     const pal = palier(k.charge), c = PALCOUL[pal];
-    [-1, 1].forEach((sd) => { const p = m.position.clone().addScaledVector(b.F, -1.4).addScaledVector(b.Z, 1.1 * sd).addScaledVector(b.U, 0.3); spark(p.x, p.y, p.z, c, (Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4, 0.28, pal ? 0.5 + pal * 0.12 : 0.3); if (pal) { spark(p.x, p.y + 0.1, p.z, c, 0, 0, 0, 0.09, 1.3 + pal * 0.45, 1, 0); if (Math.random() < 0.25 * pal) spark(p.x, p.y, p.z, "#ffffff", -b.F.x * 6 + (Math.random() - 0.5) * 7, 4 + Math.random() * 4, -b.F.z * 6 + (Math.random() - 0.5) * 7, 0.35, 0.32); } if (Math.random() < 0.3) fumee(p.x, p.y, p.z, "#d9dde4", b.F.x * k.v * 0.3, 1.2, b.F.z * k.v * 0.3, 0.55, 0.8); });
+    [-1, 1].forEach((sd) => { const p = m.position.clone().addScaledVector(b.F, (-1.4) * e1).addScaledVector(b.Z, (1.1 * sd) * e1).addScaledVector(b.U, (0.3) * e1); spark(p.x, p.y, p.z, c, (Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4, 0.28, pal ? 0.5 + pal * 0.12 : 0.3); if (pal) { spark(p.x, p.y + 0.1, p.z, c, 0, 0, 0, 0.09, 1.3 + pal * 0.45, 1, 0); if (Math.random() < 0.25 * pal) spark(p.x, p.y, p.z, "#ffffff", -b.F.x * 6 + (Math.random() - 0.5) * 7, 4 + Math.random() * 4, -b.F.z * 6 + (Math.random() - 0.5) * 7, 0.35, 0.32); } if (Math.random() < 0.3) fumee(p.x, p.y, p.z, "#d9dde4", b.F.x * k.v * 0.3, 1.2, b.F.z * k.v * 0.3, 0.55, 0.8); });
   }
-  if (Math.abs(k.d) > G.T.EAt(k.s) && k.v > 8 && G.T.def.ground && Math.random() < 0.6) { const p = m.position.clone().addScaledVector(b.F, -1.6).addScaledVector(b.Z, Math.random() < 0.5 ? 1 : -1); fumee(p.x, p.y + 0.3, p.z, u.poussiere || (u.poussiere = "#" + new THREE.Color(G.T.def.ground[1]).lerp(new THREE.Color("#fff3dc"), 0.35).getHexString()), (Math.random() - 0.5) * 3, 1.6, (Math.random() - 0.5) * 3, 0.7, 1.1); }
-  if (k.noye && k.v > 4) for (let i = 0; i < 3; i++) { const p = m.position.clone().addScaledVector(b.F, 1.6 - Math.random() * 3).addScaledVector(b.Z, Math.random() < 0.5 ? 1.3 : -1.3); spark(p.x, p.y + 0.4, p.z, i % 2 ? "#ffffff" : "#bfeaf5", (Math.random() - 0.5) * 7 - b.F.x * 3, 5 + Math.random() * 5, (Math.random() - 0.5) * 7 - b.F.z * 3, 0.45, 0.8); } // gerbes d'eau
-  if (k.slip > 0.35 && Math.random() < 0.7) { const p = m.position.clone().addScaledVector(b.F, 2.5 + Math.random() * 3).addScaledVector(b.Z, (Math.random() - 0.5) * 3).addScaledVector(b.U, 0.6 + Math.random() * 1.4); spark(p.x, p.y, p.z, "#ffffff", -b.F.x * 30, -b.F.y * 30, -b.F.z * 30, 0.18, 0.28); }
+  if (Math.abs(k.d) > G.T.EAt(k.s) && k.v > 8 && G.T.def.ground && Math.random() < 0.6) { const p = m.position.clone().addScaledVector(b.F, (-1.6) * e1).addScaledVector(b.Z, (Math.random() < 0.5 ? 1 : -1) * e1); fumee(p.x, p.y + 0.3, p.z, u.poussiere || (u.poussiere = "#" + new THREE.Color(G.T.def.ground[1]).lerp(new THREE.Color("#fff3dc"), 0.35).getHexString()), (Math.random() - 0.5) * 3, 1.6, (Math.random() - 0.5) * 3, 0.7, 1.1); }
+  if (k.noye && k.v > 4) for (let i = 0; i < 3; i++) { const p = m.position.clone().addScaledVector(b.F, (1.6 - Math.random() * 3) * e1).addScaledVector(b.Z, (Math.random() < 0.5 ? 1.3 : -1.3) * e1); spark(p.x, p.y + 0.4, p.z, i % 2 ? "#ffffff" : "#bfeaf5", (Math.random() - 0.5) * 7 - b.F.x * 3, 5 + Math.random() * 5, (Math.random() - 0.5) * 7 - b.F.z * 3, 0.45, 0.8); } // gerbes d'eau
+  if (k.slip > 0.35 && Math.random() < 0.7) { const p = m.position.clone().addScaledVector(b.F, (2.5 + Math.random() * 3) * e1).addScaledVector(b.Z, (Math.random() - 0.5) * 3).addScaledVector(b.U, (0.6 + Math.random() * 1.4) * e1); spark(p.x, p.y, p.z, "#ffffff", -b.F.x * 30, -b.F.y * 30, -b.F.z * 30, 0.18, 0.28); }
   if (k.star > 0 && Math.random() < 0.6) spark(k.x, k.y + 1.5, k.z, Math.random() < 0.6 ? "#ffe27a" : "#fff8dc", (Math.random() - 0.5) * 6, 3, (Math.random() - 0.5) * 6, 0.4, 0.5);
 }
 
@@ -1179,9 +1180,9 @@ function cameraFor(v, dt) {
   v.der = (v.der || 0) + (k.driftDir * 0.26 - (v.der || 0)) * (1 - Math.exp(-dt * 4)); const b = kartBasis(k, v.der * 0.55);
   const tallK = k.mesh && k.mesh.userData.rig ? 1 : 0; // montures robotiques (4 m) : caméra un peu plus haute et plus reculée pour voir la route par-dessus le dossier
   // la caméra recule un peu avec la vitesse (lissé) ; sa position est lissée PAR RAPPORT au kart : pas de retard qui varie d'une image à l'autre
-  const recul = Math.max(0, Math.min(k.v, 50)) * 0.085 * Math.cos(v.psi || 0); v.recul = v.recul == null ? recul : v.recul + (recul - v.recul) * (1 - Math.exp(-dt * 3));
+  const recul = Math.max(0, Math.min(k.v, 50)) * 0.06 * Math.cos(v.psi || 0); v.recul = v.recul == null ? recul : v.recul + (recul - v.recul) * (1 - Math.exp(-dt * 3));
   const turbo = k.boost > 0 || k.rocket > 0; v.elan = (v.elan || 0) + ((turbo ? 1.1 + 2.1 * (k.coupAv || 0) : 0) - (v.elan || 0)) * (1 - Math.exp(-dt * (turbo ? 7 : 2.6))); // le kart prend de l'avance au départ du turbo, la caméra le rattrape
-  const large = views.length === 2 ? 1 : 0, back = ((8.7 + large * 0.6 + v.elan) * (k.giant > 0 ? 1.4 : 1) + tallK * 1.6 + v.recul) * (1 + 0.12 * (v.tour || 0)), upH = 0.5 * (v.tour || 0) + 3.45 * (k.giant > 0 ? 1.4 : 1) + tallK * 2.2;
+  const large = views.length === 2 ? 1 : 0, back = ((7.1 + large * 0.5 + v.elan * 0.8) * (k.giant > 0 ? 1.4 : 1) + tallK * 1.1 + v.recul) * (1 + 0.12 * (v.tour || 0)), upH = 0.5 * (v.tour || 0) + 4 * (k.giant > 0 ? 1.4 : 1) + tallK * 1.2; /* plus haute que près : la route s'ouvre devant le kart, posé dans le tiers bas de l'image */
   // cap de caméra lissé : on suit la direction du kart sans tourbillonner (dérapage, tête-à-queue)
   // après l'arrivée, elle tourne autour du kart et vient se placer devant lui
   const T0 = G.T, face = k.finished && !k.air && Math.abs(k.d) < 40; v.tour = Math.max(0, Math.min(1, (v.tour || 0) + (face ? dt / 1.7 : -dt))); const de = v.tour * v.tour * (3 - 2 * v.tour);
@@ -1205,14 +1206,14 @@ function cameraFor(v, dt) {
   cam.up.copy(v.cu).addScaledVector(b.Z, -v.pen).normalize();
   const fov = (large ? 56 : 66) + (turbo ? 11 + 3 * (k.coupAv || 0) : 0) + Math.max(0, Math.min(1, k.v / MAXV)) * 6;
   if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * (fov > cam.fov ? 6 : 2.2))); cam.updateProjectionMatrix(); } // s'ouvre vite, se referme doucement
-  // regard : 11 m devant le kart ; s'il allait sortir de l'image (virage relevé, caméra rapprochée par un mur), on vise plus près de lui
-  const viser = (d) => { cam.lookAt(vA.set(k.x, k.y, k.z).addScaledVector(b.F, d * (1 - de)).addScaledVector(b.U, 1.75 + 0.35 * de)); cam.updateMatrixWorld(); let e = 0;
+  // regard : 14 m devant le kart ; s'il allait sortir de l'image (virage relevé, caméra rapprochée par un mur), on vise plus près de lui
+  const viser = (d) => { cam.lookAt(vA.set(k.x, k.y, k.z).addScaledVector(b.F, d * (1 - de)).addScaledVector(b.U, 1.9 - 0.1 * de)); cam.updateMatrixWorld(); let e = 0;
     for (const [x, y, z] of CADRE) { vB.set(k.x, k.y, k.z).addScaledVector(b.F, x).addScaledVector(b.U, y).addScaledVector(b.Z, z).project(cam); e = Math.max(e, Math.abs(vB.x), Math.abs(vB.y)); } return e; };
-  let vise = Math.min(11, (v.vise == null ? 11 : v.vise) + dt * 9); while (viser(vise) > 0.93 && vise > 0) vise = Math.max(0, vise - 1); v.vise = vise;
+  let vise = Math.min(14, (v.vise == null ? 14 : v.vise) + dt * 9); while (viser(vise) > 0.93 && vise > 0) vise = Math.max(0, vise - 1); v.vise = vise;
   for (let i = 0; i < 4 && viser(vise) > 0.95; i++) cam.position.addScaledVector(vA.copy(cam.position).sub(k).normalize(), 1.2); // encore trop près : un pas en arrière
 }
 const sousVoute = (T, s, av = 6) => { /* av : mètres annoncés avant l'entrée */ if (!T.galeries) return false; const i = T.wrapS(s) / (T.LL / T.N); return T.galeries.tunnels.some((g) => (g.a <= g.b ? i > g.a - av / (T.LL / T.N) && i < g.b + 3 : i > g.a - av / (T.LL / T.N) || i < g.b + 3)); };
-const CADRE = [[2.4, 0, 1.2], [2.4, 0, -1.2], [-2.4, 0, 1.2], [-2.4, 0, -1.2], [-0.5, 3.3, 0]];
+const CADRE = [[1.7, 0, 0.9], [1.7, 0, -0.9], [-1.7, 0, 0.9], [-1.7, 0, -0.9], [-0.4, 2.5, 0]]; // le bout des roues et le haut de la tête, en mètres
 
 /* ---------- interface de course ---------- */
 const ord = (n) => (n === 1 ? "er" : "e");
@@ -1396,12 +1397,12 @@ function masque(v, o) { // sa tête est-elle tout près de la caméra, ou sur la
   vB.set(v.k.x, v.k.y, v.k.z).addScaledVector(v.k.U, 1.8).sub(c); const l = vB.length(), t = h.dot(vB) / l; return t > 0 && t < l - 3.2 && t < 7.5 && h.addScaledVector(vB, -t / l).lengthSq() < 2.2;
 }
 // pièces, boîtes surprises et leurs halos : quatre appels de dessin en tout
-const lM = new THREE.Matrix4(), lQ = new THREE.Quaternion(), lE = new THREE.Euler(), un3 = new V3(1, 1, 1), rien3 = new V3(1e-4, 1e-4, 1e-4), pB = new V3();
+const lM = new THREE.Matrix4(), lQ = new THREE.Quaternion(), lE = new THREE.Euler(), un3 = new V3(1, 1, 1), seau3 = new V3(0.72, 0.72, 0.72), rien3 = new V3(1e-4, 1e-4, 1e-4), pB = new V3();
 function lots(dt) {
   let h = 0; if (!G.lotPieces) return;
   G.coinMeshes.forEach((m, i) => { const cn = G.T.coins[i]; if (!cn.alive) { cn.t -= dt; if (cn.t <= 0) { cn.alive = true; m.visible = true; } } lQ.setFromEuler(lE.set(0, G.t * 3 + i * 0.3, 0)); G.lotPieces.setMatrixAt(i, lM.compose(m.position, lQ, m.visible ? un3 : rien3));
     const e = Math.max(0, Math.sin(G.t * 2.2 + i * 1.3)); halos.poser(h++, m.position.x, m.position.y + 0.5, m.position.z, "#fff2a8", 1 + 1.3 * e, m.visible ? 0.1 + 0.5 * e : 0); });
-  G.boxMeshes.forEach((m, i) => { const b = G.T.boxes[i]; pB.copy(b.base).addScaledVector(b.up, Math.sin(G.t * 2.4 + i) * 0.25); m.position.copy(pB); lQ.setFromEuler(lE.set(0.14 * Math.sin(G.t * 2 + i), G.t * 1.3 + i, 0.14 * Math.cos(G.t * 2 + i))); lM.compose(pB, lQ, m.visible ? un3 : rien3); G.lotBoites.setMatrixAt(i, lM); G.lotNoeuds.setMatrixAt(i, lM);
+  G.boxMeshes.forEach((m, i) => { const b = G.T.boxes[i]; pB.copy(b.base).addScaledVector(b.up, Math.sin(G.t * 2.4 + i) * 0.25); m.position.copy(pB); lQ.setFromEuler(lE.set(0.14 * Math.sin(G.t * 2 + i), G.t * 1.3 + i, 0.14 * Math.cos(G.t * 2 + i))); lM.compose(pB, lQ, m.visible ? seau3 : rien3); G.lotBoites.setMatrixAt(i, lM); G.lotNoeuds.setMatrixAt(i, lM);
     halos.poser(h++, pB.x, pB.y, pB.z, SEAUX[i % SEAUX.length], 5 + 0.6 * Math.sin(G.t * 3 + i), m.visible ? 0.3 : 0); });
   halos.envoyer(); G.lotPieces.instanceMatrix.needsUpdate = G.lotBoites.instanceMatrix.needsUpdate = G.lotNoeuds.instanceMatrix.needsUpdate = true;
 }

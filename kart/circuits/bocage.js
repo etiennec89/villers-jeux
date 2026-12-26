@@ -305,7 +305,7 @@ function creerBocage(K) {
 export default {
   id: "bocage", name: "Le Bocage", emoji: "🍎", mot: "Grimpez au pommier géant !", music: "haras",
   sky: ["#69bdf7", "#e2f4ff"], fog: "#d6eddc", fogFar: 540, ground: ["#8fd65a", "#79c74a"], genre: "herbe", road: "#c79a63", curb: ["#ff9dbd", "#ffffff"],
-  w: 12, elargi: 0.1, bas: 2.6, type: "closed", path: PATH, lenK: LENK, bank: 0.9, fixed: "tonneau", hills: 0, obst: "mouton", sansFleurs: true, sable: 13, sableCoul: ["#93d45c", "#6fb845"], agCoul: "#ffd94f", portique: ["#ff7fa8", "#5fb58a"], dessous: "#e2b27a",
+  w: 15, elargi: 0.1, bas: 2.6, type: "closed", path: PATH, lenK: LENK, bank: 0.9, fixed: "tonneau", hills: 0, obst: "mouton", sansFleurs: true, sable: 13, sableCoul: ["#93d45c", "#6fb845"], agCoul: "#ffd94f", portique: ["#ff7fa8", "#5fb58a"], dessous: "#e2b27a",
   lumiere: { dir: [-0.42, 0.62, 0.5], soleil: "#fff2d4", force: 2.5, ciel: "#e4f1ff", sol: "#a9c077", fond: 1.6, nuages: 0.5 }, horizon: [0, "#9ed289", "#cbe8c6", 0.10],
   piste: { base: "#d2a56c", motif: "terre", rive: "#fff6df", axe: "#fff4d2", fleche: "#e8c48f" },
   sols: [[0, 1, { base: "#e0c391", motif: "terre", rive: "#ffffff", axe: "#ffffff", fleche: "#f1dcb2" }], [19, 20, { base: "#e0c391", motif: "terre", rive: "#ffffff", axe: "#ffffff", fleche: "#f1dcb2" }], [2, 6, { base: "#c6a072", motif: "terre", rive: "#7fb24a", axe: "#e8c990", fleche: "#cfa26c" }], [7, 8, { base: "#e2cfa8", motif: "paves", rive: "#8fce63", axe: "#fff6df", fleche: "#f3e4c2" }], [9, 9, { base: "#e6d2aa", motif: "dalles", rive: "#ffcf6a", axe: "#fff0c0", fleche: "#e3cfa6" }], [10, 10, { base: "#c99557", motif: "planches", rive: "#fff6df", axe: "#fff0d0", fleche: "#e0b275" }],

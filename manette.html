@@ -35,12 +35,13 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 #b38f00}
 #menu{width:min(100%,560px);display:flex;flex-direction:column;gap:12px}
 #menu h2{margin:0;font-size:21px}
 .liste{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.liste h3{grid-column:1/-1;margin:10px 0 -2px;font-size:19px}.liste h3:first-child{margin-top:0}.liste h3 small{font-weight:700;opacity:.75}.liste button.gros{min-height:124px}.liste button.gros span{font-size:18px}
 .liste button{width:auto;min-height:92px;padding:0;overflow:hidden;position:relative;border-radius:16px;background:var(--c);box-shadow:0 4px 0 #14304f33;text-align:left}
 .liste button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .liste button span{position:absolute;left:0;right:0;bottom:0;padding:22px 9px 7px;font-size:16px;line-height:1.1;color:#fff;background:linear-gradient(#0b1c3000,#0b1c30e8 60%)}
 .liste button[aria-pressed=true]{outline:5px solid #b3341f;outline-offset:0}
 #lancer{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));width:100%;z-index:2;font-size:21px;padding:10px 14px}
-@media (orientation:landscape){.liste{grid-template-columns:repeat(4,1fr)}}
+@media (orientation:landscape){.liste{grid-template-columns:repeat(4,1fr)}.liste button.gros{grid-column:span 2}}
 .page.avecmenu{justify-content:flex-start}.avecmenu .tele,.avecmenu #aide{display:none}.avecmenu #salon.carte{padding:12px 16px;gap:8px}.avecmenu .code{display:inline;font-size:30px;margin-left:6px;vertical-align:-3px}.avecmenu h1{font-size:26px}
 @media (orientation:landscape) and (max-height:520px){
   .page{padding-bottom:calc(60px + env(safe-area-inset-bottom));gap:10px}h1{font-size:26px}.plage{height:92px}.cabines{display:none}
@@ -72,7 +73,7 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 #b38f00}
     <p id="aide">Garde cette page ouverte : elle suit la télé d'un jeu à l'autre, sans rescanner.</p>
   </div>
 </div>
-<section id="menu" hidden aria-labelledby="t-menu"><h2 id="t-menu">On joue à quoi ?</h2><div class="liste" id="liste"></div><button id="lancer" type="button">Lancer</button></section>
+<section id="menu" hidden aria-labelledby="t-menu"><h2 id="t-menu">On joue à quoi ?</h2><div class="liste" id="liste"></div><button id="lancer" type="button" hidden>Lancer</button></section>
 </main>
 
 <svg class="plage" viewBox="0 0 800 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -112,12 +113,12 @@ if (!bon(r)) {
   function menu(d) {
     const jeux = Array.isArray(d.jeux) ? window.VILLERS_JEUX.filter((j) => d.jeux.includes(j.id)) : [], oui = d.jeu === "menu" && jeux.length > 0;
     $("#menu").hidden = !oui; $(".page").classList.toggle("avecmenu", oui); if (!oui) return;
-    if (liste !== jeux.map((j) => j.id).join()) { liste = jeux.map((j) => j.id).join(); $("#liste").replaceChildren(...jeux.map((j) => {
-      const b = document.createElement("button"), s = document.createElement("span"), im = new Image(); b.type = "button"; b.dataset.jeu = j.id; b.style.setProperty("--c", j.couleur); im.alt = ""; im.onerror = () => im.remove(); im.src = "accueil/vignettes/" + j.id + ".webp"; s.textContent = j.nom; b.append(im, s);
-      b.addEventListener("click", () => { marquer(j.id); salon.telecommande("choisir", j.id); }); return b; })); }
+    if (liste !== jeux.map((j) => j.id).join()) { liste = jeux.map((j) => j.id).join(); $("#liste").replaceChildren(...[{ id: "gros", nom: "Les gros jeux" }, ...window.VILLERS_DOSSIERS].flatMap((g) => { const l = jeux.filter((j) => j.groupe === g.id); if (!l.length) return []; const h = document.createElement("h3"); h.textContent = g.nom; return [h, ...l.map((j) => {
+      const b = document.createElement("button"), s = document.createElement("span"), im = new Image(); b.type = "button"; b.dataset.jeu = j.id; b.style.setProperty("--c", j.couleur); im.alt = ""; im.onerror = () => im.remove(); im.src = "accueil/vignettes/" + j.id + ".webp"; b.classList.toggle("gros", g.id === "gros"); s.textContent = j.nom; b.append(im, s);
+      b.addEventListener("click", () => { marquer(j.id); salon.telecommande("choisir", j.id); }); return b; })]; })); }
     marquer(d.choix);
   }
-  function marquer(id) { const j = window.VILLERS_JEUX.find((x) => x.id === id); if (!j) return; choix = id; $("#liste").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.jeu === id)); $("#lancer").textContent = "▶ Lancer " + j.nom; }
+  function marquer(id) { const j = window.VILLERS_JEUX.find((x) => x.id === id); if (!j) return; choix = id; $("#liste").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.jeu === id)); $("#lancer").hidden = false; $("#lancer").textContent = "▶ Lancer " + j.nom; }
   $("#lancer").addEventListener("click", () => { if (choix) salon.telecommande("lancer", choix); });
   document.addEventListener("villers-salon", (e) => {
     const d = e.detail || {};

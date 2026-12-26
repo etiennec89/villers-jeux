@@ -40,7 +40,7 @@ export const TABLEAUX = [
   { id: "marais", dx: -1124, dz: 739, de: 14, a: 14 },
   { id: "tennis", dx: -429, dz: 383, de: 15, a: 16 }
 ];
-export const LARGEUR = { w: 10, elargi: 0.16, bas: 1.4 }; // voir A-LIRE.md
+export const LARGEUR = { w: 13, elargi: 0.16, bas: 1.4 }; // voir A-LIRE.md
 
 /* polyligne à virages ronds → un point par mètre : { x, z, y, segs : [premier, dernier] point de chaque tronçon } */
 export function tracer(points, pas = 1) {

@@ -15,7 +15,7 @@ Chaque circuit du menu a son fichier ici (`honfleur.js`, `bocage.js`, `neiges.js
 | `path` | `[longueur, virage en degrés, pente à la fin, genre, largeur]` ; la boucle se referme toute seule, donc viser environ ±360° au total et revenir près du départ |
 | genres | `ramp` tremplin, `bump` bosse, `loop`, `cork` vrille, `helix` spirale, `pont` rivière dessous, `tunnel`, `salle` bâtiment traversé, `mur` montée raide, `bateau`, `vide` saut au-dessus de l'eau, `plongee` sous l'eau, `raccourci` bas-côté élargi à l'intérieur du virage |
 | `lenK` | longueur du tour : 1 = 1 800 m |
-| `w, elargi, bas` | largeur (`w` × 1,5 = mètres), élargissement en ligne droite (0,34 par défaut), largeur du bas-côté (3,2 m) |
+| `w, elargi, bas` | largeur (`w` × 1,5 = mètres ; 13 à 15 sur les circuits du menu, pour une dizaine de karts de front ; la taille des karts est `TAILLE` dans `../jeu.js`), élargissement en ligne droite (0,34 par défaut), largeur du bas-côté (3,2 m) |
 | `slopeK, bank, penche(r, i, segs)` | force des pentes, des virages relevés |
 | `piste` | revêtement `{ base, motif, rive, axe, fleche }` ; motifs : dalles, paves, terre, glace, basalte, bitume, planches |
 | `points` | à la place de `path`, un tracé posé sur un plan : `[x, z, rayon du virage, hauteur, { l: largeur, g: genre }]` (voir `grandtour-trace.js`) |

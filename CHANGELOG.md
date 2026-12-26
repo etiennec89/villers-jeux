@@ -23,6 +23,8 @@ Rubriques : **Nouveau** · **Mieux** · **Corrigé** · **Technique** · **À sa
 - **Nouveau jeu, la pêche au trémail** : à marée basse, chacun son filet. On tape pile quand le poisson se prend dedans, plusieurs fois pour un gros, et on laisse passer les petits, les crabes et le phoque qui troue les filets. Entre deux marées, le plus rapide à remonter son filet gagne un bonus. *(Etienne, 24/12)*
 
 ### Mieux
+- **Menu en trois parties** : d'abord les gros jeux (Villers Kart et Balade à Villers), en grand ; puis le dossier « Mini-jeux » et le dossier « Bonus » (les jeux du mariage), qui s'ouvrent. Sur le téléphone, les mêmes trois titres ; toucher un jeu ouvre son dossier sur la télé. *(Etienne, 26/12)*
+- **Kart : des pistes plus grandes et des karts plus petits**, sur les six circuits. Les routes sont 25 à 30 % plus larges, les karts 30 % plus petits, et la caméra plus haute laisse voir la route loin devant. Les seaux à objets suivent. *(Etienne, 26/12)*
 - **La Villa Georges d'après les photos**, dans la balade et le kart : brique rayée rouge et jaune, tourelle ronde à toit d'ardoise, consoles blanches. Dans la balade, on visite son jardin : allée de gravier, mur blanc et platanes taillés, grand rosier rose, rosiers, pâquerettes. *(Etienne, 24/12)*
 - **Kart, Grand Tour : le manoir est devenu l'ancien haras des photos** : grandes écuries à pignon et balcon, bâtiment au porche d'ardoise, manoir à colombages, longue grange, puits, cour de gravier rosé, prés à barrières brunes et allée de grands arbres. Le raccourci traverse la salle du dîner, avec ses poutres, ses lustres et ses tables. *(Etienne, 24/12)*
 - **Menu** : des noms courts sur les 19 tuiles, lisibles de loin ; le nom entier s'affiche au-dessus. *(24/12)*

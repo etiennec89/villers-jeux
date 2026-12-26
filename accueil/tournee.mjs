@@ -21,6 +21,6 @@ try {
     const er = [...tv.erreurs, ...tel.erreurs].slice(avant); verif(j.nom, a && b && c && memeSalle && !er.length, `télé ${a} ms, téléphone ${b} ms` + (c ? "" : ", manette vide") + (memeSalle ? "" : ", code de salle absent") + (er.length ? " | " + er.join(" | ").slice(0, 200) : ""));
     if (process.argv[2]) { await wait(500); await Promise.all([tv.shot(`t-${j.id}-tv.png`), tel.shot(`t-${j.id}-tel.png`)]); }
   }
-  await tv.ev(`setTimeout(() => VillersSalon.aller("menu"), 30)`); verif("retour au menu", await attendre(tv, `document.querySelectorAll(".jeu").length > 5`) && await attendre(tel, `location.pathname === "/manette.html"`));
+  await tv.ev(`setTimeout(() => VillersSalon.aller("menu"), 30)`); verif("retour au menu", await attendre(tv, `document.querySelectorAll(".jeu").length >= 4`) && await attendre(tel, `location.pathname === "/manette.html"`));
 } finally { clearTimeout(garde); fermerTout(); }
 console.log(echecs ? `TOURNÉE ÉCHEC (${echecs})` : "TOURNÉE OK"); process.exit(echecs ? 1 : 0);
